@@ -1,7 +1,7 @@
-/** Progresión explícita de Brujo 1→17 (D&D 2024).
+/** Progresión explícita de Brujo 1→18 (D&D 2024).
  * Las elecciones se validan aquí, no únicamente en los controles React.
  */
-import {calculateWarlockOne,makeWarlockCharacterSnapshot,WARLOCK_INVOCATIONS,WARLOCK_INVOCATION_PREREQUISITES,WARLOCK_LEVEL_ONE_INVOCATIONS,warlockDarkOnesOwnLuckMaximum,type GuidedWarlockInput,type WarlockOneState,type WarlockInvocationId,type WarlockLevelTwoHistory,type WarlockLevelThreeHistory,type WarlockLevelFourHistory,type WarlockLevelFiveHistory,type WarlockLevelSixHistory,type WarlockLevelSevenHistory,type WarlockLevelEightHistory,type WarlockLevelNineHistory,type WarlockLevelTenHistory,type WarlockLevelElevenHistory,type WarlockLevelTwelveHistory,type WarlockLevelThirteenHistory,type WarlockLevelFourteenHistory,type WarlockLevelFifteenHistory,type WarlockLevelSixteenHistory} from './warlock';
+import {calculateWarlockOne,makeWarlockCharacterSnapshot,WARLOCK_INVOCATIONS,WARLOCK_INVOCATION_PREREQUISITES,WARLOCK_LEVEL_ONE_INVOCATIONS,warlockDarkOnesOwnLuckMaximum,type GuidedWarlockInput,type WarlockOneState,type WarlockInvocationId,type WarlockLevelTwoHistory,type WarlockLevelThreeHistory,type WarlockLevelFourHistory,type WarlockLevelFiveHistory,type WarlockLevelSixHistory,type WarlockLevelSevenHistory,type WarlockLevelEightHistory,type WarlockLevelNineHistory,type WarlockLevelTenHistory,type WarlockLevelElevenHistory,type WarlockLevelTwelveHistory,type WarlockLevelThirteenHistory,type WarlockLevelFourteenHistory,type WarlockLevelFifteenHistory,type WarlockLevelSixteenHistory,type WarlockLevelSeventeenHistory} from './warlock';
 import type {FighterAbilityImprovement} from './progression';
 import {TOME_CANTRIP_OPTIONS,TOME_RITUAL_OPTIONS,WARLOCK_SIXTH_LEVEL_IDS,WARLOCK_SEVENTH_LEVEL_IDS,WARLOCK_EIGHTH_LEVEL_IDS,WARLOCK_NINTH_LEVEL_IDS} from './warlock-spells';
 import type {LevelDownSummary} from './level-down';
@@ -914,12 +914,108 @@ export function advanceWarlockToLevelSeventeen(input:GuidedWarlockInput,state:Wa
  return {input:nextInput,state:makeWarlockCharacterSnapshot(nextInput,nextState).warlockState};
 }
 
+export type WarlockLevelEighteenChoices=Readonly<{
+ invocations:readonly WarlockInvocationId[];cantripIds:readonly string[];preparedIds:readonly string[];
+ mysticArcanum6Id:typeof WARLOCK_SIXTH_LEVEL_IDS[number];
+ mysticArcanum7Id:typeof WARLOCK_SEVENTH_LEVEL_IDS[number];
+ mysticArcanum8Id:typeof WARLOCK_EIGHTH_LEVEL_IDS[number];
+ mysticArcanum9Id:typeof WARLOCK_NINTH_LEVEL_IDS[number];
+ level18HitDieRoll:number;lessonsFeat?:'alert'|'savage_attacker';
+ tomeCantripIds?:readonly string[];tomeRitualIds?:readonly string[];
+}>;
+
+/** 17→18: décima invocación; no se recuperan recursos ni se ganan conjuros preparados. */
+export function advanceWarlockToLevelEighteen(input:GuidedWarlockInput,state:WarlockOneState,choices:WarlockLevelEighteenChoices):{
+ input:GuidedWarlockInput;state:WarlockOneState;
+}{
+ if(input.level!==17||input.subclassId!=='fiend')throw new RangeError('Solo puedes subir a nivel 18 desde Brujo Infernal de nivel 17');
+ const previous=makeWarlockCharacterSnapshot(input,state);
+ if(!Array.isArray(choices.invocations)||choices.invocations.length!==10||new Set(choices.invocations).size!==10||choices.invocations.filter(id=>input.invocations.includes(id)).length<8)
+  throw new RangeError('Elige diez invocaciones; añade una y sustituye como máximo una anterior');
+ const selectedInvocations:readonly WarlockInvocationId[]=choices.invocations;
+ if(selectedInvocations.some(id=>{const prerequisite=WARLOCK_INVOCATION_PREREQUISITES[id];return prerequisite!==undefined&&!selectedInvocations.includes(prerequisite);}))
+  throw new RangeError('Debes conservar los prerrequisitos de todas las invocaciones elegidas');
+ if(!Array.isArray(choices.cantripIds)||choices.cantripIds.length!==4||new Set(choices.cantripIds).size!==4||choices.cantripIds.filter(id=>input.cantripIds.includes(id)).length<3)
+  throw new RangeError('Mantén cuatro trucos; sustituye como máximo uno');
+ if(!Array.isArray(choices.preparedIds)||choices.preparedIds.length!==14||new Set(choices.preparedIds).size!==14||choices.preparedIds.filter(id=>input.preparedIds.includes(id)).length<13)
+  throw new RangeError('Mantén catorce conjuros preparados; sustituye como máximo uno');
+ if(!(WARLOCK_SIXTH_LEVEL_IDS as readonly string[]).includes(choices.mysticArcanum6Id)||
+    !(WARLOCK_SEVENTH_LEVEL_IDS as readonly string[]).includes(choices.mysticArcanum7Id)||
+    !(WARLOCK_EIGHTH_LEVEL_IDS as readonly string[]).includes(choices.mysticArcanum8Id)||
+    !(WARLOCK_NINTH_LEVEL_IDS as readonly string[]).includes(choices.mysticArcanum9Id))
+  throw new RangeError('Todos los Arcanum deben proceder de la lista del Brujo SRD');
+ if(Number(choices.mysticArcanum6Id!==input.mysticArcanum6Id)+Number(choices.mysticArcanum7Id!==input.mysticArcanum7Id)+Number(choices.mysticArcanum8Id!==input.mysticArcanum8Id)+Number(choices.mysticArcanum9Id!==input.mysticArcanum9Id)>1)
+  throw new RangeError('Solo puedes sustituir un Arcanum místico al subir a nivel 18');
+ const history:WarlockLevelSeventeenHistory={
+  invocations:[...input.invocations],cantripIds:[...input.cantripIds],preparedIds:[...input.preparedIds],
+  mysticArcanum6Id:input.mysticArcanum6Id!,mysticArcanum7Id:input.mysticArcanum7Id!,mysticArcanum8Id:input.mysticArcanum8Id!,mysticArcanum9Id:input.mysticArcanum9Id!,
+  lessonsFeat:input.lessonsFeat,pactWeaponId:input.pactWeaponId,tomeCantripIds:input.tomeCantripIds,tomeRitualIds:input.tomeRitualIds,
+  mageArmorActive:previous.warlockState.mageArmorActive,tomePresent:previous.warlockState.tomePresent,
+  familiarForm:previous.warlockState.familiarForm,familiarName:previous.warlockState.familiarName,
+  familiarInvestmentMovement:previous.warlockState.familiarInvestmentMovement,giftOfDepthsUsed:previous.warlockState.giftOfDepthsUsed,
+  darkOnesOwnLuckUsed:previous.warlockState.darkOnesOwnLuckUsed,
+  fiendishResilienceType:previous.warlockState.fiendishResilienceType,fiendishResiliencePending:previous.warlockState.fiendishResiliencePending,
+ };
+ const tome=selectedInvocations.includes('pact_of_tome');
+ const chooseTome=(options:readonly {id:string}[],selected:readonly string[]|undefined,existing:readonly string[]|undefined,count:number,forbidden:readonly string[])=>
+  selected??existing??options.filter(option=>!forbidden.includes(option.id)).slice(0,count).map(option=>option.id);
+ const nextInput:GuidedWarlockInput={...input,level:18,level18HitDieRoll:choices.level18HitDieRoll,level18History:history,
+  mysticArcanum6Id:choices.mysticArcanum6Id,mysticArcanum7Id:choices.mysticArcanum7Id,mysticArcanum8Id:choices.mysticArcanum8Id,mysticArcanum9Id:choices.mysticArcanum9Id,
+  invocations:selectedInvocations,cantripIds:choices.cantripIds,preparedIds:choices.preparedIds,
+  lessonsFeat:selectedInvocations.includes('lessons_of_the_first_ones')?choices.lessonsFeat:undefined,
+  pactWeaponId:selectedInvocations.includes('pact_of_blade')?input.pactWeaponId:undefined,
+  tomeCantripIds:tome?chooseTome(TOME_CANTRIP_OPTIONS,choices.tomeCantripIds,input.tomeCantripIds,3,choices.cantripIds):undefined,
+  tomeRitualIds:tome?chooseTome(TOME_RITUAL_OPTIONS,choices.tomeRitualIds,input.tomeRitualIds,2,choices.preparedIds):undefined,
+ };
+ const before=calculateWarlockOne(input,state),after=calculateWarlockOne(nextInput,state);
+ const damage=before.maximumHitPoints-previous.warlockState.hitPointsCurrent;
+ const nextState:WarlockOneState={...previous.warlockState,
+  hitPointsCurrent:Math.max(0,Math.min(after.maximumHitPoints,after.maximumHitPoints-damage)),
+  mageArmorActive:selectedInvocations.includes('armor_of_shadows')?state.mageArmorActive:false,
+  tomePresent:tome&&input.invocations.includes('pact_of_tome')?state.tomePresent:false,
+  familiarForm:selectedInvocations.includes('pact_of_chain')?state.familiarForm:null,
+  familiarName:selectedInvocations.includes('pact_of_chain')?state.familiarName:'',
+  familiarInvestmentMovement:selectedInvocations.includes('investment_of_the_chain_master')?state.familiarInvestmentMovement??'fly':undefined,
+  giftOfDepthsUsed:selectedInvocations.includes('gift_of_the_depths')?state.giftOfDepthsUsed??false:undefined,
+ };
+ return {input:nextInput,state:makeWarlockCharacterSnapshot(nextInput,nextState).warlockState};
+}
+
 /** El descenso comparte el mismo LevelDownDialog de Guerrero/Mago.
  * Como la lista histórica del nivel 1 no se guardaba en los snapshots previos,
  * retiene la primera invocación legal y los dos primeros conjuros/trucos.
  * La vista previa lo explica ANTES de confirmar; nunca muta el origen.
  */
 export function previewWarlockLevelDown(input:GuidedWarlockInput,state:WarlockOneState){
+ if(input.level===18){
+  const previous=makeWarlockCharacterSnapshot(input,state),history=input.level18History;
+  if(!history)throw new RangeError('No hay historial para regresar al nivel 17');
+  const {level18HitDieRoll,level18History,invocations,cantripIds,preparedIds,lessonsFeat,pactWeaponId,tomeCantripIds,tomeRitualIds,mysticArcanum6Id,mysticArcanum7Id,mysticArcanum8Id,mysticArcanum9Id,...rest}=input;
+  void level18HitDieRoll;void level18History;void invocations;void cantripIds;void preparedIds;void lessonsFeat;void pactWeaponId;void tomeCantripIds;void tomeRitualIds;void mysticArcanum6Id;void mysticArcanum7Id;void mysticArcanum8Id;void mysticArcanum9Id;
+  const nextInput:GuidedWarlockInput={...rest,level:17,invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   mysticArcanum6Id:history.mysticArcanum6Id,mysticArcanum7Id:history.mysticArcanum7Id,mysticArcanum8Id:history.mysticArcanum8Id,mysticArcanum9Id:history.mysticArcanum9Id,
+   ...(history.lessonsFeat?{lessonsFeat:history.lessonsFeat}:{}),
+   ...(history.pactWeaponId?{pactWeaponId:history.pactWeaponId}:{}),
+   ...(history.tomeCantripIds?{tomeCantripIds:history.tomeCantripIds}:{}),
+   ...(history.tomeRitualIds?{tomeRitualIds:history.tomeRitualIds}:{}),
+  };
+  const before=calculateWarlockOne(input,state),after=calculateWarlockOne(nextInput,state),oldState=previous.warlockState;
+  const nextState:WarlockOneState={...oldState,
+   hitPointsCurrent:Math.max(0,Math.min(after.maximumHitPoints,oldState.hitPointsCurrent-(before.maximumHitPoints-after.maximumHitPoints))),
+   mageArmorActive:history.mageArmorActive,tomePresent:history.tomePresent,
+   familiarForm:history.familiarForm,familiarName:history.familiarName,
+   familiarInvestmentMovement:history.familiarInvestmentMovement,giftOfDepthsUsed:history.giftOfDepthsUsed,
+   darkOnesOwnLuckUsed:Math.min(oldState.darkOnesOwnLuckUsed??0,warlockDarkOnesOwnLuckMaximum(nextInput)),
+  };
+  const snapshot=makeWarlockCharacterSnapshot(nextInput,nextState);
+  const summary:LevelDownSummary={className:'Brujo',fromLevel:18,toLevel:17,
+   lost:[{title:'Décima invocación',description:'Vuelves a nueve invocaciones con las elecciones originales del nivel 17.'}],
+   changes:[{title:'Puntos de golpe',description:`PG máximos: ${before.maximumHitPoints} → ${after.maximumHitPoints}. PG actuales: ${oldState.hitPointsCurrent} → ${snapshot.warlockState.hitPointsCurrent}.`},
+    {title:'Elecciones mágicas',description:'Se restauran la invocación, el truco, el preparado y el Arcanum previos a la subida.'}],
+   preserved:['Cuatro ranuras de Pacto de nivel 5 y sus gastos','Arcanum 6, 7, 8 y 9 y sus usos anteriores','Identidad, equipo, compañeros, inspiración y recursos compatibles'],
+  };
+  return {...summary,snapshot};
+ }
  if(input.level===17){
   const previous=makeWarlockCharacterSnapshot(input,state),history=input.level17History;
   if(!history)throw new RangeError('No hay historial para regresar al nivel 16');

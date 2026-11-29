@@ -1,4 +1,4 @@
-# Arquitectura normativa: ventanas de subida y bajada de nivel (actualizada en paso 90)
+# Arquitectura normativa: ventanas de subida y bajada de nivel (actualizada en paso 91)
 
 > **CONTRATO OBLIGATORIO DE UI Y REGLAS PARA TODAS LAS CLASES.** Este documento complementa `ESTRUCTURA_HOJA_COMUN.md`. Ninguna clase nueva debe fabricar sus propios contenedores de progreso, pasos, botones ni estilos. Debe integrar componentes compartidos con un adaptador de reglas de clase.
 
@@ -43,6 +43,8 @@ Ejemplos: Mago aprende dos conjuros de libro por nivel y prepara conforme a prog
 
 **Brujo 7→8 (paso 77):** se conserva exactamente el diálogo de tres etapas y los selectores compartidos. El jugador elige una segunda **Mejora de característica** (+2 o +1/+1; máximo 20), un noveno conjuro ordinario de niveles 1–4 (retiene al menos siete de los ocho anteriores), mantiene tres trucos y seis invocaciones (puede sustituir una de cada grupo). Las dos ranuras siguen siendo de nivel 4 y el Patrón Infernal conserva ocho conjuros gratuitos. Se reutilizan las fichas y el catálogo de conjuros existentes, sin añadir componentes visuales exclusivos. La mejora de Constitución recalcula retroactivamente los ocho niveles de PG.
 
+**Desde 17→18 (paso 91):** el Brujo alcanza **diez invocaciones**, conservando cuatro trucos, catorce preparados ordinarios, cuatro ranuras de Pacto de nivel 5, competencia +6 y Arcanum de niveles 6, 7, 8 y 9. Puede sustituir como máximo una invocación anterior, un truco, un conjuro preparado y uno de los cuatro Arcanum, respetando los prerrequisitos del SRD; subir de nivel no recarga usos gastados. `level18HitDieRoll` añade un d8 (promedio 5) y `level18History` conserva la configuración exacta del nivel 17. La vista previa 18→17 restaura las nueve invocaciones y el repertorio histórico, mantiene gastos compatibles y conserva el daño acumulado. No se crean diálogos ni controles nuevos fuera del asistente compartido. Pruebas: `warlock-level-18-91.test.ts`.
+
 ## C. Puntos de golpe: promedio o dado para todas las clases
 
 **Componente único obligatorio** en paso 1: `apps/web/src/components/LevelUpHitPointsPicker.tsx`, configurado por `characterClass`. **Catálogo y validación:** `packages/rules-engine/src/level-hit-points.ts`.
@@ -51,7 +53,7 @@ Ejemplos: Mago aprende dos conjuros de libro por nivel y prepara conforme a prog
 | --- | --- | --- | --- |
 | Guerrero | d10 | 6 | `levelHitPointRolls` (array de d10 naturales, uno por nivel 2..N) |
 | Mago | d6 | 4 | `levelHitPointRolls` (array de d6 naturales, uno por nivel 2..N) |
-| Brujo | d8 | 5 | `level2HitDieRoll` a `level17HitDieRoll` (hasta nivel 17), uno por nivel adicional |
+| Brujo | d8 | 5 | `level2HitDieRoll` a `level18HitDieRoll` (hasta nivel 18), uno por nivel adicional |
 
 El selector muestra «Promedio» o «Tirada 1dX». Al elegir la segunda opción se lanza el dado; es posible repetir hasta confirmar. Cuando se elige promedio se almacena el valor fijo equivalente. No guardar la cadena de modo visual como sustituto del resultado; en ambos casos se guarda el **número de dado elegido**. No aplicar el dado dos veces al confirmar. No modificar el valor al cambiar de pestaña ni al restaurar el guardado.
 

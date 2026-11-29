@@ -26,7 +26,7 @@ Principios arquitectónicos que se mantienen en todas las fases:
 | --- | --- |
 | Guerrero / Campeón | Progresión 1–20 implementada |
 | Mago / Evocador | Progresión 1–20 implementada |
-| Brujo / Patrón Infernal | Progresión 1–17 implementada; último hito, paso 90 |
+| Brujo / Patrón Infernal | Progresión 1–18 preparada en el paso 91; pendiente de verificación local y commit del propietario |
 | Interfaz compartida | Creación, edición, pestañas de hoja, conjuros, equipo, recursos, tiradas y compañeros |
 | Persistencia | PostgreSQL y Prisma en entorno de desarrollo; guardado explícito |
 | Pruebas | Vitest y compilación Next.js en CI; añadir comprobación de lint al CI |
@@ -49,7 +49,7 @@ Las fases 1 a 4 tienen **orden secuencial**. Una fase puede preparar contratos d
 **Clases a cubrir:** Bárbaro, Bardo, Clérigo, Druida, Guerrero, Monje, Paladín, Explorador, Pícaro, Hechicero, Brujo y Mago. Los nombres de reglas, subclases y opciones concretas se verificarán siempre con el SRD 5.2.1 antes de implementarlos.
 
 **Siguiente tramo funcional:**
-- Paso 91 propuesto: Brujo nivel 18 (décima invocación).
+- Paso 91 preparado: Brujo nivel 18 (décima invocación); validar localmente antes de incorporarlo a `main`.
 - Paso 92 propuesto: Brujo nivel 19 (beneficio épico y progresión de preparados).
 - Paso 93 propuesto: Brujo nivel 20 (Maestro sobrenatural).
 - Paso 94 propuesto: auditoría funcional completa de Brujo 1–20.
@@ -171,7 +171,7 @@ La prioridad entre estas líneas y los hitos principales deberá decidirse expl�
 
 **Registro sugerido por hito del TFG:** problema → alternativas → decisión y justificación → diseño → implementación → pruebas y resultados → limitaciones → siguiente mejora.
 
-**Deuda documental actual:** sincronizar `README.md` (Brujo nivel 17), revisar `docs/PLAN_DESARROLLO.md` (lista de fases antigua) y evitar que documentos históricos previos a la auditoría SRD del paso 84 se interpreten como estado normativo actual.
+**Deuda documental actual:** revisar `docs/PLAN_DESARROLLO.md` (lista de fases antigua) y evitar que documentos históricos previos a la auditoría SRD del paso 84 se interpreten como estado normativo actual.
 
 ## 7. Estados y seguimiento
 
@@ -205,6 +205,7 @@ Estados permitidos: **pendiente**, **en curso**, **en verificación**, **complet
 - [Hoja común](architecture/ESTRUCTURA_HOJA_COMUN.md)
 - [Auditoría SRD del paso 84](implementation/PASO_84_AUDITORIA_SRD_Y_ARQUITECTURA_MODULAR.md)
 - [Paso 90: Brujo nivel 17](implementation/PASO_90_BRUJO_NIVEL_17_SRD.md)
+- [Paso 91: Brujo nivel 18](implementation/PASO_91_BRUJO_NIVEL_18_SRD.md)
 - [Avisos y atribuciones](../NOTICE.md)
 
 **Regla de revisión:** cambiar esta hoja de ruta únicamente cuando se modifique una prioridad, se complete un hito o se tome una decisión antes abierta. Anotar fecha y fundamento del cambio en el commit correspondiente.
