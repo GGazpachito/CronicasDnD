@@ -1,0 +1,210 @@
+# Roadmap de CrónicasDnD
+
+**Versión:** 1.0  
+**Fecha de definición:** 29 de noviembre de 2026  
+**Estado:** hoja de ruta estratégica aprobada en su secuencia principal; la bifurcación final queda abierta.  
+**Repositorio:** [GGazpachito/CronicasDnD](https://github.com/GGazpachito/CronicasDnD)
+
+> Este documento es la referencia de prioridades futuras. Los documentos de `docs/implementation/` conservan la cronología de decisiones ya ejecutadas y no deben reescribirse retrospectivamente. No se fijan fechas ni estimaciones sin medir previamente el trabajo.
+
+## 1. Visión del producto y principios
+
+CrónicasDnD es una **hoja de personaje digital y extensible** para D&D 5.ª edición revisada en 2024, no un videojuego. Automatiza **cálculos pasivos** (características, competencias, rasgos, objetos, recursos derivados) y ofrece **tiradas de dados** desde el módulo pertinente. Las decisiones narrativas y las acciones durante la partida corresponden a los jugadores y a quien dirige la mesa. Un sistema de combate más amplio podrá estudiarse después, sin alterar ese principio.
+
+Principios arquitectónicos que se mantienen en todas las fases:
+
+1. **Motor de reglas separado de la interfaz** (TypeScript, `packages/rules-engine`) y datos de contenido identificados de manera estable.
+2. **Interfaz común para todas las clases:** `CharacterCreationDialog`, `CharacterTabs`, `SharedPrincipalSheet`, `LevelUpDialogFrame`, `LevelDownDialog` y componentes compartidos, siguiendo los contratos de `docs/architecture/`.
+3. **Persistencia fiable:** guardar elecciones, historial reversible, estado manual de la sesión y datos del personaje; conservar compatibilidad con guardados anteriores.
+4. **Núcleo SRD 5.2.1:** contenido distribuible bajo sus condiciones de licencia y atribución; los módulos privados, los módulos autorizados y los datos Homebrew se mantienen separados.
+5. **Seguridad y trazabilidad:** cada fase tendrá pruebas y criterios de aceptación; las decisiones relevantes se registrarán como evidencia para la memoria del TFG.
+6. **Sin automatización invasiva:** los recursos de uso voluntario se marcan por acción del jugador; el programa aplica límites y cálculos, pero no toma decisiones de juego.
+
+## 2. Punto de partida (29-11-2026)
+
+| Área | Estado constatado |
+| --- | --- |
+| Guerrero / Campeón | Progresión 1–20 implementada |
+| Mago / Evocador | Progresión 1–20 implementada |
+| Brujo / Patrón Infernal | Progresión 1–17 implementada; último hito, paso 90 |
+| Interfaz compartida | Creación, edición, pestañas de hoja, conjuros, equipo, recursos, tiradas y compañeros |
+| Persistencia | PostgreSQL y Prisma en entorno de desarrollo; guardado explícito |
+| Pruebas | Vitest y compilación Next.js en CI; añadir comprobación de lint al CI |
+| Cuentas de usuario | **Pendiente**; no existe aún un servicio multiusuario con aislamiento y autenticación completos |
+| Activación de módulos por cuenta | **Pendiente**; `content-packs.ts` contiene un contrato preliminar, no instalación funcional |
+| Editor Homebrew | **Pendiente** |
+
+**Cierre inmediato de la actualización 90:** comprobar `pnpm lint`, navegación real de Brujo 16→17→16, persistencia y recuperación de un personaje de prueba. Después comenzar el siguiente nivel. La CI del último commit de la actualización 90 ya consta como satisfactoria para tests y build.
+
+## 3. Secuencia obligatoria de hitos
+
+Las fases 1 a 4 tienen **orden secuencial**. Una fase puede preparar contratos de la siguiente, pero no se considera terminada hasta cumplir sus criterios de aceptación. El orden no se altera sin una decisión explícita documentada.
+
+### Hito 1 — Modelar todas las clases del SRD 5.2.1
+
+**Estado:** en curso. **Prioridad:** inmediata y máxima.
+
+**Objetivo:** completar la progresión de **nivel 1 a 20** de todas las clases disponibles en el SRD 5.2.1, con sus opciones y la subclase incluida en ese núcleo cuando corresponda. No ampliar el catálogo base con material de otros libros.
+
+**Clases a cubrir:** Bárbaro, Bardo, Clérigo, Druida, Guerrero, Monje, Paladín, Explorador, Pícaro, Hechicero, Brujo y Mago. Los nombres de reglas, subclases y opciones concretas se verificarán siempre con el SRD 5.2.1 antes de implementarlos.
+
+**Siguiente tramo funcional:**
+- Paso 91 propuesto: Brujo nivel 18 (décima invocación).
+- Paso 92 propuesto: Brujo nivel 19 (beneficio épico y progresión de preparados).
+- Paso 93 propuesto: Brujo nivel 20 (Maestro sobrenatural).
+- Paso 94 propuesto: auditoría funcional completa de Brujo 1–20.
+- Después: incorporar las clases SRD todavía ausentes. **Su orden interno se decidirá** según complejidad, dependencias reutilizables y cobertura de pruebas; no queda fijado aquí.
+
+**Contrato de entrega para cada nivel y clase:** cálculo correcto; elecciones SRD y prerrequisitos; progresión y descenso con historial; PG por dado o promedio; hoja y tiradas; serialización y compatibilidad; pruebas automáticas y revisión visual de escritorio/móvil. Deben reutilizarse los componentes compartidos.
+
+**Criterio de finalización:** las doce clases del SRD pueden crearse, progresar de 1 a 20, mostrar sus rasgos y recursos, guardar/cargar y regresar niveles sin pérdidas indebidas; se supera una auditoría cruzada de catálogo y regresiones. No implica haber implementado todas las subclases de libros comerciales ni el multiclase.
+
+### Hito 2 — Cuentas de usuario y personajes aislados
+
+**Estado:** planificado. **Dependencia:** hito 1 terminado.
+
+**Objetivo:** proporcionar una interfaz de cuentas y que **cada cuenta tenga acceso únicamente a sus propios personajes**, independientemente de los personajes de otras cuentas.
+
+**Alcance mínimo:**
+- Registro/inicio y cierre de sesión, recuperación de acceso mediante un proveedor o mecanismo que se elegirá al diseñar esta fase.
+- Identidad estable de cuenta en base de datos y relación entre cuenta y personajes.
+- Vista «Mis personajes»: crear, listar, cargar, editar y eliminar exclusivamente los propios.
+- Autorización **en servidor** para todas las operaciones de lectura, modificación y eliminación; una URL o ID ajeno no debe conceder acceso.
+- Migración controlada de personajes existentes del entorno local, con exportación o copia previa y sin asignaciones silenciosas.
+- Estados de carga/error, accesibilidad y pruebas de aislamiento entre, como mínimo, dos cuentas de ensayo.
+
+**Criterio de finalización:** dos cuentas distintas mantienen personajes diferentes; ninguna puede leer, modificar ni eliminar los de la otra, incluso enviando peticiones directas a la API. Persisten los datos tras cerrar sesión y volver a entrar.
+
+**Decisiones pendientes:** proveedor de autenticación, política de recuperación, despliegue, copias de seguridad, sesión y protección de datos.
+
+### Hito 3 — Infraestructura modular por cuenta
+
+**Estado:** planificado. **Dependencia:** hito 2 terminado.
+
+**Objetivo:** construir la **base técnica para instalar, activar, desactivar y retirar módulos** vinculados a una cuenta, sin necesidad de ampliar permanentemente el núcleo.
+
+**Alcance mínimo:**
+- Manifiesto de módulo: ID, versión, procedencia, licencia, compatibilidad, dependencias y categorías.
+- Registro y resolución de catálogos: **núcleo SRD siempre disponible** más módulos permitidos y activados en la cuenta actual.
+- Interfaz «Mis módulos»: consultar módulos, activar/desactivar, comprobar compatibilidad y dependencias; la instalación o retirada efectiva se implementará conforme al modelo elegido.
+- Aislamiento entre cuentas: las opciones disponibles para una cuenta no aparecen ni se validan como activas en otra.
+- Adaptadores de datos para clases, subclases, especies/razas, trasfondos, dotes, conjuros, objetos y criaturas, ampliables por nuevas categorías.
+- Persistir el origen y la versión de las elecciones del personaje; si se desactiva un módulo, **no borrar ni sustituir silenciosamente** elecciones antiguas. Presentar estado de contenido no disponible y una migración o exportación explícita.
+- Rechazar IDs duplicados no permitidos, dependencias inválidas, contenido mal formado y modificaciones no autorizadas.
+- Pruebas de activación, desactivación, versiones, datos históricos, prerrequisitos y separación por cuenta.
+
+**Criterio de finalización:** instalar/activar un módulo de prueba inocuo y diseñado para ello modifica únicamente el catálogo permitido de la cuenta que lo activa; desactivarlo oculta sus nuevas opciones sin destruir personajes anteriores; el motor y la hoja siguen funcionando.
+
+**No incluido todavía:** mercado público, publicación abierta de módulos, distribución de libros comerciales ni editor Homebrew completo.
+
+### Hito 4 — Validación de la arquitectura con módulos privados de prueba
+
+**Estado:** planificado. **Dependencia:** hito 3 terminado.
+
+**Objetivo:** comprobar que el diseño admite contenido adicional complejo, no solo casos ficticios triviales. Se prevén **algunos prototipos privados** de subclases que no figuran en el SRD, como escenarios funcionales de ensayo, con los derechos de uso que correspondan.
+
+**Pruebas mínimas:**
+1. Módulo de subclase con progresión, requisitos, rasgos pasivos y recursos de activación manual.
+2. Activación y desactivación en una cuenta sin afectar a otra.
+3. Creación de personaje y progresión con contenido del módulo.
+4. Guardado, carga, descenso de nivel y recuperación de datos tras desactivación.
+5. Dos módulos simultáneos para detectar conflictos, dependencias y colisiones de IDs.
+6. Comparación del mismo personaje con módulo activo e inactivo, sin corrupción del guardado.
+
+**Límite de contenido y publicación:** ser un ensayo privado **no equivale automáticamente a una licencia para reproducir o distribuir material ajeno**. Antes de introducir datos o textos de libros ajenos al SRD se verificará su autorización; cuando no exista, se usarán casos originales de prueba que ejerciten mecánicas equivalentes sin copiar contenido protegido. Los materiales no autorizados no se subirán al repositorio público, al servidor público, a la CI ni a paquetes distribuidos. La arquitectura general sí podrá documentarse sin reproducir contenido protegido.
+
+**Criterio de finalización:** la batería modular demuestra compatibilidad, aislamiento, reversión y preservación de datos. Los defectos estructurales encontrados quedan corregidos y probados antes de tomar el camino siguiente.
+
+## 4. Bifurcación estratégica tras el hito 4
+
+**Punto de decisión:** cuando la modularidad haya superado pruebas reales, escoger una de las siguientes rutas, o planificar ambas por etapas. **No se selecciona ninguna todavía.**
+
+| Camino | Objetivo | Ventajas | Costes y límites |
+| --- | --- | --- | --- |
+| **A. Continuar creando módulos privados** | Añadir para uso personal más opciones de contenido conforme a los derechos aplicables | Amplía repertorio de juego y sigue poniendo a prueba la arquitectura | Mucho trabajo de modelado y mantenimiento; no implica derecho a publicar contenido no SRD |
+| **B. Sistema Homebrew por usuario** | Permitir que cada cuenta cree y gestione sus propias clases, razas/especies, subclases, hechizos, objetos y otros elementos | Plataforma extensible sin modificar código por cada creación | Requiere editor de contenido, validadores, dependencias, versionado, UX compleja y control de permisos/procedencia |
+
+### Si se elige A — Expansiones privadas
+
+- Priorizar módulos de mayor interés para uso propio.
+- Mantener cada módulo separado, versionado y probado.
+- Documentar compatibilidad, prerrequisitos, cobertura y límites jurídicos.
+- Evitar que los paquetes privados se conviertan accidentalmente en contenido público.
+
+### Si se elige B — Plataforma Homebrew
+
+Construir un editor asociado a cada cuenta, por fases:
+
+1. Infraestructura común: borradores, publicación dentro de la cuenta, identificadores, tipos de campo, validaciones, referencias, versiones y dependencia entre entidades.
+2. Primer tipo sencillo de contenido como prueba del editor, antes de abordar clases completas.
+3. Hechizos, objetos, especies/razas, trasfondos, dotes y rasgos personalizados.
+4. Subclases y clases: progresión 1–20, elecciones, recursos, prerrequisitos y efectos compatibles con el motor.
+5. Importación/exportación de contenido original y restauración de versiones.
+6. Opciones futuras de compartir contenido **solo tras** diseñar permisos, moderación, derechos y seguridad.
+
+**Criterio de finalización inicial:** un usuario crea un contenido original desde la interfaz, lo valida, lo activa para su cuenta, lo utiliza en un personaje y puede editarlo/versionarlo sin alterar personajes ajenos ni perder sus datos históricos.
+
+## 5. Líneas de trabajo posteriores o transversales
+
+Las siguientes líneas siguen siendo posibles, pero **no se intercalan automáticamente** en la secuencia anterior:
+
+- **Combate:** interfaz futura de apoyo a la partida; decisiones y acciones seguirán en manos de los jugadores.
+- **UX y accesibilidad:** navegación con teclado, uso móvil, claridad de rasgos, formularios y respuesta de errores.
+- **Exportación y portabilidad:** ficha de personaje, copia de seguridad y, cuando proceda, datos de contenido.
+- **Despliegue y operación:** hosting, observabilidad, copias de seguridad, recuperación, límites de uso y protección de cuentas.
+- **Seguridad y privacidad:** revisión periódica de autenticación, autorización, tratamiento de datos y dependencias.
+- **Multiclase u otras variantes de reglas:** fuera del alcance comprometido por ahora; requieren decisión separada.
+
+La prioridad entre estas líneas y los hitos principales deberá decidirse explícitamente si surge una necesidad bloqueante.
+
+## 6. Calidad, documentación y evidencia del TFG
+
+**En cada actualización:**
+
+- Explicar objetivo, reglas o requisitos de referencia, decisiones, archivos afectados, limitaciones y riesgos.
+- Aportar pruebas unitarias y de regresión para reglas nuevas y contratos existentes.
+- Ejecutar `pnpm lint`, `pnpm test` y `pnpm build`; registrar el resultado y comprobar el estado de CI.
+- Probar manualmente los recorridos nuevos en la interfaz y la persistencia real cuando se vea afectada.
+- Actualizar los documentos normativos vigentes y este roadmap si cambia un hito o decisión.
+- Conservar los registros históricos `PASO_XX` como cronología para la memoria del TFG.
+- Registrar qué decisiones corresponden al equipo, qué fuentes se utilizaron y cómo se empleó la IA como herramienta de apoyo, sin atribuirle autoría académica.
+
+**Registro sugerido por hito del TFG:** problema → alternativas → decisión y justificación → diseño → implementación → pruebas y resultados → limitaciones → siguiente mejora.
+
+**Deuda documental actual:** sincronizar `README.md` (Brujo nivel 17), revisar `docs/PLAN_DESARROLLO.md` (lista de fases antigua) y evitar que documentos históricos previos a la auditoría SRD del paso 84 se interpreten como estado normativo actual.
+
+## 7. Estados y seguimiento
+
+Estados permitidos: **pendiente**, **en curso**, **en verificación**, **completado**, **bloqueado**, **decisión abierta**.
+
+| Hito | Estado inicial | Condición de cambio |
+| --- | --- | --- |
+| 1. Todas las clases SRD | **En curso** | Auditoría de todas las clases 1–20 superada |
+| 2. Cuentas y personajes aislados | Pendiente | Aceptación de autenticación, API y aislamiento entre cuentas |
+| 3. Modularidad por cuenta | Pendiente | Activación/desactivación segura y persistencia compatible |
+| 4. Módulos privados de prueba | Pendiente | Pruebas modulares y revisión de derechos completadas |
+| 5A. Más módulos privados | Decisión abierta | Elección posterior al hito 4 |
+| 5B. Editor Homebrew | Decisión abierta | Elección posterior al hito 4 |
+
+### Decisiones explícitamente pendientes
+
+- Orden de las nueve clases SRD aún no modeladas tras completar Brujo.
+- Proveedor de autenticación y arquitectura de cuentas.
+- Formato final, instalación y gestión de versiones de módulos.
+- Selección concreta de escenarios de prueba privados y verificación de derechos.
+- Elección de camino A, camino B o ambos por etapas.
+- Calendario, esfuerzo, alcance exacto del MVP público y prioridades de funcionalidades transversales.
+
+---
+
+## Referencias del repositorio
+
+- [Alcance MVP](requisitos/ALCANCE_MVP.md)
+- [Arquitectura modular SRD](architecture/ARQUITECTURA_MODULAR_SRD.md)
+- [Arquitectura de progresión](architecture/ARQUITECTURA_PROGRESION_NIVELES.md)
+- [Hoja común](architecture/ESTRUCTURA_HOJA_COMUN.md)
+- [Auditoría SRD del paso 84](implementation/PASO_84_AUDITORIA_SRD_Y_ARQUITECTURA_MODULAR.md)
+- [Paso 90: Brujo nivel 17](implementation/PASO_90_BRUJO_NIVEL_17_SRD.md)
+- [Avisos y atribuciones](../NOTICE.md)
+
+**Regla de revisión:** cambiar esta hoja de ruta únicamente cuando se modifique una prioridad, se complete un hito o se tome una decisión antes abierta. Anotar fecha y fundamento del cambio en el commit correspondiente.
