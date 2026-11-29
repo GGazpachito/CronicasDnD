@@ -12,7 +12,7 @@ import {calculateArmorClass} from './defense';
 import {equippedArmor,type InventoryAction,type InventoryState} from './inventory';
 import {WEAPONS,type WeaponId} from './martial';
 import {WEAPON_STATS} from './attacks';
-import {WARLOCK_LEVEL_ONE_CANTRIPS,WARLOCK_LEVEL_ONE_SPELLS,WARLOCK_SPELLS_THROUGH_LEVEL_TWO,WARLOCK_SPELLS_THROUGH_LEVEL_THREE,WARLOCK_SPELLS_THROUGH_LEVEL_FOUR,WARLOCK_SPELLS_THROUGH_LEVEL_FIVE,WARLOCK_SIXTH_LEVEL_IDS,WARLOCK_SEVENTH_LEVEL_IDS,WARLOCK_EIGHTH_LEVEL_IDS,WARLOCK_FIEND_LEVEL_THREE_IDS,WARLOCK_FIEND_THROUGH_LEVEL_FIVE_IDS,WARLOCK_FIEND_ALWAYS_PREPARED_IDS,TOME_CANTRIP_OPTIONS,TOME_RITUAL_OPTIONS} from './warlock-spells';
+import {WARLOCK_LEVEL_ONE_CANTRIPS,WARLOCK_LEVEL_ONE_SPELLS,WARLOCK_SPELLS_THROUGH_LEVEL_TWO,WARLOCK_SPELLS_THROUGH_LEVEL_THREE,WARLOCK_SPELLS_THROUGH_LEVEL_FOUR,WARLOCK_SPELLS_THROUGH_LEVEL_FIVE,WARLOCK_SIXTH_LEVEL_IDS,WARLOCK_SEVENTH_LEVEL_IDS,WARLOCK_EIGHTH_LEVEL_IDS,WARLOCK_NINTH_LEVEL_IDS,WARLOCK_FIEND_LEVEL_THREE_IDS,WARLOCK_FIEND_THROUGH_LEVEL_FIVE_IDS,WARLOCK_FIEND_ALWAYS_PREPARED_IDS,TOME_CANTRIP_OPTIONS,TOME_RITUAL_OPTIONS} from './warlock-spells';
 import {warlockInventory,type WarlockEquipmentChoice} from './warlock-inventory';
 import {applyFighterAbilityImprovement,type FighterAbilityImprovement} from './progression';
 import type {BackgroundEquipmentChoice} from './background-equipment';
@@ -107,10 +107,12 @@ export type WarlockLevelThirteenHistory=WarlockLevelTwelveHistory&Readonly<{myst
 export type WarlockLevelFourteenHistory=WarlockLevelThirteenHistory;
 /** Configuración previa al cuarto aumento de característica (15→16). */
 export type WarlockLevelFifteenHistory=WarlockLevelFourteenHistory&Readonly<{mysticArcanum8Id:typeof WARLOCK_EIGHTH_LEVEL_IDS[number]}>;
+/** Opciones del nivel 16, previas a la cuarta ranura y último Arcanum. */
+export type WarlockLevelSixteenHistory=WarlockLevelFifteenHistory;
 export const WARLOCK_FIEND_DAMAGE_TYPES={acid:'Ácido',bludgeoning:'Contundente',cold:'Frío',fire:'Fuego',lightning:'Relámpago',necrotic:'Necrótico',piercing:'Perforante',poison:'Veneno',psychic:'Psíquico',radiant:'Radiante',slashing:'Cortante',thunder:'Trueno'} as const;
 export type WarlockFiendDamageType=keyof typeof WARLOCK_FIEND_DAMAGE_TYPES;
 export type GuidedWarlockInput=Readonly<{
- classId:'warlock';level:1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16;name:string;profile?:CharacterProfile;
+ classId:'warlock';level:1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17;name:string;profile?:CharacterProfile;
  background:BackgroundId;species:SpeciesId;assignedAbilities:AbilityScores;
  abilityGenerationMethod?:AbilityGenerationMethod;
  companions?:readonly CompanionSheet[];
@@ -177,6 +179,10 @@ export type GuidedWarlockInput=Readonly<{
  level16Improvement?:FighterAbilityImprovement;
  level16HitDieRoll?:number;
  level16History?:WarlockLevelFifteenHistory;
+ /** Nivel 17: cuarto hueco de Magia de Pacto, Arcanum de nivel 9 y un preparado nuevo. */
+ mysticArcanum9Id?:typeof WARLOCK_NINTH_LEVEL_IDS[number];
+ level17HitDieRoll?:number;
+ level17History?:WarlockLevelSixteenHistory;
  /** Dote de origen escogida mediante Lecciones de los Primeros (subconjunto implementado). */
  lessonsFeat?:'alert'|'savage_attacker';
  pactWeaponId?:WeaponId;
@@ -189,6 +195,8 @@ export type WarlockOneState=Readonly<{
  secondPactSlotSpent?:boolean;
  /** Tercera ranura de Magia de Pacto, desde el nivel 11. */
  thirdPactSlotSpent?:boolean;
+ /** Cuarta ranura de Pacto, desbloqueada al nivel 17. */
+ fourthPactSlotSpent?:boolean;
  magicalCunningUsed?:boolean;
  mageArmorActive:boolean;
  tomePresent:boolean;
@@ -212,6 +220,8 @@ export type WarlockOneState=Readonly<{
  mysticArcanum7Used?:boolean;
  /** Uso independiente del Arcanum místico de nivel 8. */
  mysticArcanum8Used?:boolean;
+ /** Arcanum de nivel 9: último uso independiente, recuperado solo con descanso largo. */
+ mysticArcanum9Used?:boolean;
  /** Arrojar al infierno, desde nivel 14; se recupera con descanso largo o pagando una ranura. */
  hurlThroughHellUsed?:boolean;
  manualDeathMarks?:Readonly<{successes:readonly [boolean,boolean,boolean];failures:readonly [boolean,boolean,boolean]}>;
@@ -219,7 +229,7 @@ export type WarlockOneState=Readonly<{
 export type CalculatedWarlockOne=Readonly<{
  level:GuidedWarlockInput['level'];name:string;abilityScores:AbilityScores;
  abilityModifiers:ReturnType<typeof abilityModifiers>;
- proficiencyBonus:2|3|4|5;skillBonuses:ReturnType<typeof calculateSkillBonuses>;
+ proficiencyBonus:2|3|4|5|6;skillBonuses:ReturnType<typeof calculateSkillBonuses>;
  savingThrowBonuses:ReturnType<typeof calculateSavingThrows>;
  skillProficiencies:readonly Skill[];
  maximumHitPoints:number;armorClass:number;armorDescription:string;initiative:number;
@@ -234,9 +244,9 @@ export function warlockInputForPreview(input:GuidedWarlockInput):GuidedWarlockIn
  return input.name.trim()?input:{...input,name:'Brujo provisional'};
 }
 export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<WarlockOneState,'mageArmorActive'>):CalculatedWarlockOne{
- if(!input||input.classId!=='warlock'||![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16].includes(input.level))throw new RangeError('Solo se admite Brujo de niveles 1 a 16');
+ if(!input||input.classId!=='warlock'||![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17].includes(input.level))throw new RangeError('Solo se admite Brujo de niveles 1 a 17');
  /** Las reconstrucciones de niveles anteriores no heredan elecciones futuras. */
- const earlier={...input,mysticArcanum8Id:undefined,level15HitDieRoll:undefined,level15History:undefined,level16Improvement:undefined,level16HitDieRoll:undefined,level16History:undefined};
+ const earlier={...input,mysticArcanum8Id:undefined,level15HitDieRoll:undefined,level15History:undefined,level16Improvement:undefined,level16HitDieRoll:undefined,level16History:undefined,mysticArcanum9Id:undefined,level17HitDieRoll:undefined,level17History:undefined};
  if(typeof input.name!=='string'||!input.name.trim()||input.name.length>120)throw new RangeError('Introduce el nombre del Brujo');
  const bg=BACKGROUNDS[input.background];
  if(!bg||!Object.hasOwn(SPECIES_NAMES,input.species))throw new RangeError('Origen no disponible');
@@ -295,6 +305,11 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
   scores=applyFighterAbilityImprovement(scores,input.level16Improvement!,16);
   if(input.level16HitDieRoll!==undefined&&(!Number.isInteger(input.level16HitDieRoll)||input.level16HitDieRoll<1||input.level16HitDieRoll>8))throw new RangeError('El dado de golpe de nivel 16 debe valer entre 1 y 8');
  }
+ if(input.level<17&&(input.mysticArcanum9Id!==undefined||input.level17HitDieRoll!==undefined||input.level17History!==undefined))throw new RangeError('Arcanum e historial de nivel 17 prematuros');
+ if(input.level>=17){
+  if(!input.mysticArcanum9Id||!(WARLOCK_NINTH_LEVEL_IDS as readonly string[]).includes(input.mysticArcanum9Id))throw new RangeError('El Arcanum místico de nivel 9 debe elegirse del catálogo SRD del Brujo');
+  if(input.level17HitDieRoll!==undefined&&(!Number.isInteger(input.level17HitDieRoll)||input.level17HitDieRoll<1||input.level17HitDieRoll>8))throw new RangeError('El dado de golpe de nivel 17 debe valer entre 1 y 8');
+ }
  if(!Array.isArray(input.warlockSkills)||input.warlockSkills.length!==2||new Set(input.warlockSkills).size!==2||
   input.warlockSkills.some(s=>!WARLOCK_SKILL_OPTIONS.includes(s)||(bg.skills as readonly string[]).includes(s)))
   throw new RangeError('Elige dos competencias distintas de Brujo no concedidas por el trasfondo');
@@ -307,7 +322,7 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
   if(!['drow','high_elf','wood_elf'].includes(input.elfLineage??''))throw new RangeError('Selecciona linaje del elfo');
  }else if(input.elfLineage!==undefined)throw new RangeError('El linaje élfico no corresponde a esa especie');
  uniqueChoices(input.cantripIds,WARLOCK_LEVEL_ONE_CANTRIPS.map(s=>s.id),input.level>=10?4:input.level>=4?3:2,'Trucos de Brujo');
- uniqueChoices(input.preparedIds,(input.level>=9?WARLOCK_SPELLS_THROUGH_LEVEL_FIVE:input.level>=7?WARLOCK_SPELLS_THROUGH_LEVEL_FOUR:input.level>=5?WARLOCK_SPELLS_THROUGH_LEVEL_THREE:input.level>=3?WARLOCK_SPELLS_THROUGH_LEVEL_TWO:WARLOCK_LEVEL_ONE_SPELLS).map(s=>s.id),input.level===1?2:input.level===2?3:input.level===3?4:input.level===4?5:input.level===5?6:input.level===6?7:input.level===7?8:input.level===8?9:input.level>=15?13:input.level>=13?12:input.level>=11?11:10,'Conjuros preparados de Brujo');
+ uniqueChoices(input.preparedIds,(input.level>=9?WARLOCK_SPELLS_THROUGH_LEVEL_FIVE:input.level>=7?WARLOCK_SPELLS_THROUGH_LEVEL_FOUR:input.level>=5?WARLOCK_SPELLS_THROUGH_LEVEL_THREE:input.level>=3?WARLOCK_SPELLS_THROUGH_LEVEL_TWO:WARLOCK_LEVEL_ONE_SPELLS).map(s=>s.id),input.level===1?2:input.level===2?3:input.level===3?4:input.level===4?5:input.level===5?6:input.level===6?7:input.level===7?8:input.level===8?9:input.level>=17?14:input.level>=15?13:input.level>=13?12:input.level>=11?11:10,'Conjuros preparados de Brujo');
  if(input.level>=9&&input.preparedIds.includes('contact_other_plane'))throw new RangeError('Contactar con otro plano ya está preparado automáticamente por Contactar con el patrón');
  uniqueChoices(input.invocations,Object.keys(WARLOCK_INVOCATIONS),input.level===1?1:input.level>=15?9:input.level>=12?8:input.level>=9?7:input.level>=7?6:input.level>=5?5:3,'Invocaciones sobrenaturales');
  if(input.invocations.some(id=>WARLOCK_INVOCATIONS[id].minLevel>input.level))throw new RangeError('Invocación no disponible para este nivel');
@@ -461,7 +476,7 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
    mysticArcanum6Id:history.mysticArcanum6Id,mysticArcanum7Id:history.mysticArcanum7Id,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
- if(input.level===16){
+ if(input.level>=16){
   const history=input.level16History;
   if(!history||!Array.isArray(history.invocations)||!Array.isArray(history.cantripIds)||!Array.isArray(history.preparedIds)||
    !(WARLOCK_SIXTH_LEVEL_IDS as readonly string[]).includes(history.mysticArcanum6Id)||
@@ -470,7 +485,21 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||
    (history.familiarForm!==null&&!(typeof history.familiarForm==='string'&&Object.hasOwn(WARLOCK_FAMILIARS,history.familiarForm)))||
    Object.keys(history).some(k=>!['invocations','cantripIds','preparedIds','mysticArcanum6Id','mysticArcanum7Id','mysticArcanum8Id','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending'].includes(k)))throw new RangeError('Historial de nivel 15 no válido');
-  calculateWarlockOne({...input,level:15,level16Improvement:undefined,level16HitDieRoll:undefined,level16History:undefined,
+  calculateWarlockOne({...input,level:15,level16Improvement:undefined,level16HitDieRoll:undefined,level16History:undefined,mysticArcanum9Id:undefined,level17HitDieRoll:undefined,level17History:undefined,
+   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   mysticArcanum6Id:history.mysticArcanum6Id,mysticArcanum7Id:history.mysticArcanum7Id,mysticArcanum8Id:history.mysticArcanum8Id,
+   lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
+ }
+ if(input.level===17){
+  const history=input.level17History;
+  if(!history||!Array.isArray(history.invocations)||!Array.isArray(history.cantripIds)||!Array.isArray(history.preparedIds)||
+   !(WARLOCK_SIXTH_LEVEL_IDS as readonly string[]).includes(history.mysticArcanum6Id)||
+   !(WARLOCK_SEVENTH_LEVEL_IDS as readonly string[]).includes(history.mysticArcanum7Id)||
+   !(WARLOCK_EIGHTH_LEVEL_IDS as readonly string[]).includes(history.mysticArcanum8Id)||
+   typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||
+   (history.familiarForm!==null&&!(typeof history.familiarForm==='string'&&Object.hasOwn(WARLOCK_FAMILIARS,history.familiarForm)))||
+   Object.keys(history).some(k=>!['invocations','cantripIds','preparedIds','mysticArcanum6Id','mysticArcanum7Id','mysticArcanum8Id','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending'].includes(k)))throw new RangeError('Historial de nivel 16 no válido');
+  calculateWarlockOne({...input,level:16,mysticArcanum9Id:undefined,level17HitDieRoll:undefined,level17History:undefined,
    invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    mysticArcanum6Id:history.mysticArcanum6Id,mysticArcanum7Id:history.mysticArcanum7Id,mysticArcanum8Id:history.mysticArcanum8Id,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
@@ -513,8 +542,9 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
   (input.level>=14?Math.max(1,(input.level14HitDieRoll??5)+mods.constitution):0)+
   (input.level>=15?Math.max(1,(input.level15HitDieRoll??5)+mods.constitution):0)+
   (input.level>=16?Math.max(1,(input.level16HitDieRoll??5)+mods.constitution):0)+
+  (input.level>=17?Math.max(1,(input.level17HitDieRoll??5)+mods.constitution):0)+
   (input.species==='dwarf'?input.level:0);
- const proficiency=input.level>=13?5:input.level>=9?4:input.level>=5?3:2;
+ const proficiency=input.level>=17?6:input.level>=13?5:input.level>=9?4:input.level>=5?3:2;
  return {
   level:input.level,name:input.name.trim(),abilityScores:scores,abilityModifiers:mods,proficiencyBonus:proficiency,
   skillBonuses:calculateSkillBonuses(scores,input.level,{skills:trained}),skillProficiencies:trained,
@@ -546,15 +576,15 @@ export function initialWarlockOneState(input:GuidedWarlockInput):WarlockOneState
  const sheet=calculateWarlockOne(input);
  return {hitPointsCurrent:sheet.maximumHitPoints,temporaryHitPoints:0,heroicInspiration:input.species==='human',
   pactSlotSpent:false,...(input.level>=2?{secondPactSlotSpent:false,magicalCunningUsed:false}:{}),
-  mageArmorActive:false,tomePresent:false,familiarForm:null,familiarName:'',...(input.level>=6?{darkOnesOwnLuckUsed:0}:{}),...(input.level>=9?{contactPatronUsed:false}:{}),...(input.level>=10?{fiendishResilienceType:null,fiendishResiliencePending:false}:{}),...(input.level>=11?{thirdPactSlotSpent:false,mysticArcanum6Used:false}:{}),...(input.level>=13?{mysticArcanum7Used:false}:{}),...(input.level>=14?{hurlThroughHellUsed:false}:{}),...(input.level>=15?{mysticArcanum8Used:false}:{})};
+  mageArmorActive:false,tomePresent:false,familiarForm:null,familiarName:'',...(input.level>=6?{darkOnesOwnLuckUsed:0}:{}),...(input.level>=9?{contactPatronUsed:false}:{}),...(input.level>=10?{fiendishResilienceType:null,fiendishResiliencePending:false}:{}),...(input.level>=11?{thirdPactSlotSpent:false,mysticArcanum6Used:false}:{}),...(input.level>=13?{mysticArcanum7Used:false}:{}),...(input.level>=14?{hurlThroughHellUsed:false}:{}),...(input.level>=15?{mysticArcanum8Used:false}:{}),...(input.level>=17?{fourthPactSlotSpent:false,mysticArcanum9Used:false}:{})};
 }
-/** Magia de Pacto: 1 ranura al nivel 1; 2 ranuras en 2–10, 3 en 11. */
+/** Magia de Pacto: 1 ranura al nivel 1; 2 en 2–10, 3 en 11–16 y 4 desde 17. */
 export function warlockPactSlots(state:WarlockOneState,level:GuidedWarlockInput['level']):readonly boolean[]{
- return level===1?[state.pactSlotSpent]:level>=11?[state.pactSlotSpent,state.secondPactSlotSpent??false,state.thirdPactSlotSpent??false]:[state.pactSlotSpent,state.secondPactSlotSpent??false];
+ return level===1?[state.pactSlotSpent]:level>=17?[state.pactSlotSpent,state.secondPactSlotSpent??false,state.thirdPactSlotSpent??false,state.fourthPactSlotSpent??false]:level>=11?[state.pactSlotSpent,state.secondPactSlotSpent??false,state.thirdPactSlotSpent??false]:[state.pactSlotSpent,state.secondPactSlotSpent??false];
 }
 export function toggleWarlockPactSlot(state:WarlockOneState,level:GuidedWarlockInput['level'],index:number):WarlockOneState{
- if(!Number.isInteger(index)||index<0||index>=(level===1?1:level>=11?3:2))throw new RangeError('Ranura de pacto inexistente');
- return index===0?{...state,pactSlotSpent:!state.pactSlotSpent}:index===1?{...state,secondPactSlotSpent:!state.secondPactSlotSpent}:{...state,thirdPactSlotSpent:!state.thirdPactSlotSpent};
+ if(!Number.isInteger(index)||index<0||index>=(level===1?1:level>=17?4:level>=11?3:2))throw new RangeError('Ranura de pacto inexistente');
+ return index===0?{...state,pactSlotSpent:!state.pactSlotSpent}:index===1?{...state,secondPactSlotSpent:!state.secondPactSlotSpent}:index===2?{...state,thirdPactSlotSpent:!state.thirdPactSlotSpent}:{...state,fourthPactSlotSpent:!state.fourthPactSlotSpent};
 }
 /** Astucia mágica: recupera hasta la mitad de las ranuras máximas redondeada arriba
  * (1 ranura en niveles 2–10, 2 ranuras desde 11), una vez por descanso largo.
@@ -564,7 +594,7 @@ export function warlockMagicalCunning(state:WarlockOneState,level:GuidedWarlockI
  if(state.magicalCunningUsed)throw new RangeError('Astucia mágica ya usada; necesitas un descanso largo');
  const indices=warlockPactSlots(state,level).flatMap((spent,index)=>spent?[index]:[]).slice(0,Math.ceil(warlockPactSlots(state,level).length/2));
  if(indices.length===0)throw new RangeError('No tienes ninguna ranura de pacto gastada');
- return {...state,magicalCunningUsed:true,...(indices.includes(0)?{pactSlotSpent:false}:{}),...(indices.includes(1)?{secondPactSlotSpent:false}:{}),...(indices.includes(2)?{thirdPactSlotSpent:false}:{})};
+ return {...state,magicalCunningUsed:true,...(indices.includes(0)?{pactSlotSpent:false}:{}),...(indices.includes(1)?{secondPactSlotSpent:false}:{}),...(indices.includes(2)?{thirdPactSlotSpent:false}:{}),...(indices.includes(3)?{fourthPactSlotSpent:false}:{})};
 }
 /** Activación explícita del primer Arcanum, sin gastar ranuras de Pacto. */
 export function spendWarlockMysticArcanum6(input:GuidedWarlockInput,state:WarlockOneState):WarlockOneState{
@@ -583,6 +613,12 @@ export function spendWarlockMysticArcanum8(input:GuidedWarlockInput,state:Warloc
  if(input.level<15||!input.mysticArcanum8Id)throw new RangeError('Arcanum místico de nivel 8 no disponible');
  if(state.mysticArcanum8Used)throw new RangeError('Arcanum místico de nivel 8 agotado hasta un descanso largo');
  return {...state,mysticArcanum8Used:true};
+}
+/** Cuarto Arcanum místico: conjuro de nivel 9, independiente de Magia de Pacto. */
+export function spendWarlockMysticArcanum9(input:GuidedWarlockInput,state:WarlockOneState):WarlockOneState{
+ if(input.level<17||!input.mysticArcanum9Id)throw new RangeError('Arcanum místico de nivel 9 no disponible');
+ if(state.mysticArcanum9Used)throw new RangeError('Arcanum místico de nivel 9 agotado hasta un descanso largo');
+ return {...state,mysticArcanum9Used:true};
 }
 /** Tras confirmar el impacto, el jugador activa el rasgo; la salvación de Carisma y sus efectos se resuelven en mesa. */
 export function spendWarlockHurlThroughHell(input:GuidedWarlockInput,state:WarlockOneState):WarlockOneState{
@@ -632,21 +668,21 @@ export function chooseWarlockFiendishResilience(input:GuidedWarlockInput,state:W
 }
 /** Las ranuras se recuperan tras un descanso corto, pero no Astucia mágica. */
 export function warlockShortRest(state:WarlockOneState):WarlockOneState{
- return {...state,pactSlotSpent:false,...(state.secondPactSlotSpent!==undefined?{secondPactSlotSpent:false}:{}),...(state.thirdPactSlotSpent!==undefined?{thirdPactSlotSpent:false}:{}),...(state.fiendishResiliencePending!==undefined?{fiendishResiliencePending:true}:{})};
+ return {...state,pactSlotSpent:false,...(state.secondPactSlotSpent!==undefined?{secondPactSlotSpent:false}:{}),...(state.thirdPactSlotSpent!==undefined?{thirdPactSlotSpent:false}:{}),...(state.fourthPactSlotSpent!==undefined?{fourthPactSlotSpent:false}:{}),...(state.fiendishResiliencePending!==undefined?{fiendishResiliencePending:true}:{})};
 }
 /** El descanso largo no invoca familiares ni libros por sí solo. */
 export function warlockLongRest(state:WarlockOneState,maximumHitPoints:number,isHuman:boolean):WarlockOneState{
  if(!Number.isInteger(maximumHitPoints)||maximumHitPoints<1)throw new RangeError('Máximo de PG inválido');
- return {...state,pactSlotSpent:false,...(state.secondPactSlotSpent!==undefined?{secondPactSlotSpent:false}:{}),...(state.thirdPactSlotSpent!==undefined?{thirdPactSlotSpent:false}:{}),
+ return {...state,pactSlotSpent:false,...(state.secondPactSlotSpent!==undefined?{secondPactSlotSpent:false}:{}),...(state.thirdPactSlotSpent!==undefined?{thirdPactSlotSpent:false}:{}),...(state.fourthPactSlotSpent!==undefined?{fourthPactSlotSpent:false}:{}),
   ...(state.magicalCunningUsed!==undefined?{magicalCunningUsed:false}:{}),hitPointsCurrent:maximumHitPoints,temporaryHitPoints:0,
   mageArmorActive:false,...(state.giftOfDepthsUsed!==undefined?{giftOfDepthsUsed:false}:{}),
   ...(state.darkOnesOwnLuckUsed!==undefined?{darkOnesOwnLuckUsed:0}:{}),
-  ...(state.contactPatronUsed!==undefined?{contactPatronUsed:false}:{}),...(state.fiendishResiliencePending!==undefined?{fiendishResiliencePending:true}:{}),...(state.mysticArcanum6Used!==undefined?{mysticArcanum6Used:false}:{}),...(state.mysticArcanum7Used!==undefined?{mysticArcanum7Used:false}:{}),...(state.mysticArcanum8Used!==undefined?{mysticArcanum8Used:false}:{}),...(state.hurlThroughHellUsed!==undefined?{hurlThroughHellUsed:false}:{}),...(isHuman?{heroicInspiration:true}:{})};
+  ...(state.contactPatronUsed!==undefined?{contactPatronUsed:false}:{}),...(state.fiendishResiliencePending!==undefined?{fiendishResiliencePending:true}:{}),...(state.mysticArcanum6Used!==undefined?{mysticArcanum6Used:false}:{}),...(state.mysticArcanum7Used!==undefined?{mysticArcanum7Used:false}:{}),...(state.mysticArcanum8Used!==undefined?{mysticArcanum8Used:false}:{}),...(state.mysticArcanum9Used!==undefined?{mysticArcanum9Used:false}:{}),...(state.hurlThroughHellUsed!==undefined?{hurlThroughHellUsed:false}:{}),...(isHuman?{heroicInspiration:true}:{})};
 }
 export function validateWarlockOneState(raw:unknown,input:GuidedWarlockInput,sheet:CalculatedWarlockOne):WarlockOneState{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError('Estado del Brujo inválido');
  const state=raw as Record<string,unknown>;
- if(Object.keys(state).some(k=>!['hitPointsCurrent','temporaryHitPoints','heroicInspiration','pactSlotSpent','secondPactSlotSpent','thirdPactSlotSpent','magicalCunningUsed','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','contactPatronUsed','fiendishResilienceType','fiendishResiliencePending','mysticArcanum6Used','mysticArcanum7Used','mysticArcanum8Used','hurlThroughHellUsed','manualDeathMarks'].includes(k)))throw new RangeError('Estado del Brujo con campos desconocidos');
+ if(Object.keys(state).some(k=>!['hitPointsCurrent','temporaryHitPoints','heroicInspiration','pactSlotSpent','secondPactSlotSpent','thirdPactSlotSpent','fourthPactSlotSpent','magicalCunningUsed','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','contactPatronUsed','fiendishResilienceType','fiendishResiliencePending','mysticArcanum6Used','mysticArcanum7Used','mysticArcanum8Used','mysticArcanum9Used','hurlThroughHellUsed','manualDeathMarks'].includes(k)))throw new RangeError('Estado del Brujo con campos desconocidos');
  if(!Number.isInteger(state.hitPointsCurrent)||(state.hitPointsCurrent as number)<0||(state.hitPointsCurrent as number)>sheet.maximumHitPoints||
   !Number.isInteger(state.temporaryHitPoints)||(state.temporaryHitPoints as number)<0||(state.temporaryHitPoints as number)>10000)throw new RangeError('Puntos de golpe del Brujo inválidos');
  for(const k of ['heroicInspiration','pactSlotSpent','mageArmorActive','tomePresent']){
@@ -660,6 +696,8 @@ export function validateWarlockOneState(raw:unknown,input:GuidedWarlockInput,she
  if(input.level>=13&&state.mysticArcanum7Used!==undefined&&typeof state.mysticArcanum7Used!=='boolean')throw new RangeError('Uso de Arcanum místico de nivel 7 inválido');
  if(input.level<15&&state.mysticArcanum8Used!==undefined)throw new RangeError('Arcanum místico de nivel 8 prematuro');
  if(input.level>=15&&state.mysticArcanum8Used!==undefined&&typeof state.mysticArcanum8Used!=='boolean')throw new RangeError('Uso de Arcanum místico de nivel 8 inválido');
+ if(input.level<17&&(state.fourthPactSlotSpent!==undefined||state.mysticArcanum9Used!==undefined))throw new RangeError('Cuarta ranura y Arcanum de nivel 9 prematuros');
+ if(input.level>=17&&((state.fourthPactSlotSpent!==undefined&&typeof state.fourthPactSlotSpent!=='boolean')||(state.mysticArcanum9Used!==undefined&&typeof state.mysticArcanum9Used!=='boolean')))throw new RangeError('Estado de cuarta ranura o Arcanum 9 inválido');
  if(input.level<14&&state.hurlThroughHellUsed!==undefined)throw new RangeError('Arrojar al infierno prematuro');
  if(input.level>=14&&state.hurlThroughHellUsed!==undefined&&typeof state.hurlThroughHellUsed!=='boolean')throw new RangeError('Uso de Arrojar al infierno inválido');
  if(state.mageArmorActive&&!input.invocations.includes('armor_of_shadows'))throw new RangeError('Armadura de sombras no disponible');
@@ -682,6 +720,7 @@ export function validateWarlockOneState(raw:unknown,input:GuidedWarlockInput,she
   heroicInspiration:state.heroicInspiration as boolean,pactSlotSpent:state.pactSlotSpent as boolean,
   ...(input.level>=2?{secondPactSlotSpent:state.secondPactSlotSpent===true,magicalCunningUsed:state.magicalCunningUsed===true}:{}),
   ...(input.level>=11?{thirdPactSlotSpent:state.thirdPactSlotSpent===true,mysticArcanum6Used:state.mysticArcanum6Used===true}:{}),
+  ...(input.level>=17?{fourthPactSlotSpent:state.fourthPactSlotSpent===true,mysticArcanum9Used:state.mysticArcanum9Used===true}:{}),
   ...(input.level>=13?{mysticArcanum7Used:state.mysticArcanum7Used===true}:{}),
   ...(input.level>=15?{mysticArcanum8Used:state.mysticArcanum8Used===true}:{}),
   ...(input.level>=14?{hurlThroughHellUsed:state.hurlThroughHellUsed===true}:{}),
@@ -701,7 +740,7 @@ export function validateWarlockCharacterSnapshot(raw:unknown):WarlockCharacterSn
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError('Guardado de Brujo inválido');
  const value=raw as Record<string,unknown>;
  if(value.schemaVersion!==4||value.ruleset!=='dnd-2024'||Object.keys(value).some(k=>!['schemaVersion','ruleset','input','warlockState'].includes(k)))throw new RangeError('Versión o estructura del Brujo no compatible');
-const allowed=['companions','abilityGenerationMethod','classId','level','name','profile','background','species','assignedAbilities','increaseMode','plusTwoAbility','plusOneAbility','warlockSkills','humanSkill','humanFeat','humanSize','elfLineage','equipmentChoice','backgroundEquipment','inventoryActions','cantripIds','preparedIds','invocations','pactWeaponId','tomeCantripIds','tomeRitualIds','level2HitDieRoll','level3HitDieRoll','level4HitDieRoll','level4Improvement','level4History','level5HitDieRoll','level5History','level6HitDieRoll','level6History','level7HitDieRoll','level7History','level8HitDieRoll','level8Improvement','level8History','level9HitDieRoll','level9History','level10HitDieRoll','level10History','mysticArcanum6Id','level11HitDieRoll','level11History','level12Improvement','level12HitDieRoll','level12History','mysticArcanum7Id','level13HitDieRoll','level13History','level14HitDieRoll','level14History','mysticArcanum8Id','level15HitDieRoll','level15History','level16Improvement','level16HitDieRoll','level16History','subclassId','level3History','lessonsFeat'];
+const allowed=['companions','abilityGenerationMethod','classId','level','name','profile','background','species','assignedAbilities','increaseMode','plusTwoAbility','plusOneAbility','warlockSkills','humanSkill','humanFeat','humanSize','elfLineage','equipmentChoice','backgroundEquipment','inventoryActions','cantripIds','preparedIds','invocations','pactWeaponId','tomeCantripIds','tomeRitualIds','level2HitDieRoll','level3HitDieRoll','level4HitDieRoll','level4Improvement','level4History','level5HitDieRoll','level5History','level6HitDieRoll','level6History','level7HitDieRoll','level7History','level8HitDieRoll','level8Improvement','level8History','level9HitDieRoll','level9History','level10HitDieRoll','level10History','mysticArcanum6Id','level11HitDieRoll','level11History','level12Improvement','level12HitDieRoll','level12History','mysticArcanum7Id','level13HitDieRoll','level13History','level14HitDieRoll','level14History','mysticArcanum8Id','level15HitDieRoll','level15History','level16Improvement','level16HitDieRoll','level16History','mysticArcanum9Id','level17HitDieRoll','level17History','subclassId','level3History','lessonsFeat'];
  if(!value.input||typeof value.input!=='object'||Array.isArray(value.input)||Object.keys(value.input as Record<string,unknown>).some(k=>!allowed.includes(k)))throw new RangeError('Elecciones de Brujo con campos desconocidos');
  let input:GuidedWarlockInput;
  try{const json=JSON.stringify(value.input);if(json.length>120000)throw new Error();input=JSON.parse(json) as GuidedWarlockInput;}catch{throw new RangeError('Elecciones de Brujo demasiado grandes');}

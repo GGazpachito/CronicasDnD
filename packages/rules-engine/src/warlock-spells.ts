@@ -43,6 +43,8 @@ export const WARLOCK_SIXTH_LEVEL_IDS=[
 export const WARLOCK_SEVENTH_LEVEL_IDS=['etherealness','finger_of_death','forcecage','plane_shift'] as const;
 /** Arcanum místico nivel 15: cinco conjuros de nivel 8 del SRD 5.2.1. */
 export const WARLOCK_EIGHTH_LEVEL_IDS=['befuddlement','demiplane','dominate_monster','glibness','power_word_stun'] as const;
+/** Arcanum místico de nivel 9 para Brujo de nivel 17: siete conjuros del SRD 5.2.1. */
+export const WARLOCK_NINTH_LEVEL_IDS=['astral_projection','foresight','gate','imprisonment','power_word_kill','true_polymorph','weird'] as const;
 export const WARLOCK_FIEND_LEVEL_SEVEN_IDS=['fire_shield','wall_of_fire'] as const;
 export const WARLOCK_FIEND_THROUGH_LEVEL_FIVE_IDS=[...WARLOCK_FIEND_LEVEL_THREE_IDS,...WARLOCK_FIEND_LEVEL_FIVE_IDS] as const;
 export const WARLOCK_FIEND_ALWAYS_PREPARED_IDS=[...WARLOCK_FIEND_THROUGH_LEVEL_FIVE_IDS,...WARLOCK_FIEND_LEVEL_SEVEN_IDS] as const;
@@ -79,6 +81,7 @@ export const WARLOCK_LEVEL_FIVE_SPELLS:readonly WizardSpellRule[]=WARLOCK_FIFTH_
 export const WARLOCK_LEVEL_SIX_SPELLS:readonly WizardSpellRule[]=WARLOCK_SIXTH_LEVEL_IDS.map(required);
 export const WARLOCK_LEVEL_SEVEN_SPELLS:readonly WizardSpellRule[]=WARLOCK_SEVENTH_LEVEL_IDS.map(required);
 export const WARLOCK_LEVEL_EIGHT_SPELLS:readonly WizardSpellRule[]=WARLOCK_EIGHTH_LEVEL_IDS.map(required);
+export const WARLOCK_LEVEL_NINE_SPELLS:readonly WizardSpellRule[]=WARLOCK_NINTH_LEVEL_IDS.map(required);
 export const WARLOCK_FIEND_LEVEL_SEVEN_SPELLS:readonly WizardSpellRule[]=WARLOCK_FIEND_LEVEL_SEVEN_IDS.map(required);
 export const WARLOCK_SPELLS_THROUGH_LEVEL_TWO:readonly WizardSpellRule[]=[...WARLOCK_LEVEL_ONE_SPELLS,...WARLOCK_LEVEL_TWO_SPELLS];
 export const WARLOCK_SPELLS_THROUGH_LEVEL_THREE:readonly WizardSpellRule[]=[...WARLOCK_SPELLS_THROUGH_LEVEL_TWO,...WARLOCK_LEVEL_THREE_SPELLS];
