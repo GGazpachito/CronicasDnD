@@ -20,7 +20,7 @@ Referencias oficiales: [SRD 5.2.1](https://www.dndbeyond.com/srd), [PDF inglés]
 
 | Área | Base SRD que implementa el proyecto | Exclusión aplicada en el paso 84 |
 | --- | --- | --- |
-| Clases y subclases | Guerrero/Campeón 1–20, Mago/Evocador 1–20, Brujo/Patrón Infernal 1–18 (actualización 91) | No se añaden otras subclases del PHB |
+| Clases y subclases | Guerrero/Campeón 1–20, Mago/Evocador 1–20, Brujo/Patrón Infernal 1–19 (actualización 92) | No se añaden otras subclases del PHB |
 | Origen | Humano, elfo, enano, mediano; Acólito, Criminal, Erudito y Soldado | No se añaden especies ni trasfondos externos |
 | Dotes de origen | Alerta, Iniciado en la Magia, Ataque salvaje, Competente | Artesano, Sanador, Afortunado, Músico, Peleador de taberna, Duro |
 | Estilos de combate | Tiro con arco, Defensa, Combate con arma a dos manos, Combate con dos armas | Combate a ciegas, Duelo, Intercepción, Protección, Combate arrojadizo, Combate sin armas |

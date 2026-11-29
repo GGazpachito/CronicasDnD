@@ -3,6 +3,7 @@ import {BACKGROUNDS,SPECIES_NAMES} from './guided';
 import {ORIGIN_FEATS} from './origin-feats';
 import {ORIGIN_FEAT_EXPLANATIONS,SPECIES_TRAIT_EXPLANATIONS} from './rules-explanations';
 import {WARLOCK_INVOCATIONS,type GuidedWarlockInput,type CalculatedWarlockOne} from './warlock';
+import {WARLOCK_EPIC_BOONS,WARLOCK_EPIC_BOON_DESCRIPTIONS} from './warlock-epic-boons';
 import {warlockSpellRule} from './warlock-spells';
 import type {CharacterTrait,TraitCollection} from './traits';
 
@@ -10,7 +11,7 @@ export function collectWarlockTraits(input:GuidedWarlockInput,sheet:CalculatedWa
  const traits:CharacterTrait[]=[];
  function add(trait:CharacterTrait){traits.push(trait);}
  add({id:'warlock:pact_magic',title:'Magia de Pacto',group:'class',source:'Brujo',level:1,
-  summary:`${input.level>=10?'Cuatro':input.level>=4?'Tres':'Dos'} trucos, ${input.level>=17?'catorce':input.level>=15?'trece':input.level>=13?'doce':input.level>=11?'once':input.level===1?'dos':input.level===2?'tres':input.level===3?'cuatro':input.level===4?'cinco':input.level===5?'seis':input.level===6?'siete':input.level===7?'ocho':input.level===8?'nueve':'diez'} conjuros preparados ordinarios y ${input.level===1?'una':input.level>=17?'cuatro':input.level>=11?'tres':'dos'} ranuras de nivel ${input.level>=9?5:input.level>=7?4:input.level>=5?3:input.level>=3?2:1} recargables tras descansar.`,
+  summary:`${input.level>=10?'Cuatro':input.level>=4?'Tres':'Dos'} trucos, ${input.level>=19?'quince':input.level>=17?'catorce':input.level>=15?'trece':input.level>=13?'doce':input.level>=11?'once':input.level===1?'dos':input.level===2?'tres':input.level===3?'cuatro':input.level===4?'cinco':input.level===5?'seis':input.level===6?'siete':input.level===7?'ocho':input.level===8?'nueve':'diez'} conjuros preparados ordinarios y ${input.level===1?'una':input.level>=17?'cuatro':input.level>=11?'tres':'dos'} ranuras de nivel ${input.level>=9?5:input.level>=7?4:input.level>=5?3:input.level>=3?2:1} recargables tras descansar.`,
   explanation:'Las ranuras se marcan manualmente en Hechizos; los conjuros no se lanzan automáticamente.',automation:'calculated',
   details:[`CD de salvación ${sheet.spellSaveDC}. Ataque mágico ${sheet.spellAttackBonus>=0?'+':''}${sheet.spellAttackBonus}.`,
    'El Brujo recupera todas sus ranuras de Magia de Pacto al terminar un descanso corto o largo.']});
@@ -40,7 +41,7 @@ export function collectWarlockTraits(input:GuidedWarlockInput,sheet:CalculatedWa
  if(input.level>=3&&input.subclassId==='fiend'){
   add({id:'warlock:fiend_patron',title:'Patrón Infernal',group:'class',source:'Patrón Infernal',level:3,
    summary:`Subclase que concede Bendición del Oscuro y ${input.level>=7?'ocho':input.level>=5?'seis':'cuatro'} conjuros siempre preparados.`,
-   explanation:`Los conjuros del patrón no consumen ninguna de las ${input.level>=17?'catorce':input.level>=15?'trece':input.level>=13?'doce':input.level>=11?'once':input.level>=9?'diez':input.level>=8?'nueve':input.level>=7?'ocho':input.level>=6?'siete':input.level>=5?'seis':input.level>=4?'cinco':'cuatro'} elecciones ordinarias de Magia de Pacto.`,automation:'calculated',
+   explanation:`Los conjuros del patrón no consumen ninguna de las ${input.level>=19?'quince':input.level>=17?'catorce':input.level>=15?'trece':input.level>=13?'doce':input.level>=11?'once':input.level>=9?'diez':input.level>=8?'nueve':input.level>=7?'ocho':input.level>=6?'siete':input.level>=5?'seis':input.level>=4?'cinco':'cuatro'} elecciones ordinarias de Magia de Pacto.`,automation:'calculated',
    details:['Manos ardientes (nivel 1)','Orden imperiosa (nivel 1)','Rayo abrasador (nivel 2)','Sugestión (nivel 2)',...(input.level>=5?['Bola de fuego (nivel 3)','Nube apestosa (nivel 3)']:[]),...(input.level>=7?['Escudo de fuego (nivel 4)','Muro de fuego (nivel 4)']:[])]});
   add({id:'warlock:dark_ones_blessing',title:'Bendición del Oscuro',group:'class',source:'Patrón Infernal',level:3,
    summary:`Al reducir a un enemigo a 0 PG, o al hacerlo otra criatura a 10 pies de ti, puedes recibir ${Math.max(1,sheet.abilityModifiers.charisma+input.level)} PG temporales.`,
@@ -58,6 +59,15 @@ export function collectWarlockTraits(input:GuidedWarlockInput,sheet:CalculatedWa
    summary:'Al impactar con un ataque, el objetivo debe superar una salvación de Carisma o desaparece hasta el final de tu siguiente turno, incapacitado; sufre 8d10 psíquicos salvo que sea infernal.',
    explanation:'El jugador confirma el impacto, el fallo de la salvación y si el objetivo es infernal. El módulo permite tirar 8d10 y gastar el uso, que vuelve tras descanso largo o al gastar una ranura de Pacto; no automatiza la retirada o regreso de criaturas.',automation:'partial',
    details:[`CD de salvación de Carisma: ${sheet.spellSaveDC}.`,'Si falla, el objetivo recorre los Planos Inferiores, queda incapacitado y regresa a su espacio original o al libre más próximo al final de tu siguiente turno.','El daño psíquico de 8d10 no se aplica a criaturas infernales.','Gastar una ranura de Magia de Pacto recupera el uso sin gastar una acción.']});
+ }
+ if(input.level>=19&&input.epicBoon){
+  const boon=input.epicBoon;
+  add({id:`warlock:epic_boon:${boon.id}`,title:WARLOCK_EPIC_BOONS[boon.id],group:'feats',source:'Brujo · nivel 19',level:19,
+   summary:WARLOCK_EPIC_BOON_DESCRIPTIONS[boon.id],explanation:WARLOCK_EPIC_BOON_DESCRIPTIONS[boon.id],
+   automation:boon.id==='truesight'?'calculated':'partial',details:[
+    `Característica aumentada: ${boon.ability}. Puntuación actual: ${sheet.abilityScores[boon.ability]}.`,
+    ...(boon.id==='truesight'?[`Visión verdadera: ${sheet.truesightFeet} pies.`]:['Aplica el impacto automático cuando el jugador declare el uso; el seguimiento de turnos permanece en mesa.']),
+   ]});
  }
  if(input.level>=4&&input.level4Improvement){
   const choice=input.level4Improvement;

@@ -3,6 +3,7 @@
 import {useMemo,useRef,useState} from 'react';
 import {ABILITIES,type Ability} from '../../../../packages/rules-engine/src/abilities';
 import type {FighterAbilityImprovement} from '../../../../packages/rules-engine/src/progression';
+import {WARLOCK_EPIC_BOONS,WARLOCK_EPIC_BOON_DESCRIPTIONS,type WarlockEpicBoonId} from '../../../../packages/rules-engine/src/warlock-epic-boons';
 import type {D20Mode} from '../../../../packages/rules-engine/src/d20';
 import {BACKGROUNDS} from '../../../../packages/rules-engine/src/guided';
 import {
@@ -10,7 +11,7 @@ import {
  type GuidedWarlockInput,type WarlockOneState,type WarlockInvocationId,
 } from '../../../../packages/rules-engine/src/warlock';
 import {WARLOCK_LEVEL_ONE_CANTRIPS,WARLOCK_LEVEL_ONE_SPELLS,WARLOCK_SPELLS_THROUGH_LEVEL_TWO,WARLOCK_SPELLS_THROUGH_LEVEL_THREE,WARLOCK_SPELLS_THROUGH_LEVEL_FOUR,WARLOCK_SPELLS_THROUGH_LEVEL_FIVE,WARLOCK_LEVEL_SIX_SPELLS,WARLOCK_SIXTH_LEVEL_IDS,WARLOCK_LEVEL_SEVEN_SPELLS,WARLOCK_SEVENTH_LEVEL_IDS,WARLOCK_LEVEL_EIGHT_SPELLS,WARLOCK_EIGHTH_LEVEL_IDS,WARLOCK_LEVEL_NINE_SPELLS,WARLOCK_NINTH_LEVEL_IDS,WARLOCK_FIEND_LEVEL_THREE_SPELLS,WARLOCK_FIEND_LEVEL_FIVE_SPELLS,WARLOCK_FIEND_LEVEL_SEVEN_SPELLS,WARLOCK_FIEND_ALWAYS_PREPARED_IDS} from '../../../../packages/rules-engine/src/warlock-spells';
-import {advanceWarlockToLevelTwo,advanceWarlockToLevelThree,advanceWarlockToLevelFour,advanceWarlockToLevelFive,advanceWarlockToLevelSix,advanceWarlockToLevelSeven,advanceWarlockToLevelEight,advanceWarlockToLevelNine,advanceWarlockToLevelTen,advanceWarlockToLevelEleven,advanceWarlockToLevelTwelve,advanceWarlockToLevelThirteen,advanceWarlockToLevelFourteen,advanceWarlockToLevelFifteen,advanceWarlockToLevelSixteen,advanceWarlockToLevelSeventeen,advanceWarlockToLevelEighteen} from '../../../../packages/rules-engine/src/warlock-level-up';
+import {advanceWarlockToLevelTwo,advanceWarlockToLevelThree,advanceWarlockToLevelFour,advanceWarlockToLevelFive,advanceWarlockToLevelSix,advanceWarlockToLevelSeven,advanceWarlockToLevelEight,advanceWarlockToLevelNine,advanceWarlockToLevelTen,advanceWarlockToLevelEleven,advanceWarlockToLevelTwelve,advanceWarlockToLevelThirteen,advanceWarlockToLevelFourteen,advanceWarlockToLevelFifteen,advanceWarlockToLevelSixteen,advanceWarlockToLevelSeventeen,advanceWarlockToLevelEighteen,advanceWarlockToLevelNineteen} from '../../../../packages/rules-engine/src/warlock-level-up';
 import LevelUpDialogFrame from './LevelUpDialogFrame';
 import LevelUpHitPointsPicker from './LevelUpHitPointsPicker';
 import WizardSpellDetails from './WizardSpellDetails';
@@ -45,23 +46,26 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
  const sixteenth=input.level===15;
  const seventeenth=input.level===16;
  const eighteenth=input.level===17;
- const nextLevel=eighteenth?18:seventeenth?17:sixteenth?16:fifteenth?15:fourteenth?14:thirteenth?13:twelfth?12:eleventh?11:tenth?10:ninth?9:eighth?8:seventh?7:sixth?6:fifth?5:fourth?4:third?3:2;
- const spellOptions=eighteenth||seventeenth||sixteenth||fifteenth||fourteenth||thirteenth||twelfth||eleventh||tenth||ninth?WARLOCK_SPELLS_THROUGH_LEVEL_FIVE:eighth||seventh?WARLOCK_SPELLS_THROUGH_LEVEL_FOUR:sixth||fifth?WARLOCK_SPELLS_THROUGH_LEVEL_THREE:third||fourth?WARLOCK_SPELLS_THROUGH_LEVEL_TWO:WARLOCK_LEVEL_ONE_SPELLS;
- const preparedCount=eighteenth||seventeenth?14:sixteenth||fifteenth?13:fourteenth||thirteenth?12:twelfth||eleventh?11:tenth||ninth?10:eighth?9:seventh?8:sixth?7:fifth?6:fourth?5:third?4:3;
- const cantripCount=eighteenth||seventeenth||sixteenth||fifteenth||fourteenth||thirteenth||twelfth||eleventh||tenth?4:ninth||eighth||seventh||sixth||fifth||fourth?3:2;
- const invocationCount=eighteenth?10:seventeenth||sixteenth||fifteenth?9:fourteenth||thirteenth||twelfth?8:eleventh||tenth||ninth?7:eighth||seventh?6:sixth||fifth?5:3;
+ const nineteenth=input.level===18;
+ const nextLevel=nineteenth?19:eighteenth?18:seventeenth?17:sixteenth?16:fifteenth?15:fourteenth?14:thirteenth?13:twelfth?12:eleventh?11:tenth?10:ninth?9:eighth?8:seventh?7:sixth?6:fifth?5:fourth?4:third?3:2;
+ const spellOptions=nineteenth?WARLOCK_SPELLS_THROUGH_LEVEL_FIVE.filter(spell=>spell.id!=='contact_other_plane'&&!(WARLOCK_FIEND_ALWAYS_PREPARED_IDS as readonly string[]).includes(spell.id)):eighteenth||seventeenth||sixteenth||fifteenth||fourteenth||thirteenth||twelfth||eleventh||tenth||ninth?WARLOCK_SPELLS_THROUGH_LEVEL_FIVE:eighth||seventh?WARLOCK_SPELLS_THROUGH_LEVEL_FOUR:sixth||fifth?WARLOCK_SPELLS_THROUGH_LEVEL_THREE:third||fourth?WARLOCK_SPELLS_THROUGH_LEVEL_TWO:WARLOCK_LEVEL_ONE_SPELLS;
+ const preparedCount=nineteenth?15:eighteenth||seventeenth?14:sixteenth||fifteenth?13:fourteenth||thirteenth?12:twelfth||eleventh?11:tenth||ninth?10:eighth?9:seventh?8:sixth?7:fifth?6:fourth?5:third?4:3;
+ const cantripCount=nineteenth||eighteenth||seventeenth||sixteenth||fifteenth||fourteenth||thirteenth||twelfth||eleventh||tenth?4:ninth||eighth||seventh||sixth||fifth||fourth?3:2;
+ const invocationCount=nineteenth||eighteenth?10:seventeenth||sixteenth||fifteenth?9:fourteenth||thirteenth||twelfth?8:eleventh||tenth||ninth?7:eighth||seventh?6:sixth||fifth?5:3;
  const [stage,setStage]=useState<0|1|2>(0);
- const [invocations,setInvocations]=useState<WarlockInvocationId[]>(()=>eighteenth?[...input.invocations,...WARLOCK_LEVEL_FIFTEEN_INVOCATIONS.filter(id=>!input.invocations.includes(id)&&(!WARLOCK_INVOCATION_PREREQUISITES[id]||input.invocations.includes(WARLOCK_INVOCATION_PREREQUISITES[id]!))).slice(0,1)]:seventeenth||sixteenth?[...input.invocations]:fifteenth?[...input.invocations,'witch_sight']:fourteenth||thirteenth?[...input.invocations]:twelfth?[...input.invocations,...WARLOCK_LEVEL_TWELVE_INVOCATIONS.filter(id=>!input.invocations.includes(id)&&(!WARLOCK_INVOCATION_PREREQUISITES[id]||input.invocations.includes(WARLOCK_INVOCATION_PREREQUISITES[id]!))).slice(-1)]:eleventh||tenth?[...input.invocations]:ninth?[...input.invocations,...WARLOCK_LEVEL_NINE_INVOCATIONS.filter(id=>!input.invocations.includes(id)&&(!WARLOCK_INVOCATION_PREREQUISITES[id]||input.invocations.includes(WARLOCK_INVOCATION_PREREQUISITES[id]!))).slice(-1)]:eighth?[...input.invocations]:seventh?[...input.invocations,'whispers_of_the_grave']:sixth?[...input.invocations]:fifth?[...input.invocations,'ascendant_step','gaze_of_two_minds']:third||fourth?[...input.invocations]:[
+ const [invocations,setInvocations]=useState<WarlockInvocationId[]>(()=>nineteenth?[...input.invocations]:eighteenth?[...input.invocations,...WARLOCK_LEVEL_FIFTEEN_INVOCATIONS.filter(id=>!input.invocations.includes(id)&&(!WARLOCK_INVOCATION_PREREQUISITES[id]||input.invocations.includes(WARLOCK_INVOCATION_PREREQUISITES[id]!))).slice(0,1)]:seventeenth||sixteenth?[...input.invocations]:fifteenth?[...input.invocations,'witch_sight']:fourteenth||thirteenth?[...input.invocations]:twelfth?[...input.invocations,...WARLOCK_LEVEL_TWELVE_INVOCATIONS.filter(id=>!input.invocations.includes(id)&&(!WARLOCK_INVOCATION_PREREQUISITES[id]||input.invocations.includes(WARLOCK_INVOCATION_PREREQUISITES[id]!))).slice(-1)]:eleventh||tenth?[...input.invocations]:ninth?[...input.invocations,...WARLOCK_LEVEL_NINE_INVOCATIONS.filter(id=>!input.invocations.includes(id)&&(!WARLOCK_INVOCATION_PREREQUISITES[id]||input.invocations.includes(WARLOCK_INVOCATION_PREREQUISITES[id]!))).slice(-1)]:eighth?[...input.invocations]:seventh?[...input.invocations,'whispers_of_the_grave']:sixth?[...input.invocations]:fifth?[...input.invocations,'ascendant_step','gaze_of_two_minds']:third||fourth?[...input.invocations]:[
   input.invocations[0],...WARLOCK_LEVEL_TWO_INVOCATIONS.filter(id=>id!==input.invocations[0]).slice(0,2),]);
  const [cantrips,setCantrips]=useState<string[]>(()=>fourth||tenth?[...input.cantripIds,WARLOCK_LEVEL_ONE_CANTRIPS.find(spell=>!input.cantripIds.includes(spell.id)&&!(input.tomeCantripIds??[]).includes(spell.id))!.id]:[...input.cantripIds]);
  const [prepared,setPrepared]=useState<string[]>(()=>eighteenth||sixteenth||fourteenth||twelfth||tenth?[...input.preparedIds]:[
-  ...input.preparedIds,spellOptions.find(spell=>!input.preparedIds.includes(spell.id)&&(!third||spell.level===2)&&(!(fifth||sixth)||spell.level===3)&&(!seventh||spell.level===4)&&(!ninth||spell.level===5)&&spell.id!=='contact_other_plane'&&(!(third||fourth||fifth||sixth||seventh||eighth||ninth||tenth||eleventh||twelfth||thirteenth||fourteenth||fifteenth||seventeenth)||!(WARLOCK_FIEND_ALWAYS_PREPARED_IDS as readonly string[]).includes(spell.id)))!.id,
+  ...input.preparedIds,spellOptions.find(spell=>!input.preparedIds.includes(spell.id)&&(!third||spell.level===2)&&(!(fifth||sixth)||spell.level===3)&&(!seventh||spell.level===4)&&(!ninth||spell.level===5)&&spell.id!=='contact_other_plane'&&(!(third||fourth||fifth||sixth||seventh||eighth||ninth||tenth||eleventh||twelfth||thirteenth||fourteenth||fifteenth||seventeenth||nineteenth)||!(WARLOCK_FIEND_ALWAYS_PREPARED_IDS as readonly string[]).includes(spell.id)))!.id,
  ]);
  const [arcanum,setArcanum]=useState<typeof WARLOCK_SIXTH_LEVEL_IDS[number]>(input.mysticArcanum6Id??WARLOCK_SIXTH_LEVEL_IDS[0]);
  const [arcanum7,setArcanum7]=useState<typeof WARLOCK_SEVENTH_LEVEL_IDS[number]>(input.mysticArcanum7Id??WARLOCK_SEVENTH_LEVEL_IDS[0]);
  const [arcanum8,setArcanum8]=useState<typeof WARLOCK_EIGHTH_LEVEL_IDS[number]>(input.mysticArcanum8Id??WARLOCK_EIGHTH_LEVEL_IDS[0]);
  const [arcanum9,setArcanum9]=useState<typeof WARLOCK_NINTH_LEVEL_IDS[number]>(input.mysticArcanum9Id??WARLOCK_NINTH_LEVEL_IDS[0]);
  const [hitDieRoll,setHitDieRoll]=useState(5);
+ const [epicBoonId,setEpicBoonId]=useState<WarlockEpicBoonId>('truesight');
+ const [epicAbility,setEpicAbility]=useState<Ability>('charisma');
  const availableFeats=(['alert','savage_attacker'] as const).filter(id=>id!==BACKGROUNDS[input.background].feat&&id!==input.humanFeat);
  const [feat,setFeat]=useState<'alert'|'savage_attacker'>(input.lessonsFeat??availableFeats[0]??'alert');
  const current=useMemo(()=>calculateWarlockOne(input,state),[input,state]);
@@ -70,6 +74,14 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
  const [commitError,setCommitError]=useState('');
  const submitting=useRef(false);
  const choice=useMemo(()=>{
+  if(nineteenth){
+   try{return {result:advanceWarlockToLevelNineteen(input,state,{
+    invocations,cantripIds:cantrips,preparedIds:prepared,
+    mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,mysticArcanum8Id:arcanum8,mysticArcanum9Id:arcanum9,
+    epicBoon:{id:epicBoonId,ability:epicAbility},level19HitDieRoll:hitDieRoll,
+    ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})
+   }),error:''};}catch(error){return {result:null,error:error instanceof Error?error.message:'Elecciones de nivel 19 incompletas'};}
+  }
   try{return {result:eighteenth?advanceWarlockToLevelEighteen(input,state,{invocations,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,mysticArcanum8Id:arcanum8,mysticArcanum9Id:arcanum9,level18HitDieRoll:hitDieRoll,...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})}):seventeenth?advanceWarlockToLevelSeventeen(input,state,{invocations,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,mysticArcanum8Id:arcanum8,mysticArcanum9Id:arcanum9,level17HitDieRoll:hitDieRoll,...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})}):sixteenth?advanceWarlockToLevelSixteen(input,state,{invocations,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,mysticArcanum8Id:arcanum8,level16HitDieRoll:hitDieRoll,level16Improvement:improvement,...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})}):fifteenth?advanceWarlockToLevelFifteen(input,state,{invocations,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,mysticArcanum8Id:arcanum8,level15HitDieRoll:hitDieRoll,...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})}):fourteenth?advanceWarlockToLevelFourteen(input,state,{invocations,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,level14HitDieRoll:hitDieRoll,...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})}):thirteenth?advanceWarlockToLevelThirteen(input,state,{
    invocations,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,level13HitDieRoll:hitDieRoll,
    ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{}),
@@ -108,7 +120,7 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
    ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{}),
   }),error:''};}
   catch(error){return {result:null,error:error instanceof Error?error.message:'Elecciones de Brujo incompletas'};}
- },[input,state,invocations,cantrips,prepared,arcanum,arcanum7,arcanum8,arcanum9,hitDieRoll,feat,improvement,third,fourth,fifth,sixth,seventh,eighth,ninth,tenth,eleventh,twelfth,thirteenth,fourteenth,fifteenth,sixteenth,seventeenth,eighteenth]);
+ },[input,state,invocations,cantrips,prepared,arcanum,arcanum7,arcanum8,arcanum9,hitDieRoll,feat,improvement,third,fourth,fifth,sixth,seventh,eighth,ninth,tenth,eleventh,twelfth,thirteenth,fourteenth,fifteenth,sixteenth,seventeenth,eighteenth,nineteenth,epicBoonId,epicAbility]);
  const projected=useMemo(()=>choice.result?calculateWarlockOne(choice.result.input,choice.result.state):null,[choice.result]);
  const search=spellFilter.trim().toLocaleLowerCase('es');
  const matches=(spell:{name:string;school:string})=>!search||`${spell.name} ${spell.school}`.toLocaleLowerCase('es').includes(search);
@@ -144,7 +156,17 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
   </div>
  </>;
  return <LevelUpDialogFrame eyebrow="PROGRESIÓN · BRUJO" title={`Subir del nivel ${input.level} al ${nextLevel}`} subtitle="Tres pasos compartidos: novedades, elecciones y confirmación. Nada se modifica hasta confirmar." stage={stage} onClose={onCancel} footer={footer}>
-  {stage===0&&<div className="level-wizard-section">
+  {stage===0&&nineteenth&&<div className="level-wizard-section">
+   <h3>Qué recibes al alcanzar el nivel 19</h3>
+   <ul className="level-wizard-milestones">
+    <li><strong>Dote de beneficio épico</strong><p className="level-wizard-explanation">Eliges una dote disponible del SRD y aumentas una característica en +1 (máximo 30). En esta fase puedes escoger Pericia en combate o Visión verdadera; otras dotes y alternativas se incorporarán al catálogo más adelante.</p></li>
+    <li><strong>Decimoquinto conjuro preparado</strong><p className="level-wizard-explanation">Preparas quince conjuros ordinarios de niveles 1–5. Puedes sustituir como máximo uno de tus catorce anteriores. Los ocho conjuros del Patrón Infernal, Contactar con otro plano y los cuatro Arcanum siguen sin ocupar estas elecciones.</p></li>
+    <li><strong>Magia e invocaciones</strong><p className="level-wizard-explanation">Mantienes diez invocaciones, cuatro trucos, cuatro ranuras de Pacto de nivel 5, competencia +6 y cuatro rayos de Descarga sobrenatural. Puedes sustituir una invocación, un truco y un Arcanum. No se reponen usos gastados.</p></li>
+    <li><strong>Puntos de golpe</strong><p className="level-wizard-explanation">Obtienes un dado d8 adicional, con promedio 5 o tirada manual. Si la dote aumenta Constitución y cambia su modificador, se recalculan los PG de todos tus niveles.</p></li>
+   </ul>
+   <div className="level-wizard-stats">{[{label:'Nivel',old:18,value:19},{label:'Competencia',old:6,value:6},{label:'Invocaciones',old:10,value:10},{label:'Trucos',old:4,value:4},{label:'Preparados ordinarios',old:14,value:15},{label:'Ranuras de Pacto',old:4,value:4}].map(item=><div key={item.label} className="level-wizard-stat"><span>{item.label}</span><strong>{item.old} → {item.value}</strong></div>)}</div>
+  </div>}
+  {stage===0&&!nineteenth&&<div className="level-wizard-section">
    <h3>Qué recibes al alcanzar el nivel {nextLevel}</h3>
    <ul className="level-wizard-milestones">
     {eighteenth&&<li><strong>Décima invocación sobrenatural</strong><p className="level-wizard-explanation">Añades una décima invocación SRD, y puedes reemplazar como máximo una de las nueve anteriores. Mantienes competencia +6, cuatro ranuras de Pacto de nivel 5, catorce preparados, cuatro trucos y cuatro Arcanum independientes. Ningún recurso gastado se repone al subir.</p></li>}
@@ -166,7 +188,38 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
     {[{label:'Nivel',old:input.level,value:nextLevel},{label:'Competencia',old:current.proficiencyBonus,value:nextLevel>=17?6:nextLevel>=13?5:nextLevel>=9?4:nextLevel>=5?3:2},{label:'Nivel de ranura',old:input.level>=9?5:input.level>=7?4:input.level>=5?3:input.level>=3?2:1,value:nextLevel>=9?5:nextLevel>=7?4:nextLevel>=5?3:nextLevel>=3?2:1},{label:'Invocaciones',old:input.invocations.length,value:invocationCount},{label:'Trucos',old:input.cantripIds.length,value:cantripCount},{label:'Conjuros preparados',old:input.preparedIds.length,value:preparedCount}].map(item=><div className="level-wizard-stat" key={item.label}><span>{item.label}</span><strong>{item.old} → {item.value}</strong></div>)}
    </div>
   </div>}
-  {stage===1&&<div className="level-wizard-section">
+  {stage===1&&nineteenth&&<div className="level-wizard-section">
+   <h3>Decisiones del nivel 19</h3>
+   <LevelUpHitPointsPicker characterClass="warlock" value={hitDieRoll} onChange={setHitDieRoll}/>
+   <fieldset className="level-wizard-fieldset"><legend>Beneficio épico</legend>
+    <label className="field"><span>Dote del SRD disponible</span><select value={epicBoonId} onChange={event=>setEpicBoonId(event.target.value as WarlockEpicBoonId)}>{(Object.keys(WARLOCK_EPIC_BOONS) as WarlockEpicBoonId[]).map(id=><option key={id} value={id}>{WARLOCK_EPIC_BOONS[id]}</option>)}</select></label>
+    <p className="level-wizard-explanation">{WARLOCK_EPIC_BOON_DESCRIPTIONS[epicBoonId]}</p>
+    <label className="field"><span>Característica que aumenta en +1 (máximo 30)</span><select value={epicAbility} onChange={event=>setEpicAbility(event.target.value as Ability)}>{ABILITIES.map(id=><option key={id} value={id}>{ABILITY_NAMES[id]}: {current.abilityScores[id]} → {current.abilityScores[id]+1}</option>)}</select></label>
+    <p className="muted-note">Pericia en combate requiere que el jugador declare su activación al fallar un ataque; no se automatizan decisiones de combate. Visión verdadera se refleja pasivamente en la hoja.</p>
+   </fieldset>
+   <fieldset className="level-wizard-fieldset"><legend>Invocaciones sobrenaturales ({invocations.length}/10)</legend>
+    <p className="level-wizard-explanation">Puedes sustituir como máximo una de tus diez invocaciones. Si eliges una con prerrequisito, debes conservar la invocación necesaria.</p>
+    {invocations.map((id,index)=><label key={index} className="field"><span>Invocación {index+1}</span><select value={id} onChange={event=>selectInvocation(index,event.target.value as WarlockInvocationId)}>{WARLOCK_LEVEL_FIFTEEN_INVOCATIONS.map(option=><option key={option} value={option} disabled={invocations.some((selected,i)=>i!==index&&selected===option)}>{WARLOCK_INVOCATIONS[option].name}</option>)}</select><small>{WARLOCK_INVOCATIONS[id].summary}</small></label>)}
+    {invocations.includes('lessons_of_the_first_ones')&&<label className="field"><span>Dote de origen · Lecciones de los Primeros</span><select value={feat} disabled={availableFeats.length===0} onChange={event=>setFeat(event.target.value as 'alert'|'savage_attacker')}>{availableFeats.map(id=><option key={id} value={id}>{id==='alert'?'Alerta':'Ataque salvaje'}</option>)}</select></label>}
+   </fieldset>
+   <fieldset className="level-wizard-fieldset"><legend>Arcanum místicos de nivel 6 a 9</legend>
+    <p className="level-wizard-explanation">Mantén los cuatro Arcanum o sustituye solamente uno por un conjuro del mismo nivel. Los usos gastados no se reinician.</p>
+    <label className="field"><span>Arcanum de nivel 6</span><select value={arcanum} onChange={event=>setArcanum(event.target.value as typeof WARLOCK_SIXTH_LEVEL_IDS[number])}>{WARLOCK_LEVEL_SIX_SPELLS.map(spell=><option key={spell.id} value={spell.id}>{spell.name}</option>)}</select></label>
+    {WARLOCK_LEVEL_SIX_SPELLS.filter(spell=>spell.id===arcanum).map(spell=><WizardSpellDetails key={spell.id} spell={spell} characterLevel={19} spellAttackBonus={projected?.spellAttackBonus??current.spellAttackBonus} mode={mode}/>)}
+    <label className="field"><span>Arcanum de nivel 7</span><select value={arcanum7} onChange={event=>setArcanum7(event.target.value as typeof WARLOCK_SEVENTH_LEVEL_IDS[number])}>{WARLOCK_LEVEL_SEVEN_SPELLS.map(spell=><option key={spell.id} value={spell.id}>{spell.name}</option>)}</select></label>
+    {WARLOCK_LEVEL_SEVEN_SPELLS.filter(spell=>spell.id===arcanum7).map(spell=><WizardSpellDetails key={spell.id} spell={spell} characterLevel={19} spellAttackBonus={projected?.spellAttackBonus??current.spellAttackBonus} mode={mode}/>)}
+    <label className="field"><span>Arcanum de nivel 8</span><select value={arcanum8} onChange={event=>setArcanum8(event.target.value as typeof WARLOCK_EIGHTH_LEVEL_IDS[number])}>{WARLOCK_LEVEL_EIGHT_SPELLS.map(spell=><option key={spell.id} value={spell.id}>{spell.name}</option>)}</select></label>
+    {WARLOCK_LEVEL_EIGHT_SPELLS.filter(spell=>spell.id===arcanum8).map(spell=><WizardSpellDetails key={spell.id} spell={spell} characterLevel={19} spellAttackBonus={projected?.spellAttackBonus??current.spellAttackBonus} mode={mode}/>)}
+    <label className="field"><span>Arcanum de nivel 9</span><select value={arcanum9} onChange={event=>setArcanum9(event.target.value as typeof WARLOCK_NINTH_LEVEL_IDS[number])}>{WARLOCK_LEVEL_NINE_SPELLS.map(spell=><option key={spell.id} value={spell.id}>{spell.name}</option>)}</select></label>
+    {WARLOCK_LEVEL_NINE_SPELLS.filter(spell=>spell.id===arcanum9).map(spell=><WizardSpellDetails key={spell.id} spell={spell} characterLevel={19} spellAttackBonus={projected?.spellAttackBonus??current.spellAttackBonus} mode={mode}/>)}
+    <p className="muted-note">Consulta las reglas completas de los Arcanum en la pestaña Hechizos tras confirmar. Siguen siendo independientes de las ranuras de Pacto.</p>
+   </fieldset>
+   <label className="field"><span>Buscar trucos y conjuros por nombre o escuela</span><input value={spellFilter} onChange={event=>setSpellFilter(event.target.value)} placeholder="Ej.: descarga, evocación..."/></label>
+   <fieldset className="level-wizard-fieldset"><legend>Trucos de Brujo ({cantrips.length}/4)</legend><p className="muted-note">Puedes sustituir un truco. Descarga sobrenatural sigue lanzando cuatro rayos.</p>{spellChoices(WARLOCK_LEVEL_ONE_CANTRIPS,cantrips,4,id=>setCantrips(previous=>toggleLimited(previous,id,4)))}</fieldset>
+   <fieldset className="level-wizard-fieldset"><legend>Conjuros ordinarios preparados ({prepared.length}/15)</legend><p className="muted-note">Añade uno y conserva al menos trece de los catorce anteriores. Los conjuros gratuitos del patrón y Contactar con otro plano no aparecen en esta lista, pues ya están siempre preparados.</p>{spellChoices(spellOptions,prepared,15,id=>setPrepared(previous=>toggleLimited(previous,id,15)))}</fieldset>
+   {choice.result?<p className="level-wizard-ok">Elecciones válidas. Revisa las estadísticas antes de confirmar.</p>:<p className="level-wizard-error" role="status">Pendiente: {choice.error}</p>}
+  </div>}
+  {stage===1&&!nineteenth&&<div className="level-wizard-section">
    <h3>Decisiones de este nivel</h3>
    <LevelUpHitPointsPicker characterClass="warlock" value={hitDieRoll} onChange={setHitDieRoll}/>
    {fourteenth&&<fieldset className="level-wizard-fieldset"><legend>Arrojar al infierno · nivel 14</legend><p className="level-wizard-explanation">El rasgo se obtiene automáticamente. Su módulo aparece en la hoja del personaje: tú confirmas el impacto, la salvación y si el objetivo es infernal; la web solo ayuda con la tirada de 8d10 y el seguimiento de usos y ranuras.</p><p className="muted-note">No recibes ranuras nuevas, trucos, conjuros preparados ni invocaciones. En este nivel puedes sustituir como máximo un Arcanum entre los de nivel 6 y 7, pero no ambos.</p></fieldset>}
@@ -247,7 +300,25 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
    </fieldset>
    {choice.result?<p className="level-wizard-ok">Elecciones válidas. Puedes revisar las estadísticas antes de confirmar.</p>:<p className="level-wizard-error" role="status">Pendiente: {choice.error}</p>}
   </div>}
-  {stage===2&&<div className="level-wizard-section">
+  {stage===2&&nineteenth&&<div className="level-wizard-section">
+   <h3>Revisión final del nivel 19</h3>
+   {choice.result&&projected?<>
+    <div className="level-wizard-stats">{[
+     {label:'Nivel',old:18,value:19},
+     {label:'PG máximos',old:current.maximumHitPoints,value:projected.maximumHitPoints},
+     {label:'Conjuros preparados',old:input.preparedIds.length,value:prepared.length},
+     {label:ABILITY_NAMES[epicAbility],old:current.abilityScores[epicAbility],value:projected.abilityScores[epicAbility]},
+     {label:'CD de conjuros',old:current.spellSaveDC,value:projected.spellSaveDC},
+     {label:'Ataque mágico',old:current.spellAttackBonus,value:projected.spellAttackBonus},
+     {label:'Visión verdadera (pies)',old:current.truesightFeet,value:projected.truesightFeet},
+    ].map(item=><div className="level-wizard-stat" key={item.label}><span>{item.label}</span><strong>{item.old} → {item.value}</strong></div>)}</div>
+    <p className="level-wizard-choice-info"><strong>{WARLOCK_EPIC_BOONS[epicBoonId]}:</strong> {WARLOCK_EPIC_BOON_DESCRIPTIONS[epicBoonId]}</p>
+    <p className="level-wizard-choice-info"><strong>Magia de Pacto:</strong> cuatro ranuras de nivel 5, quince preparados ordinarios, cuatro trucos, diez invocaciones y Arcanum independientes de niveles 6, 7, 8 y 9. Se conserva el gasto de recursos previo a la subida.</p>
+    <div><h4>Conjuros que tendrás preparados</h4><ul className="level-wizard-small-list">{spellOptions.filter(spell=>prepared.includes(spell.id)).map(spell=><li key={spell.id}>{spell.name}</li>)}</ul></div>
+    <div><h4>Invocaciones que conservarás</h4><ul className="level-wizard-small-list">{invocations.map(id=><li key={id}>{WARLOCK_INVOCATIONS[id].name}</li>)}</ul></div>
+   </>:<p className="level-wizard-error" role="status">Pendiente: {choice.error}</p>}
+  </div>}
+  {stage===2&&!nineteenth&&<div className="level-wizard-section">
    <h3>Revisión final del personaje</h3>
    {choice.result&&projected?<>
     <div className="level-wizard-stats">
