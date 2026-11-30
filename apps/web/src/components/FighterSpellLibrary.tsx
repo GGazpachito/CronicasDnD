@@ -3,8 +3,8 @@ import {memo} from 'react';
 
 import type {GuidedFighterResult} from '../../../../packages/rules-engine/src/guided';
 import {collectCharacterSpellbook} from '../../../../packages/rules-engine/src/spellbook';
-import {wizardSpellRule,type WizardSpellRule} from '../../../../packages/rules-engine/src/wizard-spell-details';
-import {SHARED_SPELL_RULES,SHARED_CLASS_SPELL_LISTS} from '../../../../packages/rules-engine/src/shared-spell-catalog';
+import type {WizardSpellRule} from '../../../../packages/rules-engine/src/wizard-spell-details';
+import {SHARED_SPELL_RULES,SHARED_CLASS_SPELL_LISTS,sharedSpellRule} from '../../../../packages/rules-engine/src/shared-spell-catalog';
 import type {D20Mode} from '../../../../packages/rules-engine/src/d20';
 import SpellLibraryPanel from './SpellLibraryPanel';
 
@@ -17,7 +17,7 @@ function FighterSpellLibrary({result,error,mode,onEditOrigin}:{
  const distinct=new Map<string,WizardSpellRule>();
  for(const entry of book.entries){
   if(distinct.has(entry.id))continue;
-  const rule=wizardSpellRule(entry.id);
+  const rule=sharedSpellRule(entry.id);
   distinct.set(entry.id,rule??{id:entry.id,name:entry.name,level:entry.level,school:'Origen',
    description:'Este conjuro procede de un rasgo o dote de origen del SRD 5.2.1. Consulta sus efectos y requisitos en el documento de referencia.',
    attack:false,rolls:[],cantripScales:false});

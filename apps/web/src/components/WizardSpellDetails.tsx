@@ -12,9 +12,9 @@ function presentDuration(value:string){return value.replace(/Concentration/gi,'C
  * El componente compartido no necesita conocer qué clase concede el efecto.
  */
 export type SpellRollAdjustments=Readonly<{damageBonus?:number;rangeFeet?:number;notes?:readonly string[]}>;
-export type WizardSpellDetailsProps=Readonly<{spell:WizardSpellRule;characterLevel:number;spellAttackBonus:number;mode:D20Mode;showTitle?:boolean;adjustments?:SpellRollAdjustments}>;
+export type WizardSpellDetailsProps=Readonly<{spell:WizardSpellRule;characterLevel:number;spellAttackBonus:number;mode:D20Mode;showTitle?:boolean;readOnly?:boolean;adjustments?:SpellRollAdjustments}>;
 /** Un mismo desplegable con reglas y tiradas para el asistente y la pestaña Hechizos. */
-export default function WizardSpellDetails({spell,characterLevel,spellAttackBonus,mode,showTitle=false,adjustments}:WizardSpellDetailsProps){
+export default function WizardSpellDetails({spell,characterLevel,spellAttackBonus,mode,showTitle=false,readOnly=false,adjustments}:WizardSpellDetailsProps){
  const [result,setResult]=useState('');
  function rollAttack(){try{const r=rollD20(spellAttackBonus,mode);setResult(`Ataque mágico: ${r.dice.join(' / ')} ${spellAttackBonus>=0?'+':'−'} ${Math.abs(spellAttackBonus)} = ${r.total}`);}catch(e){setResult(e instanceof Error?e.message:'Error de tirada');}}
  function rollDice(formula:string,label:string,damageRoll:boolean){try{
@@ -26,7 +26,7 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
   setResult(`${label}: [${r.dice.join(', ')}]${base}${extra} = ${total}`);
  }catch(e){setResult(e instanceof Error?e.message:'Error de tirada');}}
  return <details className="wizard-spell-details">
-  <summary>{showTitle?`${spell.name} · `:''}Ver reglas y tiradas</summary>
+  <summary>{showTitle?`${spell.name} · `:''}{readOnly?'Ver ficha del conjuro':'Ver reglas y tiradas'}</summary>
   <div className="wizard-spell-details-body">
    <p className="wizard-spell-full-text">{spell.description}</p>
    <div className="wizard-spell-facts">
@@ -37,7 +37,7 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
     {spell.duration&&<span><strong>Duración</strong>{presentDuration(spell.duration)}</span>}
     {spell.ritual&&<span><strong>Ritual</strong>Sí</span>}
    </div>
-   {(spell.attack||spell.rolls.length>0)&&<div className="wizard-spell-rolls" aria-label={`Tiradas de ${spell.name}`}>
+   {!readOnly&&(spell.attack||spell.rolls.length>0)&&<div className="wizard-spell-rolls" aria-label={`Tiradas de ${spell.name}`}>
     {spell.attack&&<button type="button" onClick={rollAttack}>Tirar ataque mágico · d20</button>}
     {spell.rolls.map((roll,index)=>{
       const formula=spellDiceForCharacter(roll.formula,spell.cantripScales&&roll.scales!==false,characterLevel);
@@ -49,7 +49,7 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
    </div>}
    {adjustments?.notes&&adjustments.notes.length>0&&<div className="muted-note" aria-label="Reglas de las invocaciones seleccionadas"><strong>Invocaciones aplicadas:</strong><ul>{adjustments.notes.map((note,index)=><li key={`${spell.id}-inv-${index}`}>{note}</li>)}</ul></div>}
    {result&&<output className="wizard-spell-result" aria-live="polite">{result}</output>}
-   <p className="muted-note">Resumen de consulta del SRD 5.2.1. Para condiciones, escalados y excepciones no resumidos, consulta la regla completa del SRD. Las tiradas no gastan ranuras ni aplican efectos automáticamente.</p>
+   <p className="muted-note">Resumen de consulta del SRD 5.2.1. Para condiciones, escalados y excepciones no resumidos, consulta la regla completa del SRD. {readOnly?'Las tiradas se realizan desde la hoja de cada personaje.':'Las tiradas no gastan ranuras ni aplican efectos automáticamente.'}</p>
   </div>
  </details>;
 }

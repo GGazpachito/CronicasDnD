@@ -10,6 +10,10 @@ import {validateCompanionSheets,type CompanionSheet} from './companions';
 import {BESTIARY_ENTRIES,challengeRatingValue,findBestiaryCreature,type BestiaryEntry} from './bestiary';
 import {DRUID_SPELL_RULES} from './shared-spell-catalog';
 import {validateCharacterProfile,type CharacterProfile} from './character-profile';
+import {calculateArmorClass} from './defense';
+import {equippedArmor,type InventoryAction,type InventoryState} from './inventory';
+import {druidInventory,type DruidEquipmentChoice} from './druid-inventory';
+import type {BackgroundEquipmentChoice} from './background-equipment';
 
 export const DRUID_SKILL_OPTIONS:readonly Skill[]=['animal_handling','arcana','insight','medicine','nature','perception','religion','survival'];
 export type PrimalOrder='magician'|'warden';
@@ -21,6 +25,7 @@ export type GuidedDruidInput=Readonly<{
  /** Una forma es un ID del Bestiario, nunca un bloque de estadísticas copiado. */
  knownForms?:readonly string[];level2HitDieRoll?:number;profile?:CharacterProfile;
  companions?:readonly CompanionSheet[];
+ equipmentChoice?:DruidEquipmentChoice;backgroundEquipment?:BackgroundEquipmentChoice;inventoryActions?:readonly InventoryAction[];
 }>;
 export type WildShapeState=Readonly<{remaining:number;activeShapeId:string|null}>;
 export type DruidDeathMarks=Readonly<{successes:readonly [boolean,boolean,boolean];failures:readonly [boolean,boolean,boolean]}>;
@@ -30,6 +35,7 @@ export type CalculatedDruid=Readonly<{
  level:1|2;abilityScores:AbilityScores;abilityModifiers:Record<Ability,number>;proficiencyBonus:number;
  savingThrowBonuses:Record<Ability,number>;skillBonuses:Record<Skill,number>;trainedSkills:ReadonlySet<Skill>;trainedSaves:ReadonlySet<Ability>;
  maximumHitPoints:number;armorClass:number;initiative:number;spellSaveDC:number;spellAttackBonus:number;
+ armorDescription:string;inventory:InventoryState;
  cantripCount:number;preparedCount:number;slotCount:number;wildShapeMaximum:number;features:readonly string[];
 }>;
 const DRUID_SPELLS=new Map(DRUID_SPELL_RULES.map(spell=>[spell.id,spell]));
@@ -94,9 +100,13 @@ export function calculateDruid(input:GuidedDruidInput):CalculatedDruid{
  const trainedSaves=new Set<Ability>(['intelligence','wisdom']);
  const slotCount=input.level===1?2:3;
  const maximumHitPoints=8+abilityMods.constitution+(input.level===2?(input.level2HitDieRoll??5)+abilityMods.constitution:0)+(input.species==='dwarf'?input.level:0);
+ const inventory=druidInventory(input);
+ const armor=equippedArmor(inventory);
+ const armorClass=calculateArmorClass({strengthScore:scores.strength,dexterityScore:scores.dexterity,armor,
+  shieldEquipped:inventory.equipped.shield,shieldTrained:true}).value;
  return {level:input.level,abilityScores:scores,abilityModifiers:abilityMods,proficiencyBonus:pb,
   savingThrowBonuses:calculateSavingThrows(scores,input.level,{savingThrows:[...trainedSaves]}) as Record<Ability,number>,skillBonuses,
-  trainedSkills,trainedSaves,maximumHitPoints,armorClass:13+abilityMods.dexterity,initiative:abilityMods.dexterity,
+  trainedSkills,trainedSaves,maximumHitPoints,armorClass,armorDescription:armor?`Armadura equipada${inventory.equipped.shield?' y escudo':''}`:inventory.equipped.shield?'Sin armadura y con escudo':'Sin armadura',inventory,initiative:abilityMods.dexterity,
   spellSaveDC:8+pb+abilityMods.wisdom,spellAttackBonus:pb+abilityMods.wisdom,
   cantripCount:input.cantripIds.length,preparedCount:input.preparedIds.length,slotCount,
   wildShapeMaximum:wildShapeLimits(input.level).maximum,
@@ -127,7 +137,7 @@ export function validateDruidSnapshot(raw:unknown):DruidSnapshot{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError('Guardado de Druida inválido');
  const source=raw as Record<string,unknown>;
  if(source.schemaVersion!==5||source.ruleset!=='dnd-2024'||Object.keys(source).some(key=>!['schemaVersion','ruleset','input','druidState'].includes(key)))throw new RangeError('Versión o estructura de Druida incompatible');
- const allowed=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','druidSkills','primalOrder','cantripIds','preparedIds','knownForms','level2HitDieRoll','profile','companions'];
+ const allowed=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','druidSkills','primalOrder','cantripIds','preparedIds','knownForms','level2HitDieRoll','profile','companions','equipmentChoice','backgroundEquipment','inventoryActions'];
  if(!source.input||typeof source.input!=='object'||Array.isArray(source.input)||Object.keys(source.input).some(key=>!allowed.includes(key)))throw new RangeError('Elecciones del Druida desconocidas');
  if(!source.druidState||typeof source.druidState!=='object'||Array.isArray(source.druidState)||Object.keys(source.druidState).some(key=>!['hitPointsCurrent','temporaryHitPoints','spellSlotsSpent','wildShape','heroicInspiration','manualDeathMarks'].includes(key)))throw new RangeError('Estado del Druida desconocido');
  const input=source.input as GuidedDruidInput,state=source.druidState as DruidState;

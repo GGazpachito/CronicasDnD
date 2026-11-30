@@ -280,7 +280,7 @@ export default function WarlockPage(){
  const spellPanelData=useMemo(()=>{
   const tomeCantrips=tomeActive?(input.tomeCantripIds??[]).map(id=>warlockSpellRule(id)).filter(x=>x!==undefined):[];
   const tomeRituals=tomeActive?(input.tomeRitualIds??[]).map(id=>warlockSpellRule(id)).filter(x=>x!==undefined):[];
-  const rules=[...new Map([...SHARED_SPELL_RULES,...tomeCantrips,...tomeRituals].map(spell=>[spell.id,spell])).values()];
+  const rules=SHARED_SPELL_RULES;
   const patronSpellIds=input.level>=9?['contact_other_plane']:[];
   const knownIds=[...new Set([...input.cantripIds,...input.preparedIds,...fiendSpellIds,...patronSpellIds,...(input.mysticArcanum6Id?[input.mysticArcanum6Id]:[]),...(input.mysticArcanum7Id?[input.mysticArcanum7Id]:[]),...(input.mysticArcanum8Id?[input.mysticArcanum8Id]:[]),...(input.mysticArcanum9Id?[input.mysticArcanum9Id]:[]),...(tomeActive?input.tomeCantripIds??[]:[]),...(tomeActive?input.tomeRitualIds??[]:[])])];
   const preparedIds=[...new Set([...input.preparedIds,...fiendSpellIds,...patronSpellIds,...(input.mysticArcanum6Id?[input.mysticArcanum6Id]:[]),...(input.mysticArcanum7Id?[input.mysticArcanum7Id]:[]),...(input.mysticArcanum8Id?[input.mysticArcanum8Id]:[]),...(input.mysticArcanum9Id?[input.mysticArcanum9Id]:[]),...(tomeActive?input.tomeRitualIds??[]:[])])];

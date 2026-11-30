@@ -1057,3 +1057,62 @@
 .bestiary-familiar-header{color:#eed3a8;font-size:13px}
 @media(max-width:870px){.bestiary-layout{grid-template-columns:1fr}.bestiary-items{max-height:310px}}
 @media(max-width:640px){.bestiary-content{padding:0 13px}.bestiary-page-heading{margin-bottom:18px}}
+
+/* Paso 101: cuatro accesos del inicio, libro maestro de conjuros. */
+@media(min-width:1001px){.front-action-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.front-action-card{padding:24px;min-height:268px}.front-action-card h2{font-size:25px}}
+.spellbook-content{max-width:1320px;margin:36px auto 80px;padding:0 24px}
+.spellbook-filters{display:grid;gap:17px;padding:23px}
+.spellbook-filter-grid{display:grid;grid-template-columns:minmax(210px,2fr) repeat(3,minmax(140px,1fr));align-items:end;gap:16px}
+.spellbook-filter-grid .field{min-width:0}
+.spellbook-filter-footer{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.spellbook-ritual{display:flex;align-items:center;gap:10px;font-size:13px;color:#eddfce;cursor:pointer}
+.spellbook-ritual input{accent-color:#dbb77b;width:17px;height:17px}
+.spellbook-results-heading{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#d9c4a4;margin:25px 3px 15px}
+.spellbook-results-heading span{color:#b4c6d4;font-size:13px}
+.spellbook-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.spellbook-entry{display:grid;gap:16px;min-width:0;padding:24px}
+.spellbook-entry-header{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.spellbook-entry h2{font:700 26px Georgia,serif;color:#f2dec0;margin:6px 0 0}
+.spellbook-ritual-badge{border:1px solid #977b4c;border-radius:20px;padding:5px 10px;color:#ecd5a9;font-size:11px}
+.spellbook-class-badges{display:flex;flex-wrap:wrap;gap:7px}
+.spellbook-class-badges span{background:#304657;border:1px solid #5e7585;border-radius:7px;color:#e3eaf1;padding:5px 9px;font-size:12px}
+.spellbook-load-more{text-align:center;margin:26px 0}
+.spellbook-load-more button{background:#334c60;border:1px solid #c5a16f;border-radius:9px;color:#f4dfbb;padding:13px 22px;cursor:pointer}
+.spellbook-footnote{margin-top:24px}
+.shared-spells-header-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:940px){.spellbook-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:670px){.spellbook-content{padding:0 13px}.spellbook-filter-grid,.spellbook-grid{grid-template-columns:1fr}.spellbook-entry{padding:16px}}
+
+/* Paso 101: Forma salvaje en tarjetas separadas, sin heredar el margen del Bestiario. */
+.druid-wild-shape{display:grid;gap:22px;min-width:0;margin:0 0 28px}
+.druid-wild-heading h2{font:700 clamp(28px,4vw,39px) Georgia,serif;color:#f2dfbf;margin:7px 0 9px}
+.druid-wild-heading p{color:#baccd7;line-height:1.55;margin:0;max-width:760px}
+.druid-wild-resources{display:grid;gap:20px;padding:23px}
+.druid-wild-resource-summary{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+.druid-wild-counter{display:block;color:#f1d59f;font-size:38px;line-height:1.15;margin:7px 0}
+.druid-wild-counter small{font-size:21px;color:#9eb0c1}
+.druid-wild-resource-summary p{margin:0;color:#aebdc9;font-size:12px}
+.druid-wild-resource-actions{display:grid;grid-template-columns:1fr 1fr;gap:18px;border-top:1px solid #435567;padding-top:17px}
+.druid-wild-action-group{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.druid-wild-action-group>span{display:block;flex-basis:100%;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#a9bdcb}
+.druid-wild-action-group button,.druid-wild-active button,.druid-wild-replace button{border:1px solid #907a58;background:#2c4354;color:#f1e2ca;border-radius:9px;padding:9px 13px;font-size:12px;cursor:pointer}
+.druid-wild-action-group button:disabled{opacity:.45;cursor:not-allowed}
+.druid-wild-active{border-top:1px solid #435567;padding-top:15px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:#cad9e3;font-size:13px}
+.druid-wild-active strong{color:#f0d7b4}
+.druid-wild-message{margin:0;padding:10px 13px;border-radius:8px;background:#283f49;color:#e9dfc9}
+.druid-wild-layout{grid-template-columns:minmax(290px,380px) minmax(0,1fr);gap:22px}
+.druid-wild-picker{padding:22px;display:flex;flex-direction:column;gap:17px}
+.druid-wild-picker-title{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.druid-wild-picker-title h3{margin:0;font:700 24px Georgia,serif;color:#f5dcad}
+.druid-wild-picker-title span{font-size:12px;color:#debd8a}
+.druid-wild-known-status{margin:0;padding:12px;border:1px solid #667586;background:#273746;border-radius:9px;color:#aebfce;font-size:13px}
+.druid-wild-known-status.is-known{border-color:#ad8c52;background:#3a3b31;color:#f7d8a1}
+.druid-wild-replace{display:grid;gap:10px;padding:15px;border-radius:10px;background:#202f3b;border:1px solid #506576}
+.druid-wild-replace .field{min-width:0}
+.druid-wild-transform{min-height:48px;width:100%;font-weight:700}
+.druid-wild-transform:disabled{opacity:.4}
+.druid-wild-rule-note{font-size:12px;line-height:1.6;border-top:1px solid #536576;padding-top:14px;margin:0}
+.druid-wild-preview{display:grid;gap:12px}
+.druid-wild-preview>.muted-note{margin:0;padding:13px 16px;border:1px solid #556c78;border-radius:10px;background:#213747;font-size:12px;line-height:1.55}
+@media(max-width:900px){.druid-wild-layout{grid-template-columns:1fr}}
+@media(max-width:600px){.druid-wild-resource-actions{grid-template-columns:1fr}.druid-wild-resources,.druid-wild-picker{padding:16px}}

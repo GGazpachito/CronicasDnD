@@ -9,6 +9,9 @@ import {WARLOCK_LEVEL_ONE_CANTRIPS,WARLOCK_LEVEL_ONE_SPELLS,WARLOCK_LEVEL_TWO_SP
 const warlockSpells=[...WARLOCK_LEVEL_ONE_CANTRIPS,...WARLOCK_LEVEL_ONE_SPELLS,...WARLOCK_LEVEL_TWO_SPELLS,...WARLOCK_LEVEL_THREE_SPELLS,...WARLOCK_LEVEL_FOUR_SPELLS,...WARLOCK_LEVEL_FIVE_SPELLS,...WARLOCK_LEVEL_SIX_SPELLS,...WARLOCK_LEVEL_SEVEN_SPELLS,...WARLOCK_LEVEL_EIGHT_SPELLS,...WARLOCK_LEVEL_NINE_SPELLS];
 const combined=new Map([...WIZARD_SPELL_RULES,...warlockSpells,...WARLOCK_FIEND_LEVEL_THREE_SPELLS,...WARLOCK_FIEND_LEVEL_FIVE_SPELLS,...WARLOCK_FIEND_LEVEL_SEVEN_SPELLS,...WARLOCK_FIEND_LEVEL_NINE_SPELLS,...TOME_EXTRA_SPELL_RULES].map(rule=>[rule.id,rule]));
 export const SHARED_SPELL_RULES=Object.freeze([...combined.values()].sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name,'es')));
+/** Índice único de fichas consultado tanto por las clases como por el libro público. */
+export const SHARED_SPELL_BY_ID:ReadonlyMap<string,(typeof SHARED_SPELL_RULES)[number]>=new Map(SHARED_SPELL_RULES.map(rule=>[rule.id,rule]));
+export function sharedSpellRule(id:string){return SHARED_SPELL_BY_ID.get(id);}
 export const DRUID_SPELL_IDS=Object.freeze(SHARED_SPELL_RULES.filter(rule=>(DRUID_SRD_SPELL_IDS as readonly string[]).includes(rule.id)).map(rule=>rule.id));
 export const DRUID_SPELL_RULES=Object.freeze(SHARED_SPELL_RULES.filter(rule=>DRUID_SPELL_IDS.includes(rule.id)));
 export const DRUID_SPELLS_PENDING=Object.freeze(DRUID_SRD_SPELL_IDS.filter(id=>!combined.has(id)));

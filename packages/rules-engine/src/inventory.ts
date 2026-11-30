@@ -48,6 +48,7 @@ export const INVENTORY_PRICES_CP:Readonly<Partial<Record<InventoryItemId,number>
   longbow:5000,shortbow:2500,quarterstaff:20,spear:100,dagger:200,
   arrow:5,bolt:5,bullet:30,needle:2,quiver:100,dungeoneers_pack:1200,parchment:10,robe:100,
   crowbar:200,pouch:50,travelers_clothes:200,healers_kit:500,
+  sickle:100,explorers_pack:1000,herbalism_kit:500,
 };
 
 export type InventoryAction =

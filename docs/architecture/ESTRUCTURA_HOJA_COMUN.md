@@ -24,6 +24,10 @@ Implementación: `apps/web/src/components/CharacterTabs.tsx`. Orden e identifica
 
 **Extensión aprobada, paso 100:** Druida añade `forma_salvaje` como **octava pestaña**, solo desde nivel 2. La navegación sigue siendo el componente `CharacterTabs` compartido (`showWildShape`); no existe un segundo sistema de pestañas. El contenido específico reside en `DruidWildShapePanel`, que consulta `CreatureStatBlock` mediante IDs del Bestiario, sin duplicar estadísticas.
 
+**Homogeneización del paso 101:** la hoja del Druida adopta el mismo marco `wizard-page` + `content`, el aviso de clase `sheet-release-note`, los contenedores `sheet-tab-panel` y encabezados `sheet-section-heading` que Guerrero, Mago y Brujo. La pestaña Equipo **no admite marcadores de posición**: usa el mismo `EquipmentPanel`, catálogo, monedas, operaciones de equipar/comprar/vender/descartar, objetos mágicos y registro reversible que las demás clases. Los objetos iniciales proceden del SRD 5.2.1, se suman al equipo del trasfondo y los guardados anteriores sin campos de inventario se interpretan con valores iniciales predeterminados sin migración destructiva. `SharedPrincipalSheet` refleja la CA real derivada del inventario equipado.
+
+**Catálogo maestro de conjuros, paso 101 (obligatorio para toda clase futura):** `packages/rules-engine/src/shared-spell-catalog.ts` declara `SHARED_SPELL_RULES`, `SHARED_SPELL_BY_ID`, `sharedSpellRule` y `SHARED_CLASS_SPELL_LISTS`. La ruta `/spells` es un libro global de consulta filtrable por lista de clase, nivel, escuela, ritual y búsqueda; **no mantiene su propio catálogo**. La página personal `hechizos` de cada clase muestra las *mismas instancias de fichas* con `SpellLibraryPanel`, aplicando exclusivamente sus permisos, niveles, preparaciones, ranuras y rasgos. No mover acciones de preparación o lanzamiento al Libro global: allí no hay datos de personaje. El Guerrero añade la magia de origen de cada ficha cuando corresponda, sin declarar una lista de clase ficticia. Las referencias faltantes en el catálogo maestro se registran como pendientes, no se replican descripciones por clase.
+
 Identidad visual compartida en la cabecera (`CharacterHeader`), guardado/carga (`SaveLoadPanel`) y pestañas (`CharacterTabs`). No hacer otra navegación solo para Mago o Brujo. La pantalla común `apps/web/src/app/load/page.tsx` debe mostrar «Abrir» y «Eliminar personaje» como acciones independientes. Borrar exige confirmación y la revisión vigente del registro para no eliminar modificaciones concurrentes.
 
 ## Principal: estructura obligatoria
@@ -120,7 +124,9 @@ Selector único: `AbilityScoreMethodPicker.tsx`, motor `ability-generation.ts`.
 - [ ] Usa `SharedPrincipalSheet` y controles de salud, muerte e inspiración con mismos estilos y posición.
 - [ ] Presenta Percepción pasiva, Movimiento y origen, Salvaciones de muerte e Inspiración, aunque la clase no tenga magia.
 - [ ] Usa `TraitsPanel`, `EquipmentPanel` y `CharacterProfilePanel`; este último recibe `characterClass` con la clase real, nunca un literal fijo.
+- [ ] `EquipmentPanel` recibe `InventoryState` calculado mediante `inventory.ts` y un diario de `InventoryAction` persistente; la CA y armas visibles proceden del equipo equipado, no de números fijos en la UI.
 - [ ] Usa `SharedSpellsLayout` + `SpellLibraryPanel` y todo `SHARED_SPELL_RULES`, incluso si la clase no puede lanzar conjuros.
+- [ ] Los conjuros de cada clase hacen referencia al catálogo maestro `/spells` por identificador estable, sin copiar fichas ni alterar sus controles personales; el Libro global es solo de consulta.
 - [ ] Filtros por clase y nivel funcionales; aprende/prepara solo con permisos legales.
 - [ ] Usa `SharedCompanionsPanel` con crear/editar/eliminar confirmando y persiste `input.companions`, sin mezclar invocaciones automáticas.
 - [ ] Para cualquier familiar o aliado concedido por rasgo, consulta el **Bestiario central** y usa `CreatureStatBlock`; no crees otra fuente de estadísticas ni dupliques las fichas manuales.
