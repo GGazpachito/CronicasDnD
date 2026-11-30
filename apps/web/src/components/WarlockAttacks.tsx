@@ -6,6 +6,7 @@ import {WEAPONS,type WeaponId} from '../../../../packages/rules-engine/src/marti
 import type {InventoryState} from '../../../../packages/rules-engine/src/inventory';
 import type {AbilityScores} from '../../../../packages/rules-engine/src/abilities';
 import {warlockWeaponProfile,warlockPactWeaponAttackCount,type WarlockInvocationId,type WarlockInvocationOption} from '../../../../packages/rules-engine/src/warlock';
+import {warlockCantripEffect} from '../../../../packages/rules-engine/src/warlock-cantrip-effects';
 import {WeaponRollCards,weaponAttackCard,type WeaponRollCard} from './WeaponRollCards';
 const signed=(n:number)=>n>=0?'+'+n:String(n);
 
@@ -58,10 +59,10 @@ export function WarlockEldritchBlast({known,level,spellAttackBonus,charismaModif
  const [results,setResults]=useState<BlastRoll[]>([]);
  const [error,setError]=useState('');
  const rays=level>=17?4:level>=11?3:level>=5?2:1;
- const appliesToBlast=(id:WarlockInvocationId)=>invocations.some((chosen,index)=>chosen===id&&(invocationOptions?.[index]?.cantripId??'eldritch_blast')==='eldritch_blast');
- const agonizing=appliesToBlast('agonizing_blast');
- const bonus=agonizing?charismaModifier:0;
- const range=appliesToBlast('eldritch_spear')?120+30*level:120;
+ const effect=warlockCantripEffect({level,invocations,invocationOptions},'eldritch_blast',charismaModifier);
+ const agonizing=effect.agonizing;
+ const bonus=effect.damageBonus;
+ const range=effect.rangeFeet??120;
  return <section className="overview-panel panel" aria-label="Descarga sobrenatural">
   <div className="overview-panel-heading"><h3>Descarga sobrenatural</h3><span>Truco · fuerza</span></div>
   <p className="overview-panel-note">{rays} rayo{rays>1?'s':''} · alcance {range} pies · ataque de conjuro {signed(spellAttackBonus)} · 1d10{agonizing?` ${signed(bonus)}`:''} de fuerza por impacto.</p>
@@ -79,7 +80,7 @@ export function WarlockEldritchBlast({known,level,spellAttackBonus,charismaModif
   </div>
   {error&&<p className="error" role="alert">{error}</p>}
   {results.length>0&&<output className="warlock-blast-results" aria-live="polite">{results.map((roll,index)=><article key={`${roll.kind}-${index}`} className="overview-roll-result warlock-blast-result"><div className="overview-roll-result-heading"><strong>{roll.label} · {roll.kind==='attack'?'Ataque':'Daño de fuerza'}</strong><span>{roll.kind==='attack'?'d20':roll.critical?'Crítico · 2d10':'1d10'}</span></div><div className="overview-roll-equation"><div className="overview-roll-dice">{roll.dice.map((die,dieIndex)=><span key={dieIndex} className="overview-die is-chosen">{die}</span>)}</div><div className="overview-roll-formula">{signed(roll.bonus)} <span aria-hidden="true">=</span> <strong>{roll.total}</strong></div></div><small>{roll.dice.join(' + ')} {signed(roll.bonus)} = {roll.total}</small></article>)}</output>}
-  {appliesToBlast('repelling_blast')&&<p className="overview-panel-note">Descarga repelente: al impactar puedes empujar a una criatura Grande o menor hasta 10 pies; el desplazamiento lo decides manualmente.</p>}
+  {effect.repelling&&<p className="overview-panel-note">Descarga repelente: al impactar puedes empujar a una criatura Grande o menor hasta 10 pies; el desplazamiento lo decides manualmente.</p>}
   <p className="overview-panel-note">No consume ranuras. El jugador elige los objetivos, verifica impactos y decide cuándo tirar daño. Los rayos son ataques independientes; el segundo se desbloquea en el nivel 5, el tercero en el 11 y el cuarto en el 17.</p>
  </section>;
 }

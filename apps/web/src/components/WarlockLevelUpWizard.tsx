@@ -9,6 +9,7 @@ import {epicBoonAbilities} from '../../../../packages/rules-engine/src/epic-boon
 import {WARLOCK_EPIC_BOONS,WARLOCK_EPIC_BOON_DESCRIPTIONS,type WarlockEpicBoonId} from '../../../../packages/rules-engine/src/warlock-epic-boons';
 import type {D20Mode} from '../../../../packages/rules-engine/src/d20';
 import {BACKGROUNDS} from '../../../../packages/rules-engine/src/guided';
+import {warlockCantripEffect} from '../../../../packages/rules-engine/src/warlock-cantrip-effects';
 import {
  WARLOCK_INVOCATIONS,WARLOCK_LEVEL_TWO_INVOCATIONS,WARLOCK_LEVEL_FIVE_INVOCATIONS,WARLOCK_LEVEL_SEVEN_INVOCATIONS,WARLOCK_LEVEL_NINE_INVOCATIONS,WARLOCK_LEVEL_TWELVE_INVOCATIONS,WARLOCK_LEVEL_FIFTEEN_INVOCATIONS,WARLOCK_INVOCATION_PREREQUISITES,WARLOCK_REPEATABLE_INVOCATIONS,calculateWarlockOne,
  type GuidedWarlockInput,type WarlockOneState,type WarlockInvocationId,type WarlockInvocationOption,
@@ -149,7 +150,8 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
   const visible=spells.filter(matches);
   return <div className="wizard-spell-picker wizard-spell-choice-list">{visible.map(spell=><div className="wizard-spell-option" key={spell.id}>
    <label><input type="checkbox" disabled={((third||fourth||fifth||sixth||seventh||eighth||ninth||tenth||eleventh||twelfth||thirteenth||fourteenth||fifteenth||sixteenth||seventeenth||eighteenth)&&(WARLOCK_FIEND_ALWAYS_PREPARED_IDS as readonly string[]).includes(spell.id))||((ninth||tenth||eleventh||twelfth||thirteenth||fourteenth||fifteenth||sixteenth||seventeenth||eighteenth)&&spell.id==='contact_other_plane')} checked={selected.includes(spell.id)} onChange={()=>onToggle(spell.id)}/><span>{spell.name}</span><small>{spell.level===0?'Truco':`Nivel ${spell.level}`}{(third||fourth||fifth||sixth||seventh||eighth||ninth||tenth||eleventh||twelfth||thirteenth||fourteenth||fifteenth||sixteenth||seventeenth||eighteenth)&&(WARLOCK_FIEND_ALWAYS_PREPARED_IDS as readonly string[]).includes(spell.id)?' · Gratuito del patrón':(ninth||tenth||eleventh||twelfth||thirteenth||fourteenth||fifteenth||sixteenth||seventeenth||eighteenth)&&spell.id==='contact_other_plane'?' · Gratuito de Contactar con el patrón':''}</small></label>
-   <WizardSpellDetails spell={spell} characterLevel={nextLevel} spellAttackBonus={projected?.spellAttackBonus??current.spellAttackBonus} mode={mode}/>
+   <WizardSpellDetails spell={spell} characterLevel={nextLevel} spellAttackBonus={projected?.spellAttackBonus??current.spellAttackBonus} mode={mode}
+    adjustments={spell.level===0?warlockCantripEffect({level:nextLevel,invocations,invocationOptions},spell.id,projected?.abilityModifiers.charisma??current.abilityModifiers.charisma):undefined}/>
   </div>)}{visible.length===0&&<p className="muted-note">No hay conjuros con este filtro.</p>}
   <p className="muted-note">Seleccionados: {selected.length}/{max}. Los resultados no seleccionados siguen visibles aunque llegues al límite; desmarca uno para sustituirlo.</p>
   </div>;

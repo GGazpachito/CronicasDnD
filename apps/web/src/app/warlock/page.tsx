@@ -19,10 +19,13 @@ import type {AbilityGenerationMethod} from '../../../../../packages/rules-engine
 import type {AbilityScores} from '../../../../../packages/rules-engine/src/abilities';
 import TraitsPanel from '../../components/TraitsPanel';
 import {collectWarlockTraits} from '../../../../../packages/rules-engine/src/warlock-traits';
+import {warlockCantripEffect} from '../../../../../packages/rules-engine/src/warlock-cantrip-effects';
+import {tomeRuleAdvisories} from '../../../../../packages/rules-engine/src/rule-advisories';
 import EquipmentPanel from '../../components/EquipmentPanel';
 import CharacterProfilePanel from '../../components/CharacterProfilePanel';
 import SpellSlotDiamonds from '../../components/SpellSlotDiamonds';
 import SpellLibraryPanel from '../../components/SpellLibraryPanel';
+import RuleAdvisoryList from '../../components/RuleAdvisoryList';
 import SharedSpellsLayout from '../../components/SharedSpellsLayout';
 import FeatSpellsPanel from '../../components/FeatSpellsPanel';
 import WarlockCompanionsPanel from '../../components/WarlockCompanionsPanel';
@@ -275,6 +278,9 @@ export default function WarlockPage(){
  const fiendSpellIds=input.level>=9&&input.subclassId==='fiend'?WARLOCK_FIEND_ALWAYS_PREPARED_IDS:input.level>=7&&input.subclassId==='fiend'?WARLOCK_FIEND_THROUGH_LEVEL_SEVEN_IDS:input.level>=5&&input.subclassId==='fiend'?WARLOCK_FIEND_THROUGH_LEVEL_FIVE_IDS:input.level>=3&&input.subclassId==='fiend'?WARLOCK_FIEND_LEVEL_THREE_IDS:[];
  const patronSpellIds=input.level>=9?['contact_other_plane']:[];
  const activeSpellIds=[...new Set([...input.cantripIds,...input.preparedIds,...fiendSpellIds,...patronSpellIds,...(input.mysticArcanum6Id?[input.mysticArcanum6Id]:[]),...(input.mysticArcanum7Id?[input.mysticArcanum7Id]:[]),...(input.mysticArcanum8Id?[input.mysticArcanum8Id]:[]),...(input.mysticArcanum9Id?[input.mysticArcanum9Id]:[]),...(tomeActive?input.tomeCantripIds??[]:[]),...(tomeActive?input.tomeRitualIds??[]:[])])];
+ const cantripAdjustments=Object.fromEntries([...new Set([...input.cantripIds,...(tomeActive?input.tomeCantripIds??[]:[])])].map(id=>[
+  id,warlockCantripEffect(input,id,sheet?.abilityModifiers.charisma??0),
+ ]));
  const availablePreparedIds=[...new Set([...input.preparedIds,...fiendSpellIds,...patronSpellIds,...(input.mysticArcanum6Id?[input.mysticArcanum6Id]:[]),...(input.mysticArcanum7Id?[input.mysticArcanum7Id]:[]),...(input.mysticArcanum8Id?[input.mysticArcanum8Id]:[]),...(input.mysticArcanum9Id?[input.mysticArcanum9Id]:[]),...(tomeActive?input.tomeRitualIds??[]:[])])];
  const darkOnesBlessingAmount=sheet&&input.level>=3?Math.max(1,sheet.abilityModifiers.charisma+input.level):0;
  const luckMaximum=sheet?warlockDarkOnesOwnLuckMaximum(input):0;
@@ -347,9 +353,10 @@ export default function WarlockPage(){
       <div className="section-label"><h3>Invocaciones sobrenaturales</h3><span>{input.invocations.length} de {input.level>=18?10:input.level>=15?9:input.level>=12?8:input.level>=9?7:input.level>=7?6:input.level>=5?5:input.level===1?1:3}</span></div>
       {input.level===1?<label className="field"><span>Invocación conocida</span><select value={invocation} onChange={e=>swapInvocation(e.target.value as WarlockInvocationId)}>{picker(WARLOCK_LEVEL_ONE_INVOCATIONS,id=>WARLOCK_INVOCATIONS[id].name)}</select></label>:<p className="muted-note">{input.invocations.map(id=>WARLOCK_INVOCATIONS[id].name).join(' · ')}. Las sustituciones reglamentarias se realizan al subir de nivel.</p>}
       {input.level===1&&<p className="muted-note">{WARLOCK_INVOCATIONS[invocation].summary}</p>}
-      {hasTome&&<><p className="muted-note">El libro permite elegir tres trucos y dos rituales de nivel 1 entre los conjuros SRD modelados. Puedes cambiar estas elecciones al conjurar el libro en un descanso corto o largo; no consumes preparaciones ordinarias.</p>
+      {hasTome&&<><p className="muted-note">Elige tres trucos y dos rituales de nivel 1 del catálogo SRD disponible. El editor permite cambiarlos libremente; consulta las reglas de referencia si quieres seguirlas en tu mesa.</p>
        <h4>Trucos del Tomo ({input.tomeCantripIds?.length??0}/3)</h4><div className="wizard-spell-picker">{TOME_CANTRIP_OPTIONS.map(s=><label className="wizard-spell-option" key={s.id}><input type="checkbox" checked={input.tomeCantripIds?.includes(s.id)??false} onChange={()=>toggleTome('tomeCantripIds',s.id,3)}/>{s.name}</label>)}</div>
-       <h4>Rituales del Tomo ({input.tomeRitualIds?.length??0}/2)</h4><div className="wizard-spell-picker">{TOME_RITUAL_OPTIONS.filter(s=>!input.preparedIds.includes(s.id)).map(s=><label className="wizard-spell-option" key={s.id}><input type="checkbox" checked={input.tomeRitualIds?.includes(s.id)??false} onChange={()=>toggleTome('tomeRitualIds',s.id,2)}/>{s.name}</label>)}</div>
+       <h4>Rituales del Tomo ({input.tomeRitualIds?.length??0}/2)</h4><div className="wizard-spell-picker">{TOME_RITUAL_OPTIONS.map(s=><label className="wizard-spell-option" key={s.id}><input type="checkbox" checked={input.tomeRitualIds?.includes(s.id)??false} onChange={()=>toggleTome('tomeRitualIds',s.id,2)}/>{s.name}</label>)}</div>
+       <RuleAdvisoryList advisories={tomeRuleAdvisories(input)}/>
       </>}
      </div>
     </div>
@@ -405,11 +412,12 @@ export default function WarlockPage(){
    </section>
    <section id="sheet-panel-hechizos" role="tabpanel" aria-labelledby="sheet-tab-hechizos" hidden={tab!=='hechizos'} className="sheet-tab-panel">
     <SharedSpellsLayout spellClass="Brujo" description="La biblioteca reutiliza las mismas fichas y filtros que Mago y Guerrero.">
+     {tomeActive&&<RuleAdvisoryList advisories={tomeRuleAdvisories(input)}/>}
      <FeatSpellsPanel spells={sheet?.featSpells}/>
      <SpellLibraryPanel rules={spellRules} classLists={[...SHARED_CLASS_SPELL_LISTS,...(tomeActive?[{id:'tome',label:'Libro de las Sombras',spellIds:[...tomeCantrips,...tomeRituals].map(spell=>spell.id)}]:[])]}
       selection={{learnedIds:activeSpellIds,preparedIds:activeSpellIds}}
       limits={{cantrips:(input.level>=10?4:input.level>=4?3:2)+(tomeActive?3:0),learnedMinimum:2,prepared:availablePreparedIds.length}}
-      characterLevel={input.level} spellAttackBonus={sheet?.spellAttackBonus??2} spellSaveDC={sheet?.spellSaveDC??10} mode={mode}
+      characterLevel={input.level} spellAttackBonus={sheet?.spellAttackBonus??2} spellSaveDC={sheet?.spellSaveDC??10} mode={mode} spellAdjustments={cantripAdjustments}
       maxSlotLevel={pactSlotLevel} editable={false} knownLabel="Conocidos" preparedLabel="Disponibles"
       note={`Los trucos no consumen ranura. El Tomo añade tres trucos y dos rituales mientras se lleve. Los ${fiendSpellIds.length} conjuros del Patrón Infernal${input.level>=9?' y Contactar con otro plano por rasgo de clase':''} están siempre preparados y no ocupan las ${input.preparedIds.length} elecciones ordinarias. El Arcanum místico de nivel 6 ${input.mysticArcanum6Id?'está disponible mediante su propio uso 1/descanso largo, sin ranura de Pacto':'se desbloquea en nivel 11'}.${input.level>=13?' El Arcanum místico de nivel 7 dispone de otro uso independiente por descanso largo.':''}${input.level>=15?' El Arcanum místico de nivel 8 añade un tercer uso independiente por descanso largo.':''} Los descansos y gastos se marcan manualmente.`}
       onLearned={()=>{}} onPrepared={()=>{}}/>

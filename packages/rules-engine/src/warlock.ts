@@ -665,7 +665,8 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
  if(pactTome){
   uniqueChoices(input.tomeCantripIds??[],TOME_CANTRIP_OPTIONS.map(s=>s.id),3,'Trucos del Tomo');
   uniqueChoices(input.tomeRitualIds??[],TOME_RITUAL_OPTIONS.map(s=>s.id),2,'Rituales del Tomo');
-  if(input.tomeCantripIds!.some(id=>input.cantripIds.includes(id))||input.tomeRitualIds!.some(id=>input.preparedIds.includes(id)))throw new RangeError('El Tomo debe conceder conjuros no preparados ya');
+  // Tener el conjuro preparado es una advertencia del SRD, no un error de
+  // estructura que deba impedir guardar una elección acordada en la mesa.
  }
  const inventory=warlockInventory(input);
  const trained=[...new Set<Skill>([...bg.skills as readonly Skill[],...input.warlockSkills,...(input.species==='human'?[input.humanSkill!]:[])])];

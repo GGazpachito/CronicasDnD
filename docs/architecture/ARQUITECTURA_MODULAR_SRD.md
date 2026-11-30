@@ -14,6 +14,19 @@ CrónicasDnD se desarrollará como **editor de personajes D&D 5e 2024 de núcleo
 
 **Límite jurídico y técnico:** el hecho de distribuir reglas dentro de un módulo, permitir que cada usuario lo active o no cobrar por el servicio **no autoriza** reproducir libros no incluidos en el SRD. Una extensión comercial requeriría autorización o licencia adecuada; para una aportación casera deben verificarse los derechos del autor. No se incorporarán paquetes no autorizados a los recursos suministrados por el servidor.
 
+### Principio de libertad del jugador (decisión 97 · 30-11-2026)
+
+**CrónicasDnD es una hoja de apoyo, no un videojuego ni un árbitro de reglas.** El catálogo SRD sirve para explicar cómo se juega conforme a sus reglas, pero el director de juego y los jugadores pueden acordar excepciones. Cuando una regla no es imprescindible para interpretar los datos, la interfaz debe permitir la elección y **mostrar la regla como orientación, no como bloqueo**.
+
+| Situación | Respuesta de la aplicación |
+| --- | --- |
+| Una elección se aparta de un requisito del SRD pero los datos siguen siendo utilizables | Mostrar una advertencia explicada y su fuente; permitir continuar, editar y guardar |
+| Datos dañados, identificadores de contenido inexistentes, tipos incompatibles o cantidades que no se pueden representar | Rechazar la operación con un mensaje preciso; nunca guardar una estructura corrupta |
+| Efecto pasivo, aritmético y determinista de una elección | Calcularlo o ajustar sus tiradas desde el módulo correspondiente |
+| Acción activa, elección de objetivo, adjudicación de una condición o una excepción acordada en mesa | Informar y dejar la decisión y su activación al jugador; no ejecutarla automáticamente |
+
+**Implementación gradual:** el paso 97 introduce el contrato compartido `RuleAdvisory` y lo usa en el Pacto del Tomo (momento del descanso y conjuros previamente preparados). El resto de los validadores históricos de creación y progresión aún incluyen restricciones SRD bloqueantes; se revisarán progresivamente antes de afirmar que el programa entero permite todas las excepciones de mesa. Esta decisión no habilita conjuros ni clases no presentes en los catálogos distribuidos ni añade materiales ajenos al SRD.
+
 ## 2. Límites del contenido base verificados
 
 Referencias oficiales: [SRD 5.2.1](https://www.dndbeyond.com/srd), [PDF inglés](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf), [PDF español](https://media.dndbeyond.com/compendium-images/srd/5.2/SP_SRD_CC_v5.2.1.pdf).
@@ -36,7 +49,7 @@ La cantidad de conjuros de clase puede ampliarse mediante módulos en una fase p
 ### Limitaciones funcionales del núcleo
 
 - El Guerrero mantiene un selector de las cuatro dotes de origen; no se eliminan las competencias y las elecciones de `Iniciado en la Magia` o `Competente`.
-- Los asistentes del Humano en Mago y Brujo y la invocación `Lecciones de los Primeros` presentan, por ahora, **Alerta y Ataque salvaje**. Ambas son SRD; falta incorporar a esos flujos las elecciones complejas de `Competente` e `Iniciado en la Magia` como mejora **del núcleo**, no de un módulo no-SRD.
+- Los asistentes del Humano en Mago y Brujo aún limitan parte de sus dotes de origen a Alerta y Ataque salvaje. **Lecciones de los Primeros**, en cambio, ya admite las cuatro dotes SRD con sus parámetros desde el paso 96. La ampliación pendiente de las otras pantallas pertenece al núcleo, no a un módulo externo.
 - Los beneficios épicos y las dotes generales no implementados se seguirán incorporando exclusivamente cuando figuren en el SRD.
 - Se conserva la interfaz y el comportamiento común de subida/bajada de nivel, selección de media o dado de golpe, hoja, tiradas, descansos y fichas de acompañantes.
 

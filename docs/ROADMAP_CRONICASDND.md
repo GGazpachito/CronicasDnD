@@ -19,6 +19,7 @@ Principios arquitectónicos que se mantienen en todas las fases:
 4. **Núcleo SRD 5.2.1:** contenido distribuible bajo sus condiciones de licencia y atribución; los módulos privados, los módulos autorizados y los datos Homebrew se mantienen separados.
 5. **Seguridad y trazabilidad:** cada fase tendrá pruebas y criterios de aceptación; las decisiones relevantes se registrarán como evidencia para la memoria del TFG.
 6. **Sin automatización invasiva:** los recursos de uso voluntario se marcan por acción del jugador; el programa aplica límites y cálculos, pero no toma decisiones de juego.
+7. **Reglas como orientación:** si una elección se aparta del SRD pero se puede representar correctamente, se avisa y se deja decidir a la mesa. Un error de formato o de integridad de los datos sí debe impedir guardar. El cambio se incorpora progresivamente, empezando por el Tomo del Brujo en el paso 97.
 
 ## 2. Punto de partida (auditoría 30-11-2026)
 
@@ -54,13 +55,14 @@ Las fases 1 a 4 tienen **orden secuencial**. Una fase puede preparar contratos d
 - Paso 93: Brujo nivel 20 (Maestro sobrenatural). El commit `8deb266` contiene sus dos archivos nuevos pero **omitió las diez modificaciones necesarias en código/documentación**; las integra el paquete 94 para no dejar el nivel 20 inaccesible.
 - Paso 94 integrado en `main`: auditoría transversal del Brujo 1–20 y corrección del Patrón Infernal nivel 9 (Geas + Plaga de insectos).
 - Paso 95 incorporado a `main`: elecciones alternativas compartidas en las tres clases presentes y ampliación de los beneficios épicos SRD.
-- Paso 96 preparado para prueba local: invocaciones repetibles parametrizadas por truco o dote, preservadas en progresión, guardados e historial; Pacto del Tomo ampliado a las listas SRD ya modeladas de Clérigo, Druida, Mago y Brujo.
-- Después: incorporar las listas de conjuros SRD de las clases aún ausentes para completar las opciones del Tomo; elegir dotes no épicas en nivel 19 y mejorar la aplicación automática de trucos distintos de Descarga sobrenatural.
+- Paso 96 incorporado a `main`: invocaciones repetibles parametrizadas por truco o dote, preservadas en progresión, guardados e historial; Pacto del Tomo ampliado a las listas SRD ya modeladas de Clérigo, Druida, Mago y Brujo.
+- Paso 97 preparado para validación local: cálculo de Descarga agonizante, Lanza sobrenatural y Descarga repelente sobre sus trucos elegidos en la biblioteca compartida; contrato de advertencias no bloqueantes aplicado al Pacto del Tomo y criterio de libertad del jugador registrado en la arquitectura.
+- Después: revisar los restantes bloqueos SRD de creación/progresión para convertir restricciones representables en advertencias, sin debilitar la integridad de datos; incorporar las listas de las clases aún ausentes y completar las dotes de nivel 19.
 - Después: incorporar las clases SRD todavía ausentes. **Su orden interno se decidirá** según complejidad, dependencias reutilizables y cobertura de pruebas; no queda fijado aquí.
 
 **Contrato de entrega para cada nivel y clase:** cálculo correcto; elecciones SRD y prerrequisitos; progresión y descenso con historial; PG por dado o promedio; hoja y tiradas; serialización y compatibilidad; pruebas automáticas y revisión visual de escritorio/móvil. Deben reutilizarse los componentes compartidos.
 
-**Precisión sobre el estado del Brujo:** tener veinte niveles funcionales no significa que todas sus elecciones del SRD estén disponibles. El paso 95 habilita alternativas de dotes en niveles 4/8/12/16 y expande el catálogo épico del nivel 19. El paso 96 añade invocaciones repetibles con parámetros y amplía el Tomo con los conjuros disponibles en las listas ya modeladas; quedan pendientes las listas de las otras clases, la alternativa de dotes no épicas del nivel 19 y la automatización del bono de Descarga agonizante en otros trucos. Esta deuda no se confunde con contenido comercial fuera del SRD.
+**Precisión sobre el estado del Brujo:** tener veinte niveles funcionales no significa que todas sus elecciones del SRD estén disponibles. El paso 95 habilita alternativas de dotes en niveles 4/8/12/16 y expande el catálogo épico del nivel 19. El paso 96 añade invocaciones repetibles con parámetros y amplía el Tomo con conjuros de listas ya modeladas; el paso 97 permite calcular sus efectos de daño y alcance en otros trucos. Quedan pendientes las listas de las otras clases, la alternativa de dotes no épicas del nivel 19 y una revisión de validaciones que aún bloquean excepciones de mesa. Esta deuda no se confunde con contenido comercial fuera del SRD.
 
 **Criterio de finalización:** las doce clases del SRD pueden crearse, progresar de 1 a 20, mostrar sus rasgos y recursos, guardar/cargar y regresar niveles sin pérdidas indebidas; se supera una auditoría cruzada de catálogo y regresiones. No implica haber implementado todas las subclases de libros comerciales ni el multiclase.
 
