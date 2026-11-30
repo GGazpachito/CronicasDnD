@@ -33,7 +33,9 @@ export type SpellGrant = Readonly<{
   id: string;
   name: string;
   level: 0 | 1 | 2;
-  source: 'background' | 'human_feat' | 'elf_lineage';
+  source: 'background' | 'human_feat' | 'elf_lineage' | 'level_feat';
+  /** Distingue dos instancias repetibles de Iniciado en la Magia, incluso si comparten un conjuro. */
+  sourceInstance?:string;
   spellcastingAbility: SpellAbility;
   freeCastPerLongRest: boolean;
   /** Puede gastarse ranura adecuada si el personaje dispone de ella. */
@@ -75,7 +77,7 @@ export function validateMagicInitiate(value: unknown, expectedList?: SpellListId
   if (!v.level1Spell || !(list.level1 as readonly string[]).includes(v.level1Spell)) throw new RangeError('Elige un conjuro de nivel 1 de la misma lista');
   return {list:v.list,spellcastingAbility:v.spellcastingAbility,cantrips:[...v.cantrips],level1Spell:v.level1Spell};
 }
-export function grantsFromMagicInitiate(value:MagicInitiateSelection,source:'background'|'human_feat'):readonly SpellGrant[] {
+export function grantsFromMagicInitiate(value:MagicInitiateSelection,source:'background'|'human_feat'|'level_feat'):readonly SpellGrant[] {
   const grant=(id:string, level:0|1):SpellGrant=>({id,name:spellName(id),level,source,spellcastingAbility:value.spellcastingAbility,freeCastPerLongRest:level===1,allowsSpellSlot:level===1});
   return [...value.cantrips.map(id=>grant(id,0)),grant(value.level1Spell,1)];
 }

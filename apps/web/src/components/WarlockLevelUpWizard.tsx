@@ -1,8 +1,10 @@
 'use client';
 
 import {useMemo,useRef,useState} from 'react';
-import {ABILITIES,type Ability} from '../../../../packages/rules-engine/src/abilities';
+import {type Ability} from '../../../../packages/rules-engine/src/abilities';
 import type {FighterAbilityImprovement} from '../../../../packages/rules-engine/src/progression';
+import FeatChoicePicker from './FeatChoicePicker';
+import {epicBoonAbilities} from '../../../../packages/rules-engine/src/epic-boons';
 import {WARLOCK_EPIC_BOONS,WARLOCK_EPIC_BOON_DESCRIPTIONS,type WarlockEpicBoonId} from '../../../../packages/rules-engine/src/warlock-epic-boons';
 import type {D20Mode} from '../../../../packages/rules-engine/src/d20';
 import {BACKGROUNDS} from '../../../../packages/rules-engine/src/guided';
@@ -135,12 +137,6 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
  const matches=(spell:{name:string;school:string})=>!search||`${spell.name} ${spell.school}`.toLocaleLowerCase('es').includes(search);
 
  function selectInvocation(index:number,id:WarlockInvocationId){setInvocations(previous=>previous.map((value,i)=>i===index?id:value));}
- function selectImprovementMode(mode:FighterAbilityImprovement['mode']){
-  setImprovement(prev=>mode==='plus_two'?{mode,first:prev.first}:{mode,first:prev.first,second:ABILITIES.find(a=>a!==prev.first)??'strength'});
- }
- function selectImprovementFirst(first:Ability){
-  setImprovement(prev=>prev.mode==='plus_two'?{mode:'plus_two',first}:{mode:'two_ones',first,second:prev.second===first?ABILITIES.find(a=>a!==first):prev.second});
- }
  function spellChoices(spells:typeof WARLOCK_LEVEL_ONE_CANTRIPS,selected:readonly string[],max:number,onToggle:(id:string)=>void){
   const visible=spells.filter(matches);
   return <div className="wizard-spell-picker wizard-spell-choice-list">{visible.map(spell=><div className="wizard-spell-option" key={spell.id}>
@@ -210,10 +206,10 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
    <h3>Decisiones del nivel {nextLevel}</h3>
    <LevelUpHitPointsPicker characterClass="warlock" value={hitDieRoll} onChange={setHitDieRoll}/>
    {nineteenth&&<fieldset className="level-wizard-fieldset"><legend>Beneficio épico</legend>
-    <label className="field"><span>Dote del SRD disponible</span><select value={epicBoonId} onChange={event=>setEpicBoonId(event.target.value as WarlockEpicBoonId)}>{(Object.keys(WARLOCK_EPIC_BOONS) as WarlockEpicBoonId[]).map(id=><option key={id} value={id}>{WARLOCK_EPIC_BOONS[id]}</option>)}</select></label>
+    <label className="field"><span>Dote del SRD disponible</span><select value={epicBoonId} onChange={event=>{const id=event.target.value as WarlockEpicBoonId;setEpicBoonId(id);if(!epicBoonAbilities(id).includes(epicAbility))setEpicAbility(epicBoonAbilities(id)[0]);}}>{(Object.keys(WARLOCK_EPIC_BOONS) as WarlockEpicBoonId[]).map(id=><option key={id} value={id}>{WARLOCK_EPIC_BOONS[id]}</option>)}</select></label>
     <p className="level-wizard-explanation">{WARLOCK_EPIC_BOON_DESCRIPTIONS[epicBoonId]}</p>
-    <label className="field"><span>Característica que aumenta en +1 (máximo 30)</span><select value={epicAbility} onChange={event=>setEpicAbility(event.target.value as Ability)}>{ABILITIES.map(id=><option key={id} value={id}>{ABILITY_NAMES[id]}: {current.abilityScores[id]} → {current.abilityScores[id]+1}</option>)}</select></label>
-    <p className="muted-note">Pericia en combate requiere que el jugador declare su activación al fallar un ataque; no se automatizan decisiones de combate. Visión verdadera se refleja pasivamente en la hoja.</p>
+    <label className="field"><span>Característica que aumenta en +1 (máximo 30)</span><select value={epicAbility} onChange={event=>setEpicAbility(event.target.value as Ability)}>{epicBoonAbilities(epicBoonId).map(id=><option key={id} value={id}>{ABILITY_NAMES[id]}: {current.abilityScores[id]} → {current.abilityScores[id]+1}</option>)}</select></label>
+    <p className="muted-note">Las decisiones tácticas se realizan en la mesa. Los efectos pasivos, como Visión verdadera, aparecen en la hoja.</p>
    </fieldset>}
    <fieldset className="level-wizard-fieldset"><legend>Invocaciones sobrenaturales ({invocations.length}/10)</legend>
     <p className="level-wizard-explanation">Puedes sustituir como máximo una de tus diez invocaciones. Si eliges una con prerrequisito, debes conservar la invocación necesaria.</p>
@@ -271,11 +267,8 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
      <WizardSpellDetails spell={spell} characterLevel={nextLevel} spellAttackBonus={projected?.spellAttackBonus??current.spellAttackBonus} mode={mode}/>
     </div>)}</div>
    </fieldset>}
-   {(fourth||eighth||twelfth||sixteenth)&&<fieldset className="level-wizard-fieldset"><legend>Dote Mejora de característica · nivel {nextLevel}</legend>
-    <label className="field"><span>Distribución</span><select value={improvement.mode} onChange={event=>selectImprovementMode(event.target.value as FighterAbilityImprovement['mode'])}><option value="plus_two">+2 en una característica</option><option value="two_ones">+1 en dos características</option></select></label>
-    <label className="field"><span>Primera característica</span><select value={improvement.first} onChange={event=>selectImprovementFirst(event.target.value as Ability)}>{ABILITIES.map(id=><option key={id} value={id}>{ABILITY_NAMES[id]} ({current.abilityScores[id]})</option>)}</select></label>
-    {improvement.mode==='two_ones'&&<label className="field"><span>Segunda característica</span><select value={improvement.second??''} onChange={event=>setImprovement(prev=>({...prev,second:event.target.value as Ability}))}>{ABILITIES.filter(id=>id!==improvement.first).map(id=><option key={id} value={id}>{ABILITY_NAMES[id]} ({current.abilityScores[id]})</option>)}</select></label>}
-    <p className="level-wizard-explanation">Máximo 20. Si aumentas Constitución también se recalculan los PG máximos de los {nextLevel} niveles. Esta implementación se centra en la dote Mejora de característica, como en Mago y Guerrero.</p>
+   {(fourth||eighth||twelfth||sixteenth)&&<fieldset className="level-wizard-fieldset"><legend>Dote del nivel {nextLevel}</legend>
+    <FeatChoicePicker value={improvement} onChange={setImprovement} scores={current.abilityScores} classId="warlock"/>
    </fieldset>}
    {third&&<fieldset className="level-wizard-fieldset"><legend>Patrón sobrenatural · nivel 3</legend>
     <label className="field"><span>Subclase</span><select value="fiend" disabled><option value="fiend">Patrón Infernal</option></select></label>
@@ -358,7 +351,7 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
     {seventeenth&&<p className="level-wizard-choice-info"><strong>Brujo Infernal nivel 17:</strong> competencia +6, cuatro ranuras de Pacto de nivel 5, catorce preparados, nueve invocaciones y cuatro trucos. Nuevo Arcanum de nivel 9: <strong>{WARLOCK_LEVEL_NINE_SPELLS.find(spell=>spell.id===arcanum9)?.name}</strong>; se añade a los Arcanum de niveles 6, 7 y 8, cada uno con su propio uso por descanso largo. Descarga sobrenatural lanza cuatro rayos. Se conservan los gastos anteriores.</p>}
     {eighteenth&&<p className="level-wizard-choice-info"><strong>Brujo Infernal nivel 18:</strong> diez invocaciones, cuatro trucos, catorce conjuros preparados y cuatro ranuras de Pacto de nivel 5. Competencia +6. Mantienes los cuatro Arcanum de niveles 6 a 9, pudiendo sustituir uno sin reponer sus usos. Descarga sobrenatural conserva cuatro rayos independientes y se preservan los recursos gastados.</p>}
     {third&&<p className="level-wizard-choice-info"><strong>Patrón Infernal:</strong> Manos ardientes, Orden imperiosa, Rayo abrasador y Sugestión siempre preparados. Bendición del Oscuro: {Math.max(1,projected.abilityModifiers.charisma+3)} PG temporales cuando el jugador active su desencadenante.</p>}
-    {(fourth||eighth||twelfth||sixteenth)&&<p className="level-wizard-choice-info"><strong>Mejora de característica de nivel {nextLevel}:</strong> {improvement.mode==='plus_two'?`+2 a ${ABILITY_NAMES[improvement.first]}`:`+1 a ${ABILITY_NAMES[improvement.first]} y +1 a ${ABILITY_NAMES[improvement.second??improvement.first]}`}. Se actualizan automáticamente ataque mágico, CD, PG y todas las tiradas relacionadas.</p>}
+    {(fourth||eighth||twelfth||sixteenth)&&<p className="level-wizard-choice-info"><strong>Dote de nivel {nextLevel}:</strong> {improvement.mode==='feat'?`Dote alternativa ${improvement.feat}`:improvement.mode==='plus_two'?`+2 a ${ABILITY_NAMES[improvement.first]}`:`+1 a ${ABILITY_NAMES[improvement.first]} y +1 a ${ABILITY_NAMES[improvement.second??improvement.first]}`}. Se aplican las mejoras pasivas y se conservan las elecciones activas para el jugador.</p>}
     {fifth&&<p className="level-wizard-choice-info"><strong>Patrón Infernal:</strong> mantienes los cuatro conjuros anteriores y añades Bola de fuego y Nube apestosa. Los dos huecos de Pacto son de nivel 3. Descarga sobrenatural lanza dos rayos. Las invocaciones de Hoja o Cadena se reflejan en sus módulos correspondientes.</p>}
     {sixth&&<p className="level-wizard-choice-info"><strong>Suerte del Oscuro:</strong> {Math.max(1,projected.abilityModifiers.charisma)} usos por descanso largo para sumar 1d10 a una prueba o salvación después de ver el d20. La tirada del rasgo se activa manualmente desde la hoja; mantienes dos ranuras de nivel 3, tres trucos y cinco invocaciones.</p>}
     {seventh&&<p className="level-wizard-choice-info"><strong>Patrón Infernal nivel 7:</strong> dos ranuras de nivel 4, ocho preparados ordinarios, seis invocaciones y ocho conjuros gratuitos del patrón. Castigo sobrenatural escala a 5d8 con las ranuras de este nivel. Conservas Suerte del Oscuro.</p>}

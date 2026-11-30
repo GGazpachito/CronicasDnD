@@ -15,6 +15,7 @@ import { replayInventory, equippedArmor, hasEquippedShield, type InventoryAction
 import {collectMagicWardBonuses} from './magic-wards';
 import {applyEpicBoon,type EpicBoonChoice} from './epic-boons';
 import {applyFighterLevel4Improvement,applyFighterLevel6Improvement,applyFighterLevel8Improvement,applyFighterLevel12Improvement,applyFighterLevel14Improvement,applyFighterLevel16Improvement,type FighterLevel4Improvement,type FighterLevel6Improvement,type FighterLevel8Improvement,type FighterLevel12Improvement,type FighterLevel14Improvement,type FighterLevel16Improvement} from './progression';
+import {selectedAlternativeFeats,featFightingStyles,type FeatContext} from './feats';
 
 export const FIGHTER_SKILL_OPTIONS: readonly Skill[] = [
   'acrobatics', 'animal_handling', 'athletics', 'history', 'insight',
@@ -47,7 +48,7 @@ export type GuidedFighterInput = Readonly<{
   level: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20;
   /** Resultados naturales d10 de niveles 2..actual; 6 cuando se elige promedio. Compatible con guardados previos. */
   levelHitPointRolls?: readonly number[];
-  /** Solo desde el nivel 4; otras dotes generales quedan fuera de este incremento. */
+  /** Desde nivel 4, mejora de características o dote alternativa legal del SRD. */
   level4Improvement?: FighterLevel4Improvement;
   /** Segunda mejora independiente desde nivel 6. */
   level6Improvement?:FighterLevel6Improvement;
@@ -133,12 +134,15 @@ export function calculateGuidedFighter(input: GuidedFighterInput): GuidedFighter
   if(input.level<12&&input.level12Improvement!==undefined)fail('La mejora de nivel 12 no está disponible antes de nivel 12');
   if(input.level<14&&input.level14Improvement!==undefined)fail('La mejora de nivel 14 no está disponible antes de nivel 14');
   if(input.level<16&&input.level16Improvement!==undefined)fail('La mejora de nivel 16 no está disponible antes de nivel 16');
-  const level4Scores=input.level>=4 ? applyFighterLevel4Improvement(finalScores,input.level4Improvement!) : finalScores;
-  const level6Scores=input.level>=6 ? applyFighterLevel6Improvement(level4Scores,input.level6Improvement!) : level4Scores;
-  const level8Scores=input.level>=8 ? applyFighterLevel8Improvement(level6Scores,input.level8Improvement!) : level6Scores;
-  const level12Scores=input.level>=12 ? applyFighterLevel12Improvement(level8Scores,input.level12Improvement!) : level8Scores;
-  const level14Scores=input.level>=14 ? applyFighterLevel14Improvement(level12Scores,input.level14Improvement!) : level12Scores;
-  const level16Scores=input.level>=16 ? applyFighterLevel16Improvement(level14Scores,input.level16Improvement!) : level14Scores;
+  const featHistory=[input.level4Improvement,input.level6Improvement,input.level8Improvement,input.level12Improvement,input.level14Improvement,input.level16Improvement];
+  const featContext=(index:number):FeatContext=>({classId:'fighter',backgroundFeat:bg.feat,humanFeat:input.humanFeat,humanMagicList:input.humanFeatDetails?.magicInitiate?.list,otherFeats:featHistory.slice(0,index),
+    fightingStyles:[...(input.martial?[input.martial.fightingStyle]:[]),...(input.level>=7&&input.martial?.additionalFightingStyle?[input.martial.additionalFightingStyle]:[])]});
+  const level4Scores=input.level>=4 ? applyFighterLevel4Improvement(finalScores,input.level4Improvement!,featContext(0)) : finalScores;
+  const level6Scores=input.level>=6 ? applyFighterLevel6Improvement(level4Scores,input.level6Improvement!,featContext(1)) : level4Scores;
+  const level8Scores=input.level>=8 ? applyFighterLevel8Improvement(level6Scores,input.level8Improvement!,featContext(2)) : level6Scores;
+  const level12Scores=input.level>=12 ? applyFighterLevel12Improvement(level8Scores,input.level12Improvement!,featContext(3)) : level8Scores;
+  const level14Scores=input.level>=14 ? applyFighterLevel14Improvement(level12Scores,input.level14Improvement!,featContext(4)) : level12Scores;
+  const level16Scores=input.level>=16 ? applyFighterLevel16Improvement(level14Scores,input.level16Improvement!,featContext(5)) : level14Scores;
   if(input.level<19&&input.epicBoon!==undefined)fail('El beneficio épico solo está disponible al nivel 19');
   const improvedScores=input.level>=19?applyEpicBoon(level16Scores,input.epicBoon!):level16Scores;
   if (!Array.isArray(input.fighterSkills) || input.fighterSkills.length!==2 || new Set(input.fighterSkills).size!==2 || input.fighterSkills.some(s=>!isSkill(s)||!FIGHTER_SKILL_OPTIONS.includes(s))) fail('Elige dos habilidades distintas de la lista del Guerrero');
@@ -216,11 +220,27 @@ export function calculateGuidedFighter(input: GuidedFighterInput): GuidedFighter
     pending.push('Elfo: visión en la oscuridad, ascendencia feérica y trance no están automatizados');
     pending.push('Elfo: lanzamiento, usos gratuitos y cambio de truco del Alto elfo tras descanso aún pendientes');
   }
+  const earnedFeats=selectedAlternativeFeats(featHistory.slice(0, input.level>=16?6:input.level>=14?5:input.level>=12?4:input.level>=8?3:input.level>=6?2:input.level>=4?1:0));
+  for(const earned of earnedFeats){
+    const {feat,details}=earned;
+    if(feat==='alert'&&bg.feat!=='alert'&&extraFeat!=='alert')modifiers.push(initiativeBonus('level-feat',proficiencyBonus(input.level)));
+    if(feat==='skilled'){
+      const selected=validateHumanOriginFeat('skilled',details,input.level);
+      for(const skill of selected.skillProficiencies){if(skills.has(skill))fail(`La dote Competente no puede duplicar ${skill}`);skills.add(skill);}
+      for(const tool of selected.toolProficiencies){if(extraTools.includes(tool))fail('Competente no puede repetir una herramienta elegida');extraTools.push(tool);}
+    }
+    if(feat==='magic_initiate'){
+      const selected=validateHumanOriginFeat('magic_initiate',details,input.level);
+      if(selected.magicInitiate){
+        const index=featHistory.indexOf(earned);
+        spells.push(...grantsFromMagicInitiate(selected.magicInitiate,'level_feat').map(grant=>({...grant,sourceInstance:`nivel ${[4,6,8,12,14,16][index]}`})));
+      }
+    }
+  }
   const martial = input.martial===undefined ? undefined : validateMartialChoices(input.martial,input.level>=16?6:input.level>=10?5:input.level>=4?4:3,input.level>=7);
   if (!martial) pending.push('Estilo de combate, tres maestrías y equipo inicial aún no seleccionados');
   if (martial && martial.fightingStyle !== 'defense') pending.push('El estilo de combate se utiliza en el panel de ataques cuando corresponde; las reacciones y sentidos especiales siguen pendientes');
-  if(input.level>=19)pending.push('Otras dotes de beneficio épico y dotes alternativas al nivel 19: catálogo pendiente; disponible Pericia en combate (SRD 5.2.1)');
-  if(input.level>=4)pending.push('Dotes generales alternativas a Mejora de característica: catálogo pendiente; en esta fase solo se admite esa dote en niveles 4, 6, 8, 12, 14 y 16');
+  if(earnedFeats.some(f=>f.feat==='grappler'))pending.push('Presa: agarrar y aplicar ventaja según el objetivo requiere decidirlo en combate');
   if(input.level>=7&&martial?.additionalFightingStyle)pending.push('Segundo estilo del Campeón: los efectos situacionales y reacciones siguen requiriendo resolución manual');
   if(input.level>=5)pending.push('Desplazamiento táctico: el movimiento sin ataques de oportunidad de Segundo aliento debe resolverse con el DM');
   if (martial) pending.push('Las maestrías se muestran en el panel de ataques; las que requieren control de turnos, posición o estados enemigos se resuelven manualmente');
@@ -238,7 +258,7 @@ export function calculateGuidedFighter(input: GuidedFighterInput): GuidedFighter
     value:target==='armor_class'?bonus.armorClass:bonus.savingThrows,
     group:'magic_equipment',stacking:'sum',priority:0
   })));
-  const fightingStyleModifiers = (martial?.fightingStyle==='defense'||martial?.additionalFightingStyle==='defense') && targetArmor!==null ? [{type:'numeric_modifier',effectId:'fighter_fighting_style_defense',sourceRevisionId:'phb2024:fighter:defense',target:'armor_class',when:{type:'always'},operation:'add',value:1,group:'fighting_style_defense',stacking:'sum',priority:0}] : [];
+  const fightingStyleModifiers = (martial?.fightingStyle==='defense'||martial?.additionalFightingStyle==='defense'||featFightingStyles(featHistory).includes('defense')) && targetArmor!==null ? [{type:'numeric_modifier',effectId:'fighter_fighting_style_defense',sourceRevisionId:'srd521:fighter:defense',target:'armor_class',when:{type:'always'},operation:'add',value:1,group:'fighting_style_defense',stacking:'sum',priority:0}] : [];
   const character: FighterCharacterInput = {
     id:'guided-preview',name:input.name.trim(),ruleset:'dnd-2024',fighterLevel:input.level,
     baseAbilities:improvedScores,baseProficiencies:{skills:[...skills],savingThrows:['strength','constitution']},
@@ -248,9 +268,7 @@ export function calculateGuidedFighter(input: GuidedFighterInput): GuidedFighter
     ...(input.level>=3?{subclass:'champion' as const}:{})
   };
   const baseSheet=calculateFighterSheet(character);
-  const sheet=input.level>=19&&input.epicBoon
-    ?{...baseSheet,features:[...baseSheet.features,`epic_boon_${input.epicBoon.id}`]}
-    :baseSheet;
+  const sheet={...baseSheet,features:[...baseSheet.features,...earnedFeats.map(f=>`feat_${[4,6,8,12,14,16][featHistory.indexOf(f)]}_${f.feat}`),...(input.level>=19&&input.epicBoon?[`epic_boon_${input.epicBoon.id}`]:[])]};
   const bgTool=bgEquipment?.gamingSet?GAMING_SETS[bgEquipment.gamingSet]:bg.tool;
   return {sheet,origin:{background:input.background,species:input.species,feat:bg.feat,...(extraFeat?{additionalFeat:extraFeat}:{}),size,speedFeet,tools:[bgTool,...extraTools.map(t=>TOOL_NAMES[t])],...(luckPointsMaximum!==undefined?{luckPointsMaximum}:{})},spells,pendingAutomation:pending,
     ...(startingInventory?{startingInventory}:{}),

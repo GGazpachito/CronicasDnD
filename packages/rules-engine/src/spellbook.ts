@@ -48,7 +48,7 @@ export type CharacterSpellbook = Readonly<{
 
 const ABILITY_ORDER: readonly SpellAbility[]=['intelligence','wisdom','charisma'];
 const SOURCE_LABELS: Readonly<Record<SpellGrant['source'],string>>={
-  background:'Trasfondo',human_feat:'Dote adicional humana',elf_lineage:'Linaje élfico',
+  background:'Trasfondo',human_feat:'Dote adicional humana',elf_lineage:'Linaje élfico',level_feat:'Dote de nivel',
 };
 
 /** Los conjuros duplicados por fuentes DISTINTAS se conservan: cada fuente puede
@@ -61,13 +61,13 @@ export function collectCharacterSpellbook(result:GuidedFighterResult): Character
   const seen=new Set<string>();
   const entries:SpellbookEntry[]=[];
   for(const grant of result.spells){
-    const key=`${grant.source}:${grant.level}:${grant.id}:${grant.spellcastingAbility}`;
+    const key=`${grant.source}:${grant.sourceInstance?`${grant.sourceInstance}:`:''}${grant.level}:${grant.id}:${grant.spellcastingAbility}`;
     if(seen.has(key)) continue;
     seen.add(key);
     const modifier=modifiers[grant.spellcastingAbility];
     const label=grant.source==='background'
       ? `${SOURCE_LABELS.background}: ${BACKGROUNDS[result.origin.background].name}`
-      : SOURCE_LABELS[grant.source];
+      : `${SOURCE_LABELS[grant.source]}${grant.sourceInstance?` · ${grant.sourceInstance}`:''}`;
     entries.push({key,id:grant.id,name:grant.name,level:grant.level,
       source:grant.source,sourceLabel:label,spellcastingAbility:grant.spellcastingAbility,
       abilityLabel:SPELLCASTING_ABILITY_NAMES[grant.spellcastingAbility],

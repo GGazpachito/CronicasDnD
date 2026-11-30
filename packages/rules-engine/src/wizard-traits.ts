@@ -8,6 +8,7 @@ import {WIZARD_FEATURES,EVOKER_FEATURES} from './wizard';
 import {WIZARD_EPIC_BOONS,WIZARD_EPIC_BOON_DESCRIPTIONS} from './wizard-epic-boons';
 import type {CharacterTrait,TraitCollection} from './traits';
 import {WIZARD_SPELL_CATALOG,type GuidedWizardInput,type WizardLevelOneView} from './wizard-creation';
+import {ALTERNATIVE_FEATS,ALTERNATIVE_FEAT_DESCRIPTIONS} from './feats';
 export function collectWizardTraits(input:GuidedWizardInput,view:WizardLevelOneView):TraitCollection{
   const traits:CharacterTrait[]=[];
   function add(id:string,title:string,source:string,group:CharacterTrait['group'],summary:string,explanation:string,automation:CharacterTrait['automation']='manual',details:readonly string[]=[]){
@@ -40,6 +41,13 @@ export function collectWizardTraits(input:GuidedWizardInput,view:WizardLevelOneV
       [`Característica aumentada: ${ability}. Puntuación actual: ${view.abilityScores[ability]}.`,
         ...(id==='truesight'?[`Visión verdadera: ${view.truesightFeet} pies.`]:[]),
         ...(id==='spell_recall'?['La tirada de 1d4 se realiza en Hechizos tras elegir el nivel de ranura (1–4); el resultado informa, pero no altera marcas.']:[])]);
+  }
+  for(const level of [4,8,12,16] as const){
+    const choice=input[`level${level}Improvement`];
+    if(input.level<level||!choice||choice.mode!=='feat'||!choice.feat)continue;
+    add(`wizard:feat:${level}:${choice.feat}`,ALTERNATIVE_FEATS[choice.feat],`Mago · nivel ${level}`,'feats',
+      ALTERNATIVE_FEAT_DESCRIPTIONS[choice.feat],ALTERNATIVE_FEAT_DESCRIPTIONS[choice.feat],
+      choice.feat==='grappler'?'partial':'calculated',choice.feat==='grappler'?[`+1 a ${choice.first}.`]:[]);
   }
   const origin=SPECIES_NAMES[input.species];
   const speciesTraits:Record<string,readonly [string,string,string][]>={

@@ -26,7 +26,7 @@ import { initialAdventureState, synchronizeAdventureSheet, validateAdventureStat
 import {makeCharacterSnapshot,validateCharacterSnapshot,type CharacterSnapshot} from "../../../../../packages/rules-engine/src/persistence";
 import { EMPTY_CHARACTER_PROFILE, validateCharacterProfile, type CharacterProfile } from "../../../../../packages/rules-engine/src/character-profile";
 import { calculateGuidedFighter, BACKGROUNDS, SPECIES_NAMES, FIGHTER_SKILL_OPTIONS, HUMAN_FEATS, type BackgroundId, type SpeciesId, type ElfLineage, type GuidedFighterInput, type HumanOriginFeat } from "../../../../../packages/rules-engine/src/guided";
-import { type SupportedFighterLevel } from "../../../../../packages/rules-engine/src/progression";
+import { type SupportedFighterLevel,type FighterAbilityImprovement } from "../../../../../packages/rules-engine/src/progression";
 import { type Ability, type AbilityScores } from "../../../../../packages/rules-engine/src/abilities";
 import type {AbilityGenerationMethod} from '../../../../../packages/rules-engine/src/ability-generation';
 import { SKILLS, type Skill } from "../../../../../packages/rules-engine/src/proficiencies";
@@ -80,6 +80,8 @@ export default function Home(){
   const [asi16Mode,setAsi16Mode]=useState<'plus_two'|'two_ones'>('plus_two');
   const [asi16First,setAsi16First]=useState<Ability>('intelligence');
   const [asi16Second,setAsi16Second]=useState<Ability>('dexterity');
+  /** Conserva las dotes alternativas de personajes cargados; los antiguos campos ASI no las representaban. */
+  const [savedFeatImprovements,setSavedFeatImprovements]=useState<Partial<Record<4|6|8|12|14|16,FighterAbilityImprovement>>>({});
   const [epicBoon,setEpicBoon]=useState<EpicBoonId|''>('');
   const [epicAbility,setEpicAbility]=useState<Ability>('strength');
   const [levelMessage,setLevelMessage]=useState('');
@@ -148,33 +150,34 @@ export default function Home(){
     [background,bgMagicAbility,bgClericCantrips,bgClericSpell,bgWizardCantrips,bgWizardSpell]);
   const humanFeatDetails=useMemo(()=>({magicInitiate:{list:humanMagicList,spellcastingAbility:humanMagicAbility,cantrips:humanCantrips,level1Spell:humanSpell},crafterTools,musicianInstruments:instruments,skilledProficiencies:skilled}),[humanMagicList,humanMagicAbility,humanCantrips,humanSpell,crafterTools,instruments,skilled]);
   const rulesInput=useMemo<GuidedFighterInput>(()=>({name,level,background,species,
-    ...(level>=4?{level4Improvement:{mode:asiMode,first:asiFirst,...(asiMode==='two_ones'?{second:asiSecond}:{})}}:{}),
-    ...(level>=6?{level6Improvement:{mode:asi6Mode,first:asi6First,...(asi6Mode==='two_ones'?{second:asi6Second}:{})}}:{}),
-    ...(level>=8?{level8Improvement:{mode:asi8Mode,first:asi8First,...(asi8Mode==='two_ones'?{second:asi8Second}:{})}}:{}),
-    ...(level>=12?{level12Improvement:{mode:asi12Mode,first:asi12First,...(asi12Mode==='two_ones'?{second:asi12Second}:{})}}:{}),
-    ...(level>=14?{level14Improvement:{mode:asi14Mode,first:asi14First,...(asi14Mode==='two_ones'?{second:asi14Second}:{})}}:{}),
-    ...(level>=16?{level16Improvement:{mode:asi16Mode,first:asi16First,...(asi16Mode==='two_ones'?{second:asi16Second}:{})}}:{}),
+    ...(level>=4?{level4Improvement:savedFeatImprovements[4]??{mode:asiMode,first:asiFirst,...(asiMode==='two_ones'?{second:asiSecond}:{})}}:{}),
+    ...(level>=6?{level6Improvement:savedFeatImprovements[6]??{mode:asi6Mode,first:asi6First,...(asi6Mode==='two_ones'?{second:asi6Second}:{})}}:{}),
+    ...(level>=8?{level8Improvement:savedFeatImprovements[8]??{mode:asi8Mode,first:asi8First,...(asi8Mode==='two_ones'?{second:asi8Second}:{})}}:{}),
+    ...(level>=12?{level12Improvement:savedFeatImprovements[12]??{mode:asi12Mode,first:asi12First,...(asi12Mode==='two_ones'?{second:asi12Second}:{})}}:{}),
+    ...(level>=14?{level14Improvement:savedFeatImprovements[14]??{mode:asi14Mode,first:asi14First,...(asi14Mode==='two_ones'?{second:asi14Second}:{})}}:{}),
+    ...(level>=16?{level16Improvement:savedFeatImprovements[16]??{mode:asi16Mode,first:asi16First,...(asi16Mode==='two_ones'?{second:asi16Second}:{})}}:{}),
     ...(level>=19&&epicBoon?{epicBoon:{id:epicBoon,ability:epicAbility}}:{}),
     assignedAbilities:scores,abilityGenerationMethod,companions,increaseMode:mode,plusTwoAbility:two,plusOneAbility:one,fighterSkills,humanSkill,humanFeat,humanFeatDetails,backgroundMagicInitiate,humanSize,elfLineage:lineage,elfSenseSkill:elfSkill,elfSpellAbility:elfSpell,armor,shield,inventoryActions:activeActions,martial:{fightingStyle:style,...(level>=7?{additionalFightingStyle:additionalStyle as FightingStyleId}:{}),weaponMasteries:masteries,startingPackage:starter},
-    backgroundEquipment:{startingPackage:backgroundPackage,...(background==='soldier'?{gamingSet:soldierGamingSet}:{})}}),[name,level,asiMode,asiFirst,asiSecond,asi6Mode,asi6First,asi6Second,asi8Mode,asi8First,asi8Second,asi12Mode,asi12First,asi12Second,asi14Mode,asi14First,asi14Second,asi16Mode,asi16First,asi16Second,epicBoon,epicAbility,additionalStyle,background,species,scores,abilityGenerationMethod,companions,mode,two,one,fighterSkills,humanSkill,humanFeat,humanFeatDetails,backgroundMagicInitiate,humanSize,lineage,elfSkill,elfSpell,armor,shield,style,masteries,starter,backgroundPackage,soldierGamingSet,activeActions]);
+    backgroundEquipment:{startingPackage:backgroundPackage,...(background==='soldier'?{gamingSet:soldierGamingSet}:{})}}),[name,level,savedFeatImprovements,asiMode,asiFirst,asiSecond,asi6Mode,asi6First,asi6Second,asi8Mode,asi8First,asi8Second,asi12Mode,asi12First,asi12Second,asi14Mode,asi14First,asi14Second,asi16Mode,asi16First,asi16Second,epicBoon,epicAbility,additionalStyle,background,species,scores,abilityGenerationMethod,companions,mode,two,one,fighterSkills,humanSkill,humanFeat,humanFeatDetails,backgroundMagicInitiate,humanSize,lineage,elfSkill,elfSpell,armor,shield,style,masteries,starter,backgroundPackage,soldierGamingSet,activeActions]);
   // Separar perfil y reglas evita recalcular toda la hoja por cada tecla en las notas.
   const input=useMemo<GuidedFighterInput>(()=>({...rulesInput,profile}),[rulesInput,profile]);
   const output=useMemo(()=>{try{return {result:calculateGuidedFighter(rulesInput),error:null};}catch(e){return {result:null,error:e instanceof Error?e.message:'Error al crear el personaje'};}},[rulesInput]);
   function loadSavedInput(saved:GuidedFighterInput){
+    setSavedFeatImprovements(Object.fromEntries(([4,6,8,12,14,16] as const).flatMap(l=>{const choice=saved[`level${l}Improvement`];return choice?.mode==='feat'?[[l,choice]]:[];})));
     setName(saved.name);setProfile(saved.profile?validateCharacterProfile(saved.profile):EMPTY_CHARACTER_PROFILE);
     setProfileLoadRevision(n=>n+1);
     setLevel(saved.level);setLevelMessage('');
-    setAsiMode(saved.level4Improvement?.mode??'plus_two');setAsiFirst(saved.level4Improvement?.first??'strength');
+    setAsiMode(saved.level4Improvement?.mode==='two_ones'?'two_ones':'plus_two');setAsiFirst(saved.level4Improvement?.first??'strength');
     setAsiSecond(saved.level4Improvement?.second??'constitution');
-    setAsi6Mode(saved.level6Improvement?.mode??'plus_two');setAsi6First(saved.level6Improvement?.first??'constitution');
+    setAsi6Mode(saved.level6Improvement?.mode==='two_ones'?'two_ones':'plus_two');setAsi6First(saved.level6Improvement?.first??'constitution');
     setAsi6Second(saved.level6Improvement?.second??'dexterity');
-    setAsi8Mode(saved.level8Improvement?.mode??'plus_two');setAsi8First(saved.level8Improvement?.first??'wisdom');
+    setAsi8Mode(saved.level8Improvement?.mode==='two_ones'?'two_ones':'plus_two');setAsi8First(saved.level8Improvement?.first??'wisdom');
     setAsi8Second(saved.level8Improvement?.second??'dexterity');
-    setAsi12Mode(saved.level12Improvement?.mode??'plus_two');setAsi12First(saved.level12Improvement?.first??'wisdom');
+    setAsi12Mode(saved.level12Improvement?.mode==='two_ones'?'two_ones':'plus_two');setAsi12First(saved.level12Improvement?.first??'wisdom');
     setAsi12Second(saved.level12Improvement?.second??'dexterity');
-    setAsi14Mode(saved.level14Improvement?.mode??'plus_two');setAsi14First(saved.level14Improvement?.first??'charisma');
+    setAsi14Mode(saved.level14Improvement?.mode==='two_ones'?'two_ones':'plus_two');setAsi14First(saved.level14Improvement?.first??'charisma');
     setAsi14Second(saved.level14Improvement?.second??'dexterity');
-    setAsi16Mode(saved.level16Improvement?.mode??'plus_two');setAsi16First(saved.level16Improvement?.first??'intelligence');
+    setAsi16Mode(saved.level16Improvement?.mode==='two_ones'?'two_ones':'plus_two');setAsi16First(saved.level16Improvement?.first??'intelligence');
     setAsi16Second(saved.level16Improvement?.second??'dexterity');setEpicBoon(saved.epicBoon?.id??'');setEpicAbility(saved.epicBoon?.ability??'strength');setBackground(saved.background);setSpecies(saved.species);
     setCompanions([...(saved.companions??[])]);
     setScores({...saved.assignedAbilities});setAbilityGenerationMethod(saved.abilityGenerationMethod??'standard_array');setMode(saved.increaseMode);setTwo(saved.plusTwoAbility);setOne(saved.plusOneAbility);

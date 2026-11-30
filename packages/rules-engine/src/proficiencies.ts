@@ -10,6 +10,9 @@ export const SKILL_ABILITIES = {
 } as const satisfies Record<string, Ability>;
 export type Skill = keyof typeof SKILL_ABILITIES;
 export const SKILLS = Object.keys(SKILL_ABILITIES) as Skill[];
+export const SKILL_NAMES:Readonly<Record<Skill,string>>={
+  acrobatics:'Acrobacias',animal_handling:'Trato con animales',arcana:'Arcanos',athletics:'Atletismo',deception:'Engaño',history:'Historia',insight:'Perspicacia',intimidation:'Intimidación',investigation:'Investigación',medicine:'Medicina',nature:'Naturaleza',perception:'Percepción',performance:'Interpretación',persuasion:'Persuasión',religion:'Religión',sleight_of_hand:'Juego de manos',stealth:'Sigilo',survival:'Supervivencia',
+};
 export type ProficiencyRank = "none" | "proficient" | "expertise";
 
 /** La competencia se concede por fuentes; nunca se suma por número de fuentes. */

@@ -49,7 +49,7 @@ describe('Actualización 34: Superviviente y beneficio épico',()=>{
   it('beneficio épico aumenta una característica en +1 y no admite puntuación 31',()=>{
     expect(sheet(at19()).abilityScores.strength).toBe(sheet(at18()).abilityScores.strength+1);
     expect(()=>applyEpicBoon({...sheet(at18()).abilityScores,strength:30},{id:'combat_prowess',ability:'strength'})).toThrow();
-    expect(Object.keys(EPIC_BOONS)).toHaveLength(1);
+    expect(Object.keys(EPIC_BOONS)).toHaveLength(7);
   });
   it('el programa base rechaza Fortaleza y Velocidad como dotes épicas',()=>{
     for(const id of ['fortitude','speed']){

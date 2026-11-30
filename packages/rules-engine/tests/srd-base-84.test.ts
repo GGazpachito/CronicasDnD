@@ -30,8 +30,9 @@ describe('Paso 84: límites del programa base SRD 5.2.1',()=>{
   expect(()=>validateHumanOriginFeat('tough',undefined,5)).toThrow(/desconocida/);
  });
  it('ofrece solo los beneficios épicos presentes en el SRD',()=>{
-  expect(Object.keys(EPIC_BOONS)).toEqual(['combat_prowess']);
-  expect(Object.keys(WIZARD_EPIC_BOONS).sort()).toEqual(['combat_prowess','spell_recall','truesight'].sort());
+  const expected=['combat_prowess','dimensional_travel','fate','irresistible_offense','spell_recall','night_spirit','truesight'];
+  expect(Object.keys(EPIC_BOONS).sort()).toEqual(expected.sort());
+  expect(Object.keys(WIZARD_EPIC_BOONS).sort()).toEqual(expected.sort());
  });
  it('los 217 conjuros del Mago son únicos, completos y no incluyen entradas excluidas',()=>{
   expect(WIZARD_SPELL_RULES).toHaveLength(217);

@@ -34,7 +34,7 @@ Principios arquitectónicos que se mantienen en todas las fases:
 | Activación de módulos por cuenta | **Pendiente**; `content-packs.ts` contiene un contrato preliminar, no instalación funcional |
 | Editor Homebrew | **Pendiente** |
 
-**Cierre inmediato del paso 94:** aplicar el paquete completo sobre la versión actual de `main`, verificar `pnpm lint`, `pnpm test`, `pnpm build`, los diez conjuros gratuitos del Patrón Infernal desde nivel 9 y la subida/bajada 19→20→19. La auditoría identifica límites de catálogo opcional (dotes, invocaciones repetibles y Tomo) que deben planificarse expresamente; ver `docs/implementation/PASO_94_AUDITORIA_BRUJO_1_20_SRD.md`.
+**Tras el paso 94 (ya incorporado al repositorio):** el paso 95 prepara las dotes alternativas como sistema transversal de Guerrero, Mago y Brujo. El catálogo debe poder reutilizarse al añadir las otras nueve clases. Ver [documentación del paso 95](implementation/PASO_95_DOTES_TRANSVERSALES_SRD.md).
 
 ## 3. Secuencia obligatoria de hitos
 
@@ -52,13 +52,14 @@ Las fases 1 a 4 tienen **orden secuencial**. Una fase puede preparar contratos d
 - Paso 91 completado: Brujo nivel 18 (décima invocación), validado localmente e incorporado a `main`.
 - Paso 92 completado: Brujo nivel 19 (beneficio épico y quince preparados), validado localmente e incorporado a `main`.
 - Paso 93: Brujo nivel 20 (Maestro sobrenatural). El commit `8deb266` contiene sus dos archivos nuevos pero **omitió las diez modificaciones necesarias en código/documentación**; las integra el paquete 94 para no dejar el nivel 20 inaccesible.
-- Paso 94 preparado: auditoría transversal del Brujo 1–20, pruebas de la tabla completa y corrección del Patrón Infernal nivel 9 (Geas + Plaga de insectos). Pendiente de verificación local y commit.
-- Paso 95 propuesto: cerrar huecos de opciones legales SRD del Brujo (otras dotes e invocaciones repetibles / Tomo), o incorporar estas mejoras como trabajo transversal al comenzar otra clase.
+- Paso 94 integrado en `main`: auditoría transversal del Brujo 1–20 y corrección del Patrón Infernal nivel 9 (Geas + Plaga de insectos).
+- Paso 95 preparado para prueba local: elecciones alternativas compartidas en las tres clases presentes (dotes de origen, Presa y estilos de combate según requisito) y siete beneficios épicos SRD. Pendiente de revisión del usuario y commit.
+- Paso 96 propuesto: completar invocaciones repetibles y parametrizadas del Brujo y ampliar los conjuros legales del Pacto del Tomo. En una revisión posterior, habilitar escoger dotes no épicas en el hito de nivel 19 y registrar los usos individuales de dotes mágicas.
 - Después: incorporar las clases SRD todavía ausentes. **Su orden interno se decidirá** según complejidad, dependencias reutilizables y cobertura de pruebas; no queda fijado aquí.
 
 **Contrato de entrega para cada nivel y clase:** cálculo correcto; elecciones SRD y prerrequisitos; progresión y descenso con historial; PG por dado o promedio; hoja y tiradas; serialización y compatibilidad; pruebas automáticas y revisión visual de escritorio/móvil. Deben reutilizarse los componentes compartidos.
 
-**Precisión sobre el estado del Brujo:** tener veinte niveles funcionales no significa que todas sus elecciones del SRD estén disponibles. Las dotes de niveles 4/8/12/16 y 19, las invocaciones repetibles con parámetros y el repertorio completo del Tomo siguen limitados. Esta deuda no se oculta ni se confunde con contenido comercial fuera del SRD.
+**Precisión sobre el estado del Brujo:** tener veinte niveles funcionales no significa que todas sus elecciones del SRD estén disponibles. El paso 95 habilita alternativas de dotes en niveles 4/8/12/16 y expande el catálogo épico del nivel 19. Siguen pendientes las invocaciones repetibles con parámetros, el repertorio completo del Tomo y la alternativa de elegir dotes no épicas en el nivel 19. Esta deuda no se confunde con contenido comercial fuera del SRD.
 
 **Criterio de finalización:** las doce clases del SRD pueden crearse, progresar de 1 a 20, mostrar sus rasgos y recursos, guardar/cargar y regresar niveles sin pérdidas indebidas; se supera una auditoría cruzada de catálogo y regresiones. No implica haber implementado todas las subclases de libros comerciales ni el multiclase.
 

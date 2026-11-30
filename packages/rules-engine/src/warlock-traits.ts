@@ -1,6 +1,7 @@
 /** Proyección de Brujo para la MISMA hoja de rasgos que usan Guerrero y Mago. */
 import {BACKGROUNDS,SPECIES_NAMES} from './guided';
 import {ORIGIN_FEATS} from './origin-feats';
+import {ALTERNATIVE_FEATS,ALTERNATIVE_FEAT_DESCRIPTIONS} from './feats';
 import {ORIGIN_FEAT_EXPLANATIONS,SPECIES_TRAIT_EXPLANATIONS} from './rules-explanations';
 import {WARLOCK_INVOCATIONS,type GuidedWarlockInput,type CalculatedWarlockOne} from './warlock';
 import {WARLOCK_EPIC_BOONS,WARLOCK_EPIC_BOON_DESCRIPTIONS} from './warlock-epic-boons';
@@ -76,30 +77,30 @@ export function collectWarlockTraits(input:GuidedWarlockInput,sheet:CalculatedWa
  if(input.level>=4&&input.level4Improvement){
   const choice=input.level4Improvement;
   const names:Record<string,string>={strength:'Fuerza',dexterity:'Destreza',constitution:'Constitución',intelligence:'Inteligencia',wisdom:'Sabiduría',charisma:'Carisma'};
-  add({id:'warlock:ability_score_improvement_4',title:'Mejora de característica',group:'feats',source:'Brujo · nivel 4',level:4,
-   summary:choice.mode==='plus_two'?`+2 a ${names[choice.first]}`:`+1 a ${names[choice.first]} y +1 a ${names[choice.second??choice.first]}`,
-   explanation:'La mejora aplica automáticamente a las características, sus modificadores, tiradas, CD y PG cuando corresponda.',automation:'calculated',details:['Dote Mejora de característica; otras dotes de nivel 4 se incorporarán en fases posteriores.']});
+  add({id:'warlock:ability_score_improvement_4',title:choice.mode==='feat'?ALTERNATIVE_FEATS[choice.feat!]:'Mejora de característica',group:'feats',source:'Brujo · nivel 4',level:4,
+   summary:choice.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[choice.feat!]:choice.mode==='plus_two'?`+2 a ${names[choice.first]}`:`+1 a ${names[choice.first]} y +1 a ${names[choice.second??choice.first]}`,
+   explanation:choice.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[choice.feat!]:'La mejora aplica automáticamente a las características, sus modificadores, tiradas, CD y PG cuando corresponda.',automation:'calculated',details:[]});
  }
  if(input.level>=8&&input.level8Improvement){
   const choice=input.level8Improvement;
   const names:Record<string,string>={strength:'Fuerza',dexterity:'Destreza',constitution:'Constitución',intelligence:'Inteligencia',wisdom:'Sabiduría',charisma:'Carisma'};
-  add({id:'warlock:ability_score_improvement_8',title:'Mejora de característica',group:'feats',source:'Brujo · nivel 8',level:8,
-   summary:choice.mode==='plus_two'?`+2 a ${names[choice.first]}`:`+1 a ${names[choice.first]} y +1 a ${names[choice.second??choice.first]}`,
-   explanation:'Esta segunda mejora se acumula con la de nivel 4; la hoja recalcula modificadores, habilidades, CD y puntos de golpe automáticamente.',automation:'calculated',details:['Dote Mejora de característica; otras dotes de nivel 8 se incorporarán en fases posteriores.']});
+  add({id:'warlock:ability_score_improvement_8',title:choice.mode==='feat'?ALTERNATIVE_FEATS[choice.feat!]:'Mejora de característica',group:'feats',source:'Brujo · nivel 8',level:8,
+   summary:choice.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[choice.feat!]:choice.mode==='plus_two'?`+2 a ${names[choice.first]}`:`+1 a ${names[choice.first]} y +1 a ${names[choice.second??choice.first]}`,
+   explanation:choice.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[choice.feat!]:'Esta segunda mejora se acumula con la de nivel 4; la hoja recalcula modificadores, habilidades, CD y puntos de golpe automáticamente.',automation:'calculated',details:[]});
  }
  if(input.level>=12&&input.level12Improvement){
   const choice=input.level12Improvement;
   const names:Record<string,string>={strength:'Fuerza',dexterity:'Destreza',constitution:'Constitución',intelligence:'Inteligencia',wisdom:'Sabiduría',charisma:'Carisma'};
-  add({id:'warlock:ability_score_improvement_12',title:'Mejora de característica',group:'feats',source:'Brujo · nivel 12',level:12,
-   summary:choice.mode==='plus_two'?`+2 a ${names[choice.first]}`:`+1 a ${names[choice.first]} y +1 a ${names[choice.second??choice.first]}`,
-   explanation:'Tercera mejora acumulada con las de niveles 4 y 8. Los modificadores, conjuros, ataques y PG se recalculan con las características finales.',automation:'calculated',details:['Máximo 20. Otras dotes generales podrán añadirse en futuras fases.']});
+  add({id:'warlock:ability_score_improvement_12',title:choice.mode==='feat'?ALTERNATIVE_FEATS[choice.feat!]:'Mejora de característica',group:'feats',source:'Brujo · nivel 12',level:12,
+   summary:choice.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[choice.feat!]:choice.mode==='plus_two'?`+2 a ${names[choice.first]}`:`+1 a ${names[choice.first]} y +1 a ${names[choice.second??choice.first]}`,
+   explanation:choice.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[choice.feat!]:'Tercera mejora acumulada con las de niveles 4 y 8. Los modificadores, conjuros, ataques y PG se recalculan con las características finales.',automation:'calculated',details:[]});
  }
  if(input.level>=16&&input.level16Improvement){
   const choice=input.level16Improvement;
   const names:Record<string,string>={strength:'Fuerza',dexterity:'Destreza',constitution:'Constitución',intelligence:'Inteligencia',wisdom:'Sabiduría',charisma:'Carisma'};
-  add({id:'warlock:ability_score_improvement_16',title:'Mejora de característica',group:'feats',source:'Brujo · nivel 16',level:16,
-   summary:choice.mode==='plus_two'?`+2 a ${names[choice.first]}`:`+1 a ${names[choice.first]} y +1 a ${names[choice.second??choice.first]}`,
-   explanation:'Cuarta mejora de característica acumulada con las de niveles 4, 8 y 12. La hoja recalcula atributos, tiradas, CD y PG pasivos.',automation:'calculated',details:['Máximo 20. Las otras dotes generales del SRD podrán incorporarse en una actualización posterior.']});
+  add({id:'warlock:ability_score_improvement_16',title:choice.mode==='feat'?ALTERNATIVE_FEATS[choice.feat!]:'Mejora de característica',group:'feats',source:'Brujo · nivel 16',level:16,
+   summary:choice.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[choice.feat!]:choice.mode==='plus_two'?`+2 a ${names[choice.first]}`:`+1 a ${names[choice.first]} y +1 a ${names[choice.second??choice.first]}`,
+   explanation:choice.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[choice.feat!]:'Cuarta mejora de característica acumulada con las de niveles 4, 8 y 12. La hoja recalcula atributos, tiradas, CD y PG pasivos.',automation:'calculated',details:[]});
  }
  for(const invocation of input.invocations){
   const info=WARLOCK_INVOCATIONS[invocation];

@@ -20,6 +20,15 @@ const fourthChoices={invocations:third.input.invocations,cantripIds:[...third.in
  level4Improvement:{mode:'plus_two' as const,first:'charisma' as const}};
 
 describe('Actualización 73: nivel 4 de Brujo y ventana común',()=>{
+ it('paso 95: Brujo puede elegir Presa, Alerta o Iniciado en la Magia al subir',()=>{
+  const grappler=advanceWarlockToLevelFour(third.input,third.state,{...fourthChoices,level4Improvement:{mode:'feat',feat:'grappler',first:'dexterity'}});
+  expect(calculateWarlockOne(grappler.input).abilityScores.dexterity).toBe(15);
+  expect(previewWarlockLevelDown(grappler.input,grappler.state).snapshot.input.level4Improvement).toBeUndefined();
+  const alert=advanceWarlockToLevelFour(third.input,third.state,{...fourthChoices,level4Improvement:{mode:'feat',feat:'alert',first:'charisma'}});
+  expect(calculateWarlockOne(alert.input).initiative).toBe(calculateWarlockOne(grappler.input).initiative+2);
+  const initiated=advanceWarlockToLevelFour(third.input,third.state,{...fourthChoices,level4Improvement:{mode:'feat',feat:'magic_initiate',first:'charisma',details:{magicInitiate:{list:'druid',spellcastingAbility:'wisdom',cantrips:['guidance','druidcraft'],level1Spell:'goodberry'}}}});
+  expect(calculateWarlockOne(initiated.input).featSpells?.map(s=>s.id)).toEqual(['guidance','druidcraft','goodberry']);
+ });
  it('aplica Mejora de característica +2, tercer truco y quinto preparado; no cambia las ranuras',()=>{
   const next=advanceWarlockToLevelFour(third.input,third.state,fourthChoices);
   const sheet=calculateWarlockOne(next.input,next.state);

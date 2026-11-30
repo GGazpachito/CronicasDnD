@@ -2,31 +2,24 @@
  * Reutiliza Pericia en combate del Guerrero y añade Recuperación de conjuros
  * y Visión verdadera. Los beneficios no incluidos en el SRD quedan fuera.
  */
-import {ABILITIES,type Ability,type AbilityScores} from './abilities';
+import {type AbilityScores} from './abilities';
 import {EPIC_BOONS,applyEpicBoon,type EpicBoonId,type EpicBoonChoice} from './epic-boons';
 
-export const WIZARD_EPIC_BOONS={
- ...EPIC_BOONS,
- spell_recall:'Beneficio épico: Recuperación de conjuros',
- truesight:'Beneficio épico: Visión verdadera',
-} as const;
-export type WizardEpicBoonId=EpicBoonId|'spell_recall'|'truesight';
-export type WizardEpicBoonChoice=Readonly<{id:WizardEpicBoonId;ability:Ability}>;
+export const WIZARD_EPIC_BOONS=EPIC_BOONS;
+export type WizardEpicBoonId=EpicBoonId;
+export type WizardEpicBoonChoice=EpicBoonChoice;
 export const WIZARD_EPIC_BOON_DESCRIPTIONS:Readonly<Record<WizardEpicBoonId,string>>={
  combat_prowess:'+1 a una característica (máximo 30). Cuando fallas una tirada de ataque puedes convertir ese fallo en impacto; vuelve a estar disponible al comenzar tu turno siguiente. La decisión de usarlo es manual.',
+ dimensional_travel:'+1 a una característica (máximo 30). Tras la acción Atacar o Magia puedes teletransportarte hasta 30 pies a un lugar desocupado visible. Uso voluntario.',
+ fate:'+1 a una característica (máximo 30). Cuando una criatura a 60 pies supera o falla una prueba D20, puedes añadir o restar 2d4; recarga al tirar iniciativa o descansar.',
+ irresistible_offense:'+1 a Fuerza o Destreza (máximo 30). Tu daño contundente, perforante o cortante ignora resistencias. Con 20 natural puedes sumar daño igual a la puntuación mejorada.',
  spell_recall:'+1 a Inteligencia, Sabiduría o Carisma (máximo 30). Cada vez que lanzas un conjuro usando una ranura de nivel 1–4, tiras 1d4; si coincide con el nivel de ranura, esta no se gasta. La aplicación ofrece esa tirada, pero deja al jugador marcar la ranura.',
+ night_spirit:'+1 a una característica (máximo 30). En penumbra u oscuridad, resistencia a todos los daños salvo psíquico y radiante; puedes hacerte invisible como acción adicional (se rompe al actuar o reaccionar).',
  truesight:'+1 a una característica (máximo 30). Obtienes Visión verdadera hasta una distancia de 60 pies; se refleja como sentido pasivo en la hoja.',
 };
 
 export function applyWizardEpicBoon(scores:AbilityScores,choice:WizardEpicBoonChoice):AbilityScores{
- if(!choice||typeof choice!=='object'||Array.isArray(choice)||!Object.hasOwn(WIZARD_EPIC_BOONS,choice.id))
-  throw new RangeError('Elige un beneficio épico disponible para Mago nivel 19');
- if(!ABILITIES.includes(choice.ability))throw new RangeError('Característica inválida para el beneficio épico');
- if(choice.id==='spell_recall'&&!(['intelligence','wisdom','charisma'] as readonly Ability[]).includes(choice.ability))
-  throw new RangeError('Recuperación de conjuros solo aumenta Inteligencia, Sabiduría o Carisma');
- if(Object.hasOwn(EPIC_BOONS,choice.id))return applyEpicBoon(scores,choice as EpicBoonChoice);
- if(scores[choice.ability]>=30)throw new RangeError('El beneficio épico no puede superar 30');
- return {...scores,[choice.ability]:scores[choice.ability]+1};
+ return applyEpicBoon(scores,choice,'wizard');
 }
 
 /** Resultado verificable de la tirada opcional de Recuperación de conjuros.

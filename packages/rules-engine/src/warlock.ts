@@ -17,6 +17,9 @@ import {warlockInventory,type WarlockEquipmentChoice} from './warlock-inventory'
 import {applyFighterAbilityImprovement,type FighterAbilityImprovement} from './progression';
 import {applyWarlockEpicBoon,type WarlockEpicBoonChoice} from './warlock-epic-boons';
 import type {BackgroundEquipmentChoice} from './background-equipment';
+import {selectedAlternativeFeats,type AbilityImprovementChoice} from './feats';
+import {validateHumanOriginFeat} from './origin-feats';
+import {grantsFromMagicInitiate,type SpellGrant} from './origin-magic';
 
 export const WARLOCK_SKILL_OPTIONS=['arcana','deception','history','intimidation','investigation','nature','religion'] as const satisfies readonly Skill[];
 export type WarlockSkill=(typeof WARLOCK_SKILL_OPTIONS)[number];
@@ -250,6 +253,7 @@ export type CalculatedWarlockOne=Readonly<{
  maximumHitPoints:number;armorClass:number;armorDescription:string;initiative:number;
  speedFeet:number;size:'small'|'medium';spellAttackBonus:number;spellSaveDC:number;truesightFeet:number;
  inventory:InventoryState;invocations:readonly WarlockInvocationId[];
+ featIds?:readonly string[];featSpells?:readonly SpellGrant[];featToolIds?:readonly string[];
 }>;
 const validSkill=(value:unknown):value is Skill=>typeof value==='string'&&(SKILLS as readonly string[]).includes(value);
 const uniqueChoices=(list:readonly string[],allowed:readonly string[],count:number,label:string)=>{
@@ -275,9 +279,11 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
   for(const a of permitted)scores[a]+=1;
  }else throw new RangeError('Mejora de trasfondo desconocida');
  if(ABILITIES.some(a=>scores[a]>20))throw new RangeError('Las mejoras no pueden superar 20');
+ const featHistory:readonly (AbilityImprovementChoice|undefined)[]=[input.level4Improvement,input.level8Improvement,input.level12Improvement,input.level16Improvement];
+ const featContext=(i:number)=>({classId:'warlock' as const,backgroundFeat:bg.feat,humanFeat:input.humanFeat,otherFeats:featHistory.slice(0,i)});
  if(input.level<4&&(input.level4Improvement!==undefined||input.level4HitDieRoll!==undefined||input.level4History!==undefined))throw new RangeError('Mejora e historial de nivel 4 antes de desbloquearlos');
  if(input.level>=4){
-  scores=applyFighterAbilityImprovement(scores,input.level4Improvement!,4);
+  scores=applyFighterAbilityImprovement(scores,input.level4Improvement!,4,featContext(0));
   if(input.level4HitDieRoll!==undefined&&(!Number.isInteger(input.level4HitDieRoll)||input.level4HitDieRoll<1||input.level4HitDieRoll>8))throw new RangeError('El dado de golpe del nivel 4 debe valer de 1 a 8');
  }
  if(input.level<5&&(input.level5HitDieRoll!==undefined||input.level5History!==undefined))throw new RangeError('Historial y dado de nivel 5 no disponibles todavía');
@@ -288,7 +294,7 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
  if(input.level>=7&&input.level7HitDieRoll!==undefined&&(!Number.isInteger(input.level7HitDieRoll)||input.level7HitDieRoll<1||input.level7HitDieRoll>8))throw new RangeError('El dado de golpe del nivel 7 debe valer de 1 a 8');
  if(input.level<8&&(input.level8HitDieRoll!==undefined||input.level8Improvement!==undefined||input.level8History!==undefined))throw new RangeError('Mejora e historial del nivel 8 antes de desbloquearlos');
  if(input.level>=8){
-  scores=applyFighterAbilityImprovement(scores,input.level8Improvement!,8);
+  scores=applyFighterAbilityImprovement(scores,input.level8Improvement!,8,featContext(1));
   if(input.level8HitDieRoll!==undefined&&(!Number.isInteger(input.level8HitDieRoll)||input.level8HitDieRoll<1||input.level8HitDieRoll>8))throw new RangeError('El dado de golpe del nivel 8 debe valer de 1 a 8');
  }
  if(input.level<9&&(input.level9HitDieRoll!==undefined||input.level9History!==undefined))throw new RangeError('Historial y dado del nivel 9 antes de desbloquearlos');
@@ -300,7 +306,7 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
  if(input.level>=11&&input.level11HitDieRoll!==undefined&&(!Number.isInteger(input.level11HitDieRoll)||input.level11HitDieRoll<1||input.level11HitDieRoll>8))throw new RangeError('El dado de golpe del nivel 11 debe valer de 1 a 8');
  if(input.level<12&&(input.level12Improvement!==undefined||input.level12HitDieRoll!==undefined||input.level12History!==undefined))throw new RangeError('Mejora, dado e historial de nivel 12 antes de desbloquearlos');
  if(input.level>=12){
-  scores=applyFighterAbilityImprovement(scores,input.level12Improvement!,12);
+  scores=applyFighterAbilityImprovement(scores,input.level12Improvement!,12,featContext(2));
   if(input.level12HitDieRoll!==undefined&&(!Number.isInteger(input.level12HitDieRoll)||input.level12HitDieRoll<1||input.level12HitDieRoll>8))throw new RangeError('El dado de golpe del nivel 12 debe valer de 1 a 8');
  }
  if(input.level<13&&(input.mysticArcanum7Id!==undefined||input.level13HitDieRoll!==undefined||input.level13History!==undefined))throw new RangeError('Arcanum místico de nivel 7 e historial de nivel 13 prematuros');
@@ -317,7 +323,7 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
  }
  if(input.level<16&&(input.level16Improvement!==undefined||input.level16HitDieRoll!==undefined||input.level16History!==undefined))throw new RangeError('Mejora e historial de nivel 16 prematuros');
  if(input.level>=16){
-  scores=applyFighterAbilityImprovement(scores,input.level16Improvement!,16);
+  scores=applyFighterAbilityImprovement(scores,input.level16Improvement!,16,featContext(3));
   if(input.level16HitDieRoll!==undefined&&(!Number.isInteger(input.level16HitDieRoll)||input.level16HitDieRoll<1||input.level16HitDieRoll>8))throw new RangeError('El dado de golpe de nivel 16 debe valer entre 1 y 8');
  }
  if(input.level<17&&(input.mysticArcanum9Id!==undefined||input.level17HitDieRoll!==undefined||input.level17History!==undefined))throw new RangeError('Arcanum e historial de nivel 17 prematuros');
@@ -590,6 +596,21 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
  }
  const inventory=warlockInventory(input);
  const trained=[...new Set<Skill>([...bg.skills as readonly Skill[],...input.warlockSkills,...(input.species==='human'?[input.humanSkill!]:[])])];
+ const earnedFeats=selectedAlternativeFeats(featHistory.slice(0,input.level>=16?4:input.level>=12?3:input.level>=8?2:input.level>=4?1:0));
+ const featSpells:SpellGrant[]=[];
+ const featToolIds:string[]=[];
+ for(const earned of earnedFeats){
+  const {feat,details}=earned;
+  if(feat==='skilled'){
+   const selected=validateHumanOriginFeat(feat,details,input.level);
+   for(const skill of selected.skillProficiencies){if(trained.includes(skill))throw new RangeError(`Competente no puede repetir ${skill}`);trained.push(skill);}
+   for(const tool of selected.toolProficiencies){if(featToolIds.includes(tool))throw new RangeError(`Competente no puede repetir ${tool}`);featToolIds.push(tool);}
+  }
+  if(feat==='magic_initiate'){
+   const selected=validateHumanOriginFeat(feat,details,input.level);
+   if(selected.magicInitiate)featSpells.push(...grantsFromMagicInitiate(selected.magicInitiate,'level_feat').map(grant=>({...grant,sourceInstance:`nivel ${[4,8,12,16][featHistory.indexOf(earned)]}`})));
+  }
+ }
  const mods=abilityModifiers(scores);
  const armor=equippedArmor(inventory);
  const mageArmor=Boolean(state?.mageArmorActive)&&input.invocations.includes('armor_of_shadows')&&armor===null;
@@ -622,11 +643,12 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
   skillBonuses:calculateSkillBonuses(scores,input.level,{skills:trained}),skillProficiencies:trained,
   savingThrowBonuses:calculateSavingThrows(scores,input.level,{savingThrows:['wisdom','charisma']}),
   maximumHitPoints:hp,armorClass:ac.value,armorDescription:mageArmor?'Armadura de mago activa (13 + DES)':armor?'Armadura equipada':'Sin armadura (10 + DES)',
-  initiative:mods.dexterity+((bg.feat==='alert'||input.humanFeat==='alert'||input.lessonsFeat==='alert')?proficiency:0),
+  initiative:mods.dexterity+((bg.feat==='alert'||input.humanFeat==='alert'||input.lessonsFeat==='alert'||earnedFeats.some(f=>f.feat==='alert'))?proficiency:0),
   speedFeet:input.species==='elf'&&input.elfLineage==='wood_elf'?35:30,
   truesightFeet:input.epicBoon?.id==='truesight'?60:input.invocations.includes('witch_sight')?30:0,
   size:input.species==='halfling'||input.species==='human'&&input.humanSize==='small'?'small':'medium',
-  spellAttackBonus:mods.charisma+proficiency,spellSaveDC:8+mods.charisma+proficiency,inventory,invocations:input.invocations
+  spellAttackBonus:mods.charisma+proficiency,spellSaveDC:8+mods.charisma+proficiency,inventory,invocations:input.invocations,
+  featIds:earnedFeats.map(f=>f.feat),featSpells,featToolIds
  };
 }
 /** Solo aplica Carisma si el arma seleccionada como pacto está equipada y la invocación existe. */

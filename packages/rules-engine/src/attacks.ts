@@ -118,6 +118,11 @@ export function calculateWeaponAttack(
   if(!isWeapon(weaponId))throw new RangeError('Arma desconocida');
   const styles:readonly FightingStyleId[]=typeof style==='string'?[style]:style;
   if(!Array.isArray(styles)||styles.length<1||styles.length>(sheet.level>=7?2:1)||new Set(styles).size!==styles.length||styles.some(s=>!['archery','defense','great_weapon_fighting','two_weapon_fighting'].includes(s)))throw new RangeError('Estilos de combate desconocidos, duplicados o no desbloqueados');
+  // Las dotes adicionales de estilo constan en la hoja; no se exigen al llamante.
+  const activeStyles=new Set([...styles,...sheet.features.flatMap(id=>{
+    const match=/^feat_(?:4|6|8|12|14|16)_style_(.+)$/.exec(id);
+    return match?[match[1] as FightingStyleId]:[];
+  })]);
   if(!Array.isArray(masteries)||masteries.length!==(sheet.level>=16?6:sheet.level>=10?5:sheet.level>=4?4:3)||new Set(masteries).size!==(sheet.level>=16?6:sheet.level>=10?5:sheet.level>=4?4:3)||masteries.some(x=>!isWeapon(x)))throw new RangeError('Maestrías de Guerrero inválidas para su nivel');
   if(!options||typeof options!=='object'||Array.isArray(options))throw new RangeError('Opciones de ataque inválidas');
   for(const key of Object.keys(options))if(!['ability','thrown','twoHanded','lightExtraAttack','otherWeaponHeld','adjacentEnemy','advantage','conditionAdvantage','conditionDisadvantage','conditionD20Penalty','targetDistanceFeet','tacticalMastery'].includes(key))throw new RangeError('Opción de ataque desconocida');
@@ -149,11 +154,11 @@ export function calculateWeaponAttack(
   const rangedAttack=thrown||w.kind==='ranged';
   const notes:string[]=[];
   let attackBonus=modifier+sheet.proficiencyBonus; // Guerrero: competencia con armas simples y marciales.
-  if(styles.includes('archery')&&w.kind==='ranged')attackBonus+=2;
+  if(activeStyles.has('archery')&&w.kind==='ranged')attackBonus+=2;
   attackBonus+=options.conditionD20Penalty??0;
-  let damageModifier=options.lightExtraAttack&&!styles.includes('two_weapon_fighting')?Math.min(0,modifier):modifier;
+  let damageModifier=options.lightExtraAttack&&!activeStyles.has('two_weapon_fighting')?Math.min(0,modifier):modifier;
   if(options.lightExtraAttack)notes.push('Confirma que el ataque adicional está permitido por Ligera y que utilizas otra arma.');
-  if(styles.includes('great_weapon_fighting')&&w.kind==='melee'&&twoHanded&&(w.twoHanded||w.versatileSides))notes.push('Combate con arma a dos manos: cada dado de daño del arma con resultado 1 o 2 se trata como 3.');
+  if(activeStyles.has('great_weapon_fighting')&&w.kind==='melee'&&twoHanded&&(w.twoHanded||w.versatileSides))notes.push('Combate con arma a dos manos: cada dado de daño del arma con resultado 1 o 2 se trata como 3.');
   if(weaponId==='lance'&&twoHanded)notes.push('La lanza de caballería puede manejarse con una mano estando montado: este prototipo no modela ese caso.');
   if(w.loading)notes.push('Carga: limita la cantidad de proyectiles por acción, acción adicional o reacción.');
   if(w.ammunition)notes.push('Se requiere munición adecuada. Este cálculo no la consume del inventario.');
@@ -186,7 +191,7 @@ export function calculateWeaponAttack(
     };
     notes.push(hint[mastery]);
   }
-  const greatWeaponFighting=styles.includes('great_weapon_fighting')&&w.kind==='melee'&&twoHanded&&Boolean(w.twoHanded||w.versatileSides);
+  const greatWeaponFighting=activeStyles.has('great_weapon_fighting')&&w.kind==='melee'&&twoHanded&&Boolean(w.twoHanded||w.versatileSides);
   const fixedDamage=w.fixedDamage??0;
   return {weaponId,weaponName:WEAPONS[weaponId].name,ability,abilityModifier:modifier,attackBonus,damageModifier,
     damageDice:baseDice??null,fixedDamage,damageType:w.damageType,mode,criticalMinimum:sheet.subclass==='champion'?(sheet.level>=15?18:19):20,

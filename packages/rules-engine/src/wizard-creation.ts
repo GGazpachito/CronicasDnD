@@ -25,6 +25,9 @@ import {wizardMasteryCastingTime} from './wizard-mastery';
 import {applyWizardEpicBoon,type WizardEpicBoonChoice} from './wizard-epic-boons';
 import type {BackgroundEquipmentChoice} from './background-equipment';
 import {validateWizardSpellSelection,type WizardSpellSelection} from './wizard-spell-library';
+import {selectedAlternativeFeats,type AbilityImprovementChoice} from './feats';
+import {validateHumanOriginFeat} from './origin-feats';
+import {grantsFromMagicInitiate,type SpellGrant} from './origin-magic';
 
 export const WIZARD_SKILL_OPTIONS=['arcana','history','insight','investigation','medicine','nature','religion'] as const satisfies readonly Skill[];
 export type WizardSkill=(typeof WIZARD_SKILL_OPTIONS)[number];
@@ -169,6 +172,7 @@ export type WizardLevelOneView=Readonly<{
  equipment:typeof WIZARD_LEVEL_ONE_EQUIPMENT[WizardEquipmentChoice]; inventory:InventoryState;
  spells:ReturnType<typeof validateWizardSpellChoices>;
  backgroundFeat:string;
+ featIds?:readonly string[];featSpells?:readonly SpellGrant[];featToolIds?:readonly string[];
 }>;
 const validSkill=(value:unknown):value is Skill=>typeof value==='string'&&(SKILLS as string[]).includes(value);
 function selectSpells(ids:readonly string[],items:readonly {id:string;level:number;school:string;ritual?:boolean}[]):WizardSpellReference[]{
@@ -194,10 +198,12 @@ export function calculateGuidedWizard(input:GuidedWizardInput):WizardLevelOneVie
   for(const ability of allowed)scores[ability]++;
  }else throw new RangeError('Método de mejoras no válido');
  if(ABILITIES.some(a=>scores[a]>20))throw new RangeError('Mejora de trasfondo excede 20');
- const level4Scores=input.level>=4?applyFighterAbilityImprovement(scores,input.level4Improvement!,4):scores;
- const level8Scores=input.level>=8?applyFighterAbilityImprovement(level4Scores,input.level8Improvement!,8):level4Scores;
- const level12Scores=input.level>=12?applyFighterAbilityImprovement(level8Scores,input.level12Improvement!,12):level8Scores;
- const level16Scores=input.level>=16?applyFighterAbilityImprovement(level12Scores,input.level16Improvement!,16):level12Scores;
+ const featHistory:readonly (AbilityImprovementChoice|undefined)[]=[input.level4Improvement,input.level8Improvement,input.level12Improvement,input.level16Improvement];
+ const featContext=(i:number)=>({classId:'wizard' as const,backgroundFeat:bg.feat,humanFeat:input.humanFeat,otherFeats:featHistory.slice(0,i)});
+ const level4Scores=input.level>=4?applyFighterAbilityImprovement(scores,input.level4Improvement!,4,featContext(0)):scores;
+ const level8Scores=input.level>=8?applyFighterAbilityImprovement(level4Scores,input.level8Improvement!,8,featContext(1)):level4Scores;
+ const level12Scores=input.level>=12?applyFighterAbilityImprovement(level8Scores,input.level12Improvement!,12,featContext(2)):level8Scores;
+ const level16Scores=input.level>=16?applyFighterAbilityImprovement(level12Scores,input.level16Improvement!,16,featContext(3)):level12Scores;
  if(input.level<19&&input.epicBoon!==undefined)throw new RangeError('El beneficio épico solo está disponible desde nivel 19');
  const finalScores=input.level>=19?applyWizardEpicBoon(level16Scores,input.epicBoon!):level16Scores;
  if(input.level<4&&input.level4Improvement!==undefined)throw new RangeError('Mejora de nivel 4 no disponible todavía');
@@ -284,6 +290,21 @@ export function calculateGuidedWizard(input:GuidedWizardInput):WizardLevelOneVie
  if(input.spellSelection!==undefined)validateWizardSpellSelection(input.spellSelection);
  const bonuses=abilityModifiers(finalScores);
  const proficiency=[...new Set<Skill>([...bg.skills as readonly Skill[],...input.wizardSkills,...(input.species==='human'?[input.humanSkill!]:[])])];
+ const earnedFeats=selectedAlternativeFeats(featHistory.slice(0,input.level>=16?4:input.level>=12?3:input.level>=8?2:input.level>=4?1:0));
+ const featSpells:SpellGrant[]=[];
+ const featToolIds:string[]=[];
+ for(const earned of earnedFeats){
+  const {feat,details}=earned;
+  if(feat==='skilled'){
+   const choice=validateHumanOriginFeat(feat,details,input.level);
+   for(const skill of choice.skillProficiencies){if(proficiency.includes(skill))throw new RangeError(`Competente no puede repetir ${skill}`);proficiency.push(skill);}
+   for(const tool of choice.toolProficiencies){if(featToolIds.includes(tool))throw new RangeError(`Competente no puede repetir ${tool}`);featToolIds.push(tool);}
+  }
+  if(feat==='magic_initiate'){
+   const choice=validateHumanOriginFeat(feat,details,input.level);
+   if(choice.magicInitiate)featSpells.push(...grantsFromMagicInitiate(choice.magicInitiate,'level_feat').map(grant=>({...grant,sourceInstance:`nivel ${[4,8,12,16][featHistory.indexOf(earned)]}`})));
+  }
+ }
  const inventory=wizardInventory(input);
  const armorClass=calculateArmorClass({dexterityScore:finalScores.dexterity,strengthScore:finalScores.strength,armor:equippedArmor(inventory),shieldEquipped:inventory.equipped.shield,shieldTrained:false}).value;
  const hpBonus=(input.species==='dwarf'?1:0);
@@ -294,12 +315,13 @@ export function calculateGuidedWizard(input:GuidedWizardInput):WizardLevelOneVie
   savingThrowBonuses:calculateSavingThrows(finalScores,input.level,{savingThrows:['intelligence','wisdom']}),
   maximumHitPoints:core.maximumHitPoints+hpBonus*input.level,
   armorClass,
-  initiative:bonuses.dexterity+((bg.feat==='alert'||input.humanFeat==='alert')?core.proficiencyBonus:0),
+  initiative:bonuses.dexterity+((bg.feat==='alert'||input.humanFeat==='alert'||earnedFeats.some(f=>f.feat==='alert'))?core.proficiencyBonus:0),
   speedFeet:(input.species==='elf'&&input.elfLineage==='wood_elf'?35:30),
   truesightFeet:input.epicBoon?.id==='truesight'?60:0,
   size:input.species==='halfling'||(input.species==='human'&&input.humanSize==='small')?'small':'medium',
   spellAttackBonus:core.spellAttackBonus,spellSaveDC:core.spellSaveDC,
-  equipment:WIZARD_LEVEL_ONE_EQUIPMENT[input.equipmentChoice],inventory,spells,backgroundFeat:bg.feat};
+  equipment:WIZARD_LEVEL_ONE_EQUIPMENT[input.equipmentChoice],inventory,spells,backgroundFeat:bg.feat,
+  featIds:earnedFeats.map(f=>f.feat),featSpells,featToolIds};
 }
 /** API histórica: mantiene el contrato de creación inicial y rechaza los niveles superiores. */
 export function calculateGuidedWizardOne(input:GuidedWizardInput):WizardLevelOneView{

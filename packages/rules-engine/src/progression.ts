@@ -1,9 +1,8 @@
-/** Guerrero niveles 4, 6, 8, 12, 14 y 16: mejoras independientes, acumulativas. Dotes alternativas pendientes. */
+/** Dotes de Mejora de característica y sus alternativas SRD, compartidas por todas las clases. */
 import {ABILITIES,type Ability,type AbilityScores} from './abilities';
+import {applyAlternativeFeat,type AbilityImprovementChoice,type FeatContext,type FeatImprovement} from './feats';
 
-export type FighterAbilityImprovement=Readonly<{
-  mode:'plus_two'|'two_ones';first:Ability;second?:Ability;
-}>;
+export type FighterAbilityImprovement=AbilityImprovementChoice;
 export type FighterLevel4Improvement=FighterAbilityImprovement;
 export type FighterLevel6Improvement=FighterAbilityImprovement;
 export type FighterLevel8Improvement=FighterAbilityImprovement;
@@ -12,8 +11,12 @@ export type FighterLevel14Improvement=FighterAbilityImprovement;
 export type FighterLevel16Improvement=FighterAbilityImprovement;
 
 /** Valida y aplica una sola dote Mejora de característica, sin sobrepasar 20. */
-export function applyFighterAbilityImprovement(scores:AbilityScores,choice:FighterAbilityImprovement,level:4|6|8|12|14|16):AbilityScores{
+export function applyFighterAbilityImprovement(scores:AbilityScores,choice:FighterAbilityImprovement,level:4|6|8|12|14|16,context?:FeatContext):AbilityScores{
   if(!choice||typeof choice!=='object'||Array.isArray(choice))throw new RangeError(`Elige la mejora de característica de nivel ${level}`);
+  if(choice.mode==='feat'){
+    if(!context)throw new RangeError('La dote alternativa requiere el contexto de la clase y las dotes anteriores');
+    return applyAlternativeFeat(scores,choice as FeatImprovement,level,context);
+  }
   if(choice.mode!=='plus_two'&&choice.mode!=='two_ones')throw new RangeError(`Modo de mejora de nivel ${level} inválido`);
   if(!ABILITIES.includes(choice.first))throw new RangeError('Primera característica inválida');
   const next={...scores};
@@ -28,31 +31,31 @@ export function applyFighterAbilityImprovement(scores:AbilityScores,choice:Fight
   return next;
 }
 /** Mantiene la API original para las pruebas y personajes de niveles 1–5. */
-export function applyFighterLevel4Improvement(scores:AbilityScores,choice:FighterLevel4Improvement):AbilityScores{
-  return applyFighterAbilityImprovement(scores,choice,4);
+export function applyFighterLevel4Improvement(scores:AbilityScores,choice:FighterLevel4Improvement,context?:FeatContext):AbilityScores{
+  return applyFighterAbilityImprovement(scores,choice,4,context);
 }
-export function applyFighterLevel6Improvement(scores:AbilityScores,choice:FighterLevel6Improvement):AbilityScores{
-  return applyFighterAbilityImprovement(scores,choice,6);
+export function applyFighterLevel6Improvement(scores:AbilityScores,choice:FighterLevel6Improvement,context?:FeatContext):AbilityScores{
+  return applyFighterAbilityImprovement(scores,choice,6,context);
 }
 
 /** Tercera elección independiente al alcanzar nivel 8. */
-export function applyFighterLevel8Improvement(scores:AbilityScores,choice:FighterLevel8Improvement):AbilityScores{
-  return applyFighterAbilityImprovement(scores,choice,8);
+export function applyFighterLevel8Improvement(scores:AbilityScores,choice:FighterLevel8Improvement,context?:FeatContext):AbilityScores{
+  return applyFighterAbilityImprovement(scores,choice,8,context);
 }
 
 /** Cuarta elección independiente al alcanzar nivel 12. */
-export function applyFighterLevel12Improvement(scores:AbilityScores,choice:FighterLevel12Improvement):AbilityScores{
-  return applyFighterAbilityImprovement(scores,choice,12);
+export function applyFighterLevel12Improvement(scores:AbilityScores,choice:FighterLevel12Improvement,context?:FeatContext):AbilityScores{
+  return applyFighterAbilityImprovement(scores,choice,12,context);
 }
 
 /** Quinta elección independiente al alcanzar nivel 14. */
-export function applyFighterLevel14Improvement(scores:AbilityScores,choice:FighterLevel14Improvement):AbilityScores{
-  return applyFighterAbilityImprovement(scores,choice,14);
+export function applyFighterLevel14Improvement(scores:AbilityScores,choice:FighterLevel14Improvement,context?:FeatContext):AbilityScores{
+  return applyFighterAbilityImprovement(scores,choice,14,context);
 }
 
 /** Sexta elección independiente al alcanzar nivel 16. */
-export function applyFighterLevel16Improvement(scores:AbilityScores,choice:FighterLevel16Improvement):AbilityScores{
-  return applyFighterAbilityImprovement(scores,choice,16);
+export function applyFighterLevel16Improvement(scores:AbilityScores,choice:FighterLevel16Improvement,context?:FeatContext):AbilityScores{
+  return applyFighterAbilityImprovement(scores,choice,16,context);
 }
 
 /** Niveles de Guerrero admitidos por el creador actual. El control visual solo da un paso.

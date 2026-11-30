@@ -12,6 +12,8 @@ import type {D20Mode} from '../../../../packages/rules-engine/src/d20';
 import LevelUpDialogFrame from './LevelUpDialogFrame';
 import LevelUpHitPointsPicker from './LevelUpHitPointsPicker';
 import WizardSpellDetails from './WizardSpellDetails';
+import FeatChoicePicker from './FeatChoicePicker';
+import {epicBoonAbilities} from '../../../../packages/rules-engine/src/epic-boons';
 const SKILL_NAMES:Record<string,string>={arcana:'Arcanos',history:'Historia',investigation:'Investigación',medicine:'Medicina',nature:'Naturaleza',religion:'Religión'};
 const ABILITY_NAMES:Record<Ability,string>={strength:'Fuerza',dexterity:'Destreza',constitution:'Constitución',intelligence:'Inteligencia',wisdom:'Sabiduría',charisma:'Carisma'};
 type Props=Readonly<{input:GuidedWizardInput;state:WizardLevelOneState;mode:D20Mode;onConfirm:(result:WizardLevelUpResult)=>void;onCancel:()=>void}>;
@@ -78,12 +80,6 @@ export default function WizardLevelUpWizard({input,state,mode,onConfirm,onCancel
  const hpBonus=(input.species==='dwarf'?1:0);
  const estimatedHpGain=nextCore.maximumHitPoints-previousCore.maximumHitPoints+hpBonus;
  const projected=choices.result?calculateGuidedWizard(choices.result.input):null;
- function setMode(mode:'plus_two'|'two_ones'){
-  setImprovement(mode==='plus_two'?{mode,first:improvement.first}:{mode,first:improvement.first,second:improvement.first==='constitution'?'dexterity':'constitution'});
- }
- function firstAbility(first:Ability){
-  setImprovement(prev=>prev.mode==='plus_two'?{mode:'plus_two',first}:{mode:'two_ones',first,second:prev.second===first?(first==='constitution'?'dexterity':'constitution'):prev.second});
- }
  function displaySpellChoices(spells:readonly (typeof WIZARD_SPELL_CATALOG)[number][],selected:readonly string[],onToggle:(id:string)=>void,disabled?:readonly string[]){
   return <div className="wizard-spell-picker wizard-spell-choice-list">{spells.map(spell=>{
    const details=wizardSpellRule(spell.id);
@@ -124,18 +120,15 @@ export default function WizardLevelUpWizard({input,state,mode,onConfirm,onCancel
 <li><strong>Puntos de golpe y espacios</strong><p className="level-wizard-explanation">Si eliges el promedio, tus PG máximos aumentan en {estimatedHpGain} con las características actuales. Una tirada puede cambiar esta cifra. {next===4||next===8||next===12||next===16?'La mejora de Constitución puede modificar también los PG de niveles anteriores. ':''}Conservas daño y ranuras gastadas; las nuevas empiezan disponibles.</p></li>
    </ul>
    <div className="level-wizard-stats"><div className="level-wizard-stat"><span>PG máximos (promedio, sin nuevas elecciones)</span><strong>{current.maximumHitPoints} → {current.maximumHitPoints+estimatedHpGain}</strong></div><div className="level-wizard-stat"><span>Competencia</span><strong>+{previousCore.proficiencyBonus} → +{nextCore.proficiencyBonus}</strong></div><div className="level-wizard-stat"><span>Preparados reglamentarios</span><strong>{input.preparedIds.length} → {plan.progression.preparedSpellCount}</strong></div><div className="level-wizard-stat"><span>Trucos conocidos</span><strong>{input.cantripIds.length} → {plan.progression.cantripsKnown}</strong></div>{[1,2,3,4,5,6,7,8,9].map(l=><div className="level-wizard-stat" key={l}><span>Ranuras nivel {l}</span><strong>{state.magic.slots.maximum[l-1]} → {plan.progression.spellSlots[l-1]}</strong></div>)}<div className="level-wizard-stat"><span>Competencias nuevas</span><strong>{next===2?'Pericia Erudito':'Ninguna'}</strong></div></div>
-    {(next===4||next===8||next===12||next===16)&&<p className="level-wizard-note">El manual permite elegir dotes alternativas si cumples sus requisitos. El motor solo tiene implementada la dote Mejora de característica para esta subida.</p>}
+    {(next===4||next===8||next===12||next===16)&&<p className="level-wizard-note">Puedes escoger Mejora de característica o una dote alternativa del SRD que cumpla los requisitos.</p>}
    <p className="level-wizard-note">Los conjuros se explican en sus desplegables. El jugador decide cuándo lanzar, recuperar ranuras y aplicar los efectos.</p>
   </div>}
   {stage===1&&<div className="level-wizard-section">
    <h3>Decisiones de este nivel</h3>
    <LevelUpHitPointsPicker characterClass="wizard" value={hitDieRoll} onChange={setHitDieRoll}/>
    {next===2&&<fieldset className="level-wizard-fieldset"><legend>Erudito: una pericia académica</legend><label className="field"><span>Habilidad en la que ya tienes competencia</span><select value={scholarSkill} onChange={e=>setScholarSkill(e.target.value as WizardScholarSkill)}>{availableSkills.map(skill=><option value={skill} key={skill}>{SKILL_NAMES[skill]}</option>)}</select></label><p className="level-wizard-explanation">La pericia duplica el bonificador de competencia para la habilidad elegida.</p></fieldset>}
-    {(next===4||next===8||next===12||next===16)&&<fieldset className="level-wizard-fieldset"><legend>Dote Mejora de característica</legend>
-    <label className="field"><span>Distribución</span><select value={improvement.mode} onChange={e=>setMode(e.target.value as WizardLevel4Improvement['mode'])}><option value="plus_two">+2 en una característica</option><option value="two_ones">+1 en dos características</option></select></label>
-    <label className="field"><span>Primera característica</span><select value={improvement.first} onChange={e=>firstAbility(e.target.value as Ability)}>{ABILITIES.map(id=><option key={id} value={id}>{ABILITY_NAMES[id]} ({current.abilityScores[id]})</option>)}</select></label>
-    {improvement.mode==='two_ones'&&<label className="field"><span>Segunda característica</span><select value={improvement.second} onChange={e=>setImprovement(prev=>({...prev,second:e.target.value as Ability}))}>{ABILITIES.filter(id=>id!==improvement.first).map(id=><option key={id} value={id}>{ABILITY_NAMES[id]} ({current.abilityScores[id]})</option>)}</select></label>}
-    <p className="muted-note">La mejora no puede superar 20. Una subida de Constitución puede aumentar también los PG máximos de los niveles anteriores.</p>
+    {(next===4||next===8||next===12||next===16)&&<fieldset className="level-wizard-fieldset"><legend>Dote del nivel {next}</legend>
+    <FeatChoicePicker value={improvement} onChange={setImprovement} scores={current.abilityScores} classId="wizard"/>
    </fieldset>}
    {(next===4||next===10)&&<fieldset className="level-wizard-fieldset"><legend>{next===10?'Quinto':'Cuarto'} truco ({newCantrip?1:0}/1)</legend><p className="muted-note">Los trucos se pueden lanzar sin gastar ranuras. Consulta sus efectos antes de elegir.</p><div className="wizard-spell-picker">{WIZARD_LEVEL_ONE_CANTRIPS.filter(spell=>!input.cantripIds.includes(spell.id)).map(spell=>{const details=wizardSpellRule(spell.id);return <div className="wizard-spell-option" key={spell.id}><label><input type="radio" name="wizard-new-cantrip" checked={newCantrip===spell.id} onChange={()=>setNewCantrip(spell.id)}/><span>{spell.name}</span></label>{details&&<WizardSpellDetails spell={details} characterLevel={next} spellAttackBonus={projected?.spellAttackBonus??current.spellAttackBonus} mode={mode}/>}</div>;})}</div></fieldset>}
    <label className="field"><span>Buscar conjuros por nombre o escuela</span><input value={spellFilter} onChange={e=>setSpellFilter(e.target.value)} placeholder="Ej.: fuego, evocación..."/></label>
@@ -157,9 +150,9 @@ export default function WizardLevelUpWizard({input,state,mode,onConfirm,onCancel
     <p className="muted-note">La Maestría no consume ranuras al nivel original y no marca impactos, objetivos ni efectos: los gestionas en mesa. Los lanzamientos con ranuras superiores sí las gastan manualmente.</p>
    </fieldset>}
    {next===19&&<fieldset className="level-wizard-fieldset"><legend>Beneficio épico · Nivel 19</legend>
-    <label className="field"><span>Dote épica</span><select value={epicBoonId} onChange={e=>{const selected=e.target.value as WizardEpicBoonId;setEpicBoonId(selected);if(selected==='spell_recall'&&!(['intelligence','wisdom','charisma'] as Ability[]).includes(epicAbility))setEpicAbility('intelligence');}}>{(Object.keys(WIZARD_EPIC_BOONS) as WizardEpicBoonId[]).map(id=><option key={id} value={id}>{WIZARD_EPIC_BOONS[id]}</option>)}</select></label>
+    <label className="field"><span>Dote épica</span><select value={epicBoonId} onChange={e=>{const selected=e.target.value as WizardEpicBoonId;setEpicBoonId(selected);if(!epicBoonAbilities(selected).includes(epicAbility))setEpicAbility(epicBoonAbilities(selected)[0]);}}>{(Object.keys(WIZARD_EPIC_BOONS) as WizardEpicBoonId[]).map(id=><option key={id} value={id}>{WIZARD_EPIC_BOONS[id]}</option>)}</select></label>
     <p className="level-wizard-explanation">{WIZARD_EPIC_BOON_DESCRIPTIONS[epicBoonId]}</p>
-    <label className="field"><span>Característica que aumenta en +1 (máximo 30)</span><select value={epicAbility} onChange={e=>setEpicAbility(e.target.value as Ability)}>{ABILITIES.filter(id=>epicBoonId!=='spell_recall'||(['intelligence','wisdom','charisma'] as Ability[]).includes(id)).map(id=><option key={id} value={id}>{ABILITY_NAMES[id]}: {current.abilityScores[id]} → {current.abilityScores[id]+1}</option>)}</select></label>
+    <label className="field"><span>Característica que aumenta en +1 (máximo 30)</span><select value={epicAbility} onChange={e=>setEpicAbility(e.target.value as Ability)}>{epicBoonAbilities(epicBoonId).map(id=><option key={id} value={id}>{ABILITY_NAMES[id]}: {current.abilityScores[id]} → {current.abilityScores[id]+1}</option>)}</select></label>
     <p className="muted-note">Este catálogo de cinco beneficios es una primera integración: otras dotes y beneficios épicos se incorporarán en futuras actualizaciones.</p>
    </fieldset>}
    {next===20&&<fieldset className="level-wizard-fieldset"><legend>Conjuros de firma · Nivel 20</legend>

@@ -13,6 +13,8 @@ import {FIGHTING_STYLES,WEAPONS,type FightingStyleId,type WeaponId} from '../../
 import {type CharacterSnapshot} from '../../../../packages/rules-engine/src/persistence';
 import {type FighterAbilityImprovement} from '../../../../packages/rules-engine/src/progression';
 import {FIGHTING_STYLE_EXPLANATIONS,MASTERY_EXPLANATIONS,EPIC_BOON_EXPLANATIONS} from '../../../../packages/rules-engine/src/rules-explanations';
+import FeatChoicePicker from './FeatChoicePicker';
+import {epicBoonAbilities,epicBoonAvailable} from '../../../../packages/rules-engine/src/epic-boons';
 
 const ABILITY_LABELS:Record<Ability,string>={
   strength:'Fuerza',dexterity:'Destreza',constitution:'Constitución',
@@ -63,16 +65,6 @@ export default function LevelUpWizard({input,adventure,outOfSync,onClose,onConfi
   const after=assessment.preview?.after.sheet;
   const milestones=FIGHTER_LEVEL_MILESTONES[target]??['Progresión de nivel'];
 
-  function changeImprovementMode(mode:FighterAbilityImprovement['mode']){
-    setImprovement(mode==='plus_two'
-      ?{mode:'plus_two',first:improvement.first}
-      :{mode:'two_ones',first:improvement.first,second:improvement.first==='constitution'?'dexterity':'constitution'});
-  }
-  function changeFirst(first:Ability){
-    setImprovement(prev=>prev.mode==='plus_two'
-      ?{mode:'plus_two',first}
-      :{mode:'two_ones',first,second:prev.second===first?(first==='constitution'?'dexterity':'constitution'):prev.second});
-  }
   function confirm(){
     if(submitting.current||!assessment.preview)return;
     submitting.current=true;
@@ -111,7 +103,7 @@ export default function LevelUpWizard({input,adventure,outOfSync,onClose,onConfi
           <h3>Qué recibes al alcanzar el nivel {target}</h3>
           <ul className="level-wizard-milestones">{milestones.map(item=><li key={item}><strong>{item}</strong><Explanation text={explainFighterMilestone(item)}/></li>)}</ul>
           <p className="muted-note">Las capacidades que dependen de decisiones tácticas siguen siendo manuales. Solo automatizamos sus efectos pasivos ya implementados.</p>
-          {requirements.improvement&&<p className="level-wizard-note">Este nivel permite elegir otras dotes generales según el manual; el catálogo actual solo implementa <strong>Mejora de característica</strong>. No se simulan las demás opciones.</p>}
+          {requirements.improvement&&<p className="level-wizard-note">Puedes elegir Mejora de característica u otra dote del SRD 5.2.1 para la que cumplas los requisitos.</p>}
           {target===3&&<p className="level-wizard-note">El creador implementa por ahora únicamente la subclase <strong>Campeón</strong>. No se ofrecen subclases que todavía no tienen motor de reglas.</p>}
         </div>}
         {stage===1&&<div className="level-wizard-section">
@@ -119,17 +111,8 @@ export default function LevelUpWizard({input,adventure,outOfSync,onClose,onConfi
           <LevelUpHitPointsPicker characterClass="fighter" value={hitDieRoll} onChange={setHitDieRoll}/>
           {!requirements.improvement&&!requirements.mastery&&!requirements.additionalStyle&&!requirements.epicBoon&&<p className="level-wizard-note">Este nivel no necesita elecciones adicionales en el sistema implementado.</p>}
           {requirements.improvement&&<fieldset className="level-wizard-fieldset">
-            <legend>Mejora de característica</legend>
-            <label className="field"><span>Cómo distribuir la mejora</span><select value={improvement.mode} onChange={e=>changeImprovementMode(e.target.value as FighterAbilityImprovement['mode'])}>
-              <option value="plus_two">+2 en una característica</option><option value="two_ones">+1 en dos características distintas</option>
-            </select></label>
-            <label className="field"><span>Primera característica</span><select value={improvement.first} onChange={e=>changeFirst(e.target.value as Ability)}>
-              {ABILITIES.map(id=><option key={id} value={id}>{ABILITY_LABELS[id]}</option>)}
-            </select></label>
-            {improvement.mode==='two_ones'&&<label className="field"><span>Segunda característica</span><select value={improvement.second} onChange={e=>setImprovement(prev=>({...prev,second:e.target.value as Ability}))}>
-              {ABILITIES.filter(id=>id!==improvement.first).map(id=><option key={id} value={id}>{ABILITY_LABELS[id]}</option>)}
-            </select></label>}
-            <small>El motor valida el límite de 20 puntos y las mejoras acumuladas de otros niveles.</small>
+            <legend>Dote del nivel {target}</legend>
+            <FeatChoicePicker value={improvement} onChange={setImprovement} scores={assessment.preview?.before.sheet.abilityScores??input.assignedAbilities} classId="fighter"/>
           </fieldset>}
           {requirements.mastery&&<fieldset className="level-wizard-fieldset"><legend>Nueva maestría de armas</legend>
             <label className="field"><span>Arma elegida</span><select value={mastery} onChange={e=>setMastery(e.target.value as WeaponId|'')}>
@@ -154,16 +137,16 @@ export default function LevelUpWizard({input,adventure,outOfSync,onClose,onConfi
             <small>El nuevo estilo debe ser diferente del elegido en nivel 1.</small>
           </fieldset>}
           {requirements.epicBoon&&<fieldset className="level-wizard-fieldset"><legend>Beneficio épico</legend>
-            <label className="field"><span>Beneficio</span><select value={boon} onChange={e=>setBoon(e.target.value as EpicBoonId|'')}>
+            <label className="field"><span>Beneficio</span><select value={boon} onChange={e=>{const id=e.target.value as EpicBoonId|'';setBoon(id);if(id&&!epicBoonAbilities(id).includes(boonAbility))setBoonAbility(epicBoonAbilities(id)[0]);}}>
               <option value="">Selecciona un beneficio épico</option>
-              {Object.entries(EPIC_BOONS).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+              {Object.entries(EPIC_BOONS).filter(([id])=>epicBoonAvailable(id as EpicBoonId,'fighter')).map(([id,label])=><option key={id} value={id}>{label}</option>)}
             </select></label>
             {boon && <div className="level-wizard-choice-info"><strong>{EPIC_BOONS[boon]}</strong><Explanation text={EPIC_BOON_EXPLANATIONS[boon]}/></div>}
             <details className="level-wizard-reference"><summary>Comparar los beneficios épicos disponibles</summary>
-              <ul>{Object.entries(EPIC_BOONS).map(([id,name])=><li key={id}><strong>{name}:</strong> {EPIC_BOON_EXPLANATIONS[id as EpicBoonId]}</li>)}</ul>
+              <ul>{Object.entries(EPIC_BOONS).filter(([id])=>epicBoonAvailable(id as EpicBoonId,'fighter')).map(([id,name])=><li key={id}><strong>{name}:</strong> {EPIC_BOON_EXPLANATIONS[id as EpicBoonId]}</li>)}</ul>
             </details>
             <label className="field"><span>Característica que aumenta +1</span><select value={boonAbility} onChange={e=>setBoonAbility(e.target.value as Ability)}>
-              {ABILITIES.map(id=><option key={id} value={id}>{ABILITY_LABELS[id]}</option>)}
+              {(boon?epicBoonAbilities(boon):ABILITIES).map(id=><option key={id} value={id}>{ABILITY_LABELS[id]}</option>)}
             </select></label>
           </fieldset>}
           {assessment.error?<p className="level-wizard-error" role="alert">{assessment.error}</p>:<p className="level-wizard-ok">Elecciones válidas. Puedes revisar los resultados antes de confirmarlas.</p>}

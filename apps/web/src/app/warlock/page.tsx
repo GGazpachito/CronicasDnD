@@ -24,6 +24,7 @@ import CharacterProfilePanel from '../../components/CharacterProfilePanel';
 import SpellSlotDiamonds from '../../components/SpellSlotDiamonds';
 import SpellLibraryPanel from '../../components/SpellLibraryPanel';
 import SharedSpellsLayout from '../../components/SharedSpellsLayout';
+import FeatSpellsPanel from '../../components/FeatSpellsPanel';
 import WarlockCompanionsPanel from '../../components/WarlockCompanionsPanel';
 import WarlockLevelUpWizard from '../../components/WarlockLevelUpWizard';
 import WizardSpellDetails from '../../components/WizardSpellDetails';
@@ -404,6 +405,7 @@ export default function WarlockPage(){
    </section>
    <section id="sheet-panel-hechizos" role="tabpanel" aria-labelledby="sheet-tab-hechizos" hidden={tab!=='hechizos'} className="sheet-tab-panel">
     <SharedSpellsLayout spellClass="Brujo" description="La biblioteca reutiliza las mismas fichas y filtros que Mago y Guerrero.">
+     <FeatSpellsPanel spells={sheet?.featSpells}/>
      <SpellLibraryPanel rules={spellRules} classLists={[...SHARED_CLASS_SPELL_LISTS,...(tomeActive?[{id:'tome',label:'Libro de las Sombras',spellIds:[...tomeCantrips,...tomeRituals].map(spell=>spell.id)}]:[])]}
       selection={{learnedIds:activeSpellIds,preparedIds:activeSpellIds}}
       limits={{cantrips:(input.level>=10?4:input.level>=4?3:2)+(tomeActive?3:0),learnedMinimum:2,prepared:availablePreparedIds.length}}

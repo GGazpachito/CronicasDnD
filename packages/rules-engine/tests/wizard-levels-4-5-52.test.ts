@@ -23,6 +23,18 @@ const fiveChoices=(input:GuidedWizardInput)=>({newSpellIds:['fireball','fly'] as
 const to5=()=>{const four=to4();return prepareWizardLevelUp(four.input,four.state,fiveChoices(four.input));};
 
 describe('Actualización 52: progresión de Mago niveles 4 y 5',()=>{
+ it('paso 95: Mago puede sustituir ASI por Presa, Competente o Iniciado en la Magia',()=>{
+  const three=to3();
+  const grappler=prepareWizardLevelUp(three.input,three.state,{...fourChoices(three.input),level4Improvement:{mode:'feat',feat:'grappler',first:'dexterity'}});
+  expect(calculateGuidedWizard(grappler.input).abilityScores.dexterity).toBe(14);
+  expect(previewWizardLevelDown(grappler.input,grappler.state).snapshot.input.level4Improvement).toBeUndefined();
+  const skilled=prepareWizardLevelUp(three.input,three.state,{...fourChoices(three.input),level4Improvement:{mode:'feat',feat:'skilled',first:'strength',details:{skilledProficiencies:['skill:survival','skill:performance','tool:thieves_tools']}}});
+  const skilledView=calculateGuidedWizard(skilled.input);
+  expect(skilledView.skillProficiencies).toContain('survival');
+  expect(skilledView.featToolIds).toContain('thieves_tools');
+  const initiated=prepareWizardLevelUp(three.input,three.state,{...fourChoices(three.input),level4Improvement:{mode:'feat',feat:'magic_initiate',first:'strength',details:{magicInitiate:{list:'druid',spellcastingAbility:'wisdom',cantrips:['guidance','druidcraft'],level1Spell:'goodberry'}}}});
+  expect(calculateGuidedWizard(initiated.input).featSpells?.map(s=>s.id)).toEqual(['guidance','druidcraft','goodberry']);
+ });
  it('incluye los 32 conjuros oficiales de nivel 3, con fichas y fuente',()=>{
   expect(WIZARD_LEVEL_THREE_SPELLS).toHaveLength(29);
   expect(new Set(WIZARD_LEVEL_THREE_SPELLS.map(s=>s.id)).size).toBe(29);

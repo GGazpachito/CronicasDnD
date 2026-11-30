@@ -1,10 +1,12 @@
-# Arquitectura normativa: ventanas de subida y bajada de nivel (actualizada en paso 93)
+# Arquitectura normativa: ventanas de subida y bajada de nivel (actualizada en paso 95)
 
 > **CONTRATO OBLIGATORIO DE UI Y REGLAS PARA TODAS LAS CLASES.** Este documento complementa `ESTRUCTURA_HOJA_COMUN.md`. Ninguna clase nueva debe fabricar sus propios contenedores de progreso, pasos, botones ni estilos. Debe integrar componentes compartidos con un adaptador de reglas de clase.
 
 **Estándar de creación y edición, ajuste 88.2:** además de compartir esta progresión, todas las clases deben usar `CharacterCreationDialog` con `wizard-editor panel` y `wizard-editor-grid`: cabecera, identidad/origen y características/competencias en dos columnas adaptables, luego secciones específicas, formulario desplazable y un único «Guardar elecciones». El editor no se incrusta en Principal, no dispone de pasos exclusivos por clase y no aplica cambios al cancelar. El botón de `CharacterHeader` debe decir **«Subir de nivel»**. Véase [contrato completo](ARQUITECTURA_MODULAR_SRD.md#estándar-obligatorio-de-incorporación-de-clases-ratificado-en-los-pasos-882-y-89).
 
 **A partir del paso 84:** las elecciones expuestas por cualquier subida/bajada de nivel pertenecen al [catálogo permitido del programa base SRD y los futuros módulos activados](ARQUITECTURA_MODULAR_SRD.md). El marco visual y el historial reversible no cambian al instalar un módulo: únicamente se amplían opciones, requisitos y datos desde el registro de contenido. La ausencia de un módulo no debe borrar una selección histórica.
+
+**Desde el paso 95 — obligación transversal para clases nuevas:** la dote de Mejora de característica y sus alternativas NO pertenecen a Guerrero, Mago o Brujo. El catálogo de reglas está en `packages/rules-engine/src/feats.ts` y `epic-boons.ts`, el reparto ordinario se valida con `progression.ts` y la elección visual usa `apps/web/src/components/FeatChoicePicker.tsx`. Cada clase nueva debe aportar sus niveles de elección, las dotes previas, los rasgos habilitadores (p. ej. Estilo de combate o Lanzamiento de conjuros), las puntuaciones antes de la dote y los bonos resultantes de sus competencias. Los hechos persistidos deben mantenerse en el historial de subida/bajada y en la ficha de rasgos; las decisiones activas no se ejecutan sin el jugador. Las dotes SRD de origen y Presa no deben ocultarse por la clase, solo por requisitos reales. Para el alcance y las limitaciones deliberadas, consultar [paso 95](../implementation/PASO_95_DOTES_TRANSVERSALES_SRD.md).
 
 ## A. Subida de nivel: estructura exacta
 

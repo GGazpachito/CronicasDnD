@@ -22,6 +22,7 @@ import SharedCompanionsPanel from '../../components/SharedCompanionsPanel';
 import type {AbilityGenerationMethod} from '../../../../../packages/rules-engine/src/ability-generation';
 import type {AbilityScores} from '../../../../../packages/rules-engine/src/abilities';
 import SharedSpellsLayout from '../../components/SharedSpellsLayout';
+import FeatSpellsPanel from '../../components/FeatSpellsPanel';
 import BasicWeaponAttacks from '../../components/BasicWeaponAttacks';
 import SheetPlaceholder from '../../components/SheetPlaceholder';
 import {collectWizardTraits} from '../../../../../packages/rules-engine/src/wizard-traits';
@@ -321,6 +322,7 @@ export default function WizardPage(){
    </section>
    <section id="sheet-panel-hechizos" role="tabpanel" aria-labelledby="sheet-tab-hechizos" hidden={tab!=='hechizos'} className="sheet-tab-panel"><SharedSpellsLayout spellClass="Mago" description="La magia y las ranuras específicas de clase se gestionan debajo de la biblioteca.">
     {sheet&&<WizardSpellLibrary input={input} spellAttackBonus={sheet.spellAttackBonus} spellSaveDC={sheet.spellSaveDC} mode={mode} onChange={(selection:WizardSpellSelection)=>patch({spellSelection:selection})}/>}
+    <FeatSpellsPanel spells={sheet?.featSpells}/>
     <div className="divider"/><h3>Opciones específicas de Mago</h3>
     <div className="wizard-attack-actions"><span>Bonificador de ataque mágico: <strong>{sheet?signed(sheet.spellAttackBonus):'—'}</strong></span><button type="button" disabled={!sheet} onClick={()=>{if(!sheet)return;try{const result=rollD20(sheet.spellAttackBonus,mode);setMagicAttackResult(`${result.dice.join(' / ')} ${signed(sheet.spellAttackBonus)} = ${result.total}`);}catch(e){setMagicAttackResult(e instanceof Error?e.message:'No se pudo tirar el dado');}}}>Tirar ataque mágico · d20</button>{magicAttackResult&&<output aria-live="polite">{magicAttackResult}</output>}</div>
     {input.level>=10&&sheet&&<p className="muted-note"><strong>Evocación Potenciada:</strong> puedes sumar {signed(sheet.abilityModifiers.intelligence)} a una tirada de daño de cada conjuro de Mago de la escuela de Evocación. La elección de qué tirada potenciar es tuya; no se suma a cada dado.</p>}

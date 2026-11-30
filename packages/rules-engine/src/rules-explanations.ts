@@ -56,6 +56,12 @@ export const MASTERY_EXPLANATIONS:Readonly<Record<MasteryId,string>>={
 
 export const EPIC_BOON_EXPLANATIONS:Readonly<Record<EpicBoonId,string>>={
   combat_prowess:'Aumentas una característica en 1 (máximo 30). Cuando fallas una tirada de ataque puedes convertirla en un impacto; vuelves a disponer de este beneficio al comienzo de tu próximo turno.',
+  dimensional_travel:'Aumentas una característica en 1 (máximo 30). Inmediatamente después de Atacar o usar la acción Magia puedes teletransportarte hasta 30 pies a un espacio desocupado que veas.',
+  fate:'Aumentas una característica en 1 (máximo 30). A una criatura a 60 pies que supere o falle una prueba D20 puedes aplicar +2d4 o −2d4. Recarga al tirar iniciativa o terminar un descanso.',
+  irresistible_offense:'Aumentas Fuerza o Destreza en 1 (máximo 30). Tu daño contundente, perforante y cortante ignora resistencia. En un 20 natural puedes sumar como daño la puntuación aumentada.',
+  spell_recall:'Aumentas Inteligencia, Sabiduría o Carisma en 1 (máximo 30). Al gastar una ranura de conjuro de nivel 1–4, tira 1d4: si coincide con el nivel, no se consume.',
+  night_spirit:'Aumentas una característica en 1 (máximo 30). En penumbra u oscuridad resistes todo daño salvo psíquico y radiante; puedes volverte invisible como acción adicional hasta actuar o reaccionar.',
+  truesight:'Aumentas una característica en 1 (máximo 30). Obtienes Visión verdadera a 60 pies.',
 };
 
 export const ORIGIN_FEAT_EXPLANATIONS:Readonly<Record<string,string>>={

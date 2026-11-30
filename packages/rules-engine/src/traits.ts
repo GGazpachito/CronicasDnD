@@ -7,6 +7,7 @@ import { BACKGROUNDS, SPECIES_NAMES, type GuidedFighterInput, type GuidedFighter
 import { FIGHTING_STYLES, WEAPONS } from './martial';
 import { ORIGIN_FEATS, TOOL_NAMES, type ToolId } from './origin-feats';
 import { EPIC_BOONS } from './epic-boons';
+import {ALTERNATIVE_FEATS,ALTERNATIVE_FEAT_DESCRIPTIONS} from './feats';
 import type { Ability } from './abilities';
 import {explainFighterFeature,FIGHTING_STYLE_EXPLANATIONS,MASTERY_EXPLANATIONS,EPIC_BOON_EXPLANATIONS,ORIGIN_FEAT_EXPLANATIONS,SPECIES_TRAIT_EXPLANATIONS} from './rules-explanations';
 
@@ -129,7 +130,7 @@ function featureDetails(id:string,input:GuidedFighterInput,result:GuidedFighterR
 function classTraits(input:GuidedFighterInput,result:GuidedFighterResult):CharacterTrait[]{
   const seen=new Set<string>();
   return result.sheet.features.flatMap(id=>{
-    if(seen.has(id) || id.startsWith('epic_boon_'))return [];
+    if(seen.has(id) || id.startsWith('epic_boon_') || id.startsWith('feat_'))return [];
     seen.add(id);
     const group:TraitGroup=id.startsWith('champion_')?'subclass':'class';
     const known=group==='subclass'?CHAMPION_FEATURES[id]:FIGHTER_FEATURES[id];
@@ -219,12 +220,18 @@ function featTraits(input:GuidedFighterInput,result:GuidedFighterResult):Charact
   const background=BACKGROUNDS[result.origin.background];
   const feats:CharacterTrait[]=[featTrait(background.feat,`Trasfondo: ${background.name}`,'background',result,input)];
   if(result.origin.additionalFeat)feats.push(featTrait(result.origin.additionalFeat,'Dote adicional humana','human_feat',result,input));
+  const improvementLevels=[4,6,8,12,14,16] as const;
+  for(const level of improvementLevels){
+    const choice=input[`level${level}Improvement`];
+    if(input.level<level||choice?.mode!=='feat'||!choice.feat)continue;
+    feats.push({id:`feat:level:${level}:${choice.feat}`,title:ALTERNATIVE_FEATS[choice.feat],group:'feats',source:`Guerrero · nivel ${level}`,level,
+      summary:ALTERNATIVE_FEAT_DESCRIPTIONS[choice.feat],automation:choice.feat==='grappler'||choice.feat.startsWith('style_')?'partial':'calculated',
+      details:[choice.feat==='grappler'?`Característica aumentada: ${ABILITY_NAMES[choice.first]} (+1).`:'La dote queda registrada en el personaje y se valida al subir de nivel.']});
+  }
   if(input.level>=19&&input.epicBoon){
     const boon=input.epicBoon;
-    const specs:Record<string,{summary:string;automation:TraitAutomation;details:string[]}>= {
-      combat_prowess:{summary:'Puedes convertir un fallo de ataque elegible en un impacto, con límite por turno.',automation:'partial',details:['El uso se registra al confirmar el ataque desde el panel existente.']},
-    };
-    const spec=specs[boon.id];
+    const spec={summary:EPIC_BOON_EXPLANATIONS[boon.id],automation:boon.id==='truesight'?'calculated' as const:'partial' as const,
+      details:boon.id==='combat_prowess'?['El uso se registra al confirmar el ataque desde el panel existente.']:['Los efectos que requieren decisión del jugador siguen siendo manuales.']};
     feats.push({id:`feat:epic:${boon.id}`,title:EPIC_BOONS[boon.id],group:'feats',source:'Guerrero · nivel 19',level:19,
       summary:spec.summary,explanation:EPIC_BOON_EXPLANATIONS[boon.id],automation:spec.automation,
       details:[`Mejora de ${ABILITY_NAMES[boon.ability]} +1 incluida en la puntuación final.`,...spec.details]});

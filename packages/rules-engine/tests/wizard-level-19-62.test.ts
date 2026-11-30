@@ -68,7 +68,7 @@ describe('Actualización 62: Mago Evocador nivel 19 y Beneficio épico',()=>{
   const scores={strength:30,dexterity:10,constitution:12,intelligence:20,wisdom:14,charisma:8};
   expect(()=>applyWizardEpicBoon(scores,{id:'combat_prowess',ability:'strength'})).toThrow(/30/);
   expect(()=>applyWizardEpicBoon(scores,{id:'truesight',ability:'strength'})).toThrow(/30/);
-  expect(Object.keys(WIZARD_EPIC_BOONS)).toHaveLength(3);
+  expect(Object.keys(WIZARD_EPIC_BOONS)).toHaveLength(7);
  });
 
  it('Visión verdadera y Pericia en combate aportan solo sus efectos SRD',()=>{
