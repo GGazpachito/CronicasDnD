@@ -16,8 +16,12 @@ export function collectWarlockTraits(input:GuidedWarlockInput,sheet:CalculatedWa
   details:[`CD de salvación ${sheet.spellSaveDC}. Ataque mágico ${sheet.spellAttackBonus>=0?'+':''}${sheet.spellAttackBonus}.`,
    'El Brujo recupera todas sus ranuras de Magia de Pacto al terminar un descanso corto o largo.']});
  if(input.level>=2)add({id:'warlock:magical_cunning',title:'Astucia mágica',group:'class',source:'Brujo',level:2,
-  summary:`Tras un rito de un minuto, recuperas hasta ${input.level>=11?'dos ranuras':'una ranura'} de Pacto gastadas; una vez por descanso largo.`,
-  explanation:'La recuperación se ejecuta solo cuando el jugador confirma el rito desde Principal, Rasgos o Hechizos.',automation:'partial',details:[input.level>=17?'Con cuatro ranuras máximas, recupera hasta dos gastadas.':input.level>=11?'Con tres ranuras máximas, recupera hasta dos gastadas.':'Con dos ranuras máximas, recupera hasta una gastada.','Un descanso corto no restablece el uso de Astucia mágica.']});
+  summary:`Tras un rito de un minuto, recuperas ${input.level>=20?'todas las ranuras':input.level>=11?'hasta dos ranuras':'hasta una ranura'} de Pacto gastadas; una vez por descanso largo.`,
+  explanation:'La recuperación se ejecuta solo cuando el jugador confirma el rito desde Principal, Rasgos o Hechizos.',automation:'partial',details:[input.level>=20?'Maestro sobrenatural permite recuperar las cuatro ranuras de Pacto si todas están gastadas.':input.level>=17?'Con cuatro ranuras máximas, recupera hasta dos gastadas.':input.level>=11?'Con tres ranuras máximas, recupera hasta dos gastadas.':'Con dos ranuras máximas, recupera hasta una gastada.','Un descanso corto no restablece el uso de Astucia mágica.']});
+ if(input.level>=20)add({id:'warlock:eldritch_master',title:'Maestro sobrenatural',group:'class',source:'Brujo',level:20,
+  summary:'Al usar Astucia mágica, recuperas todas las ranuras de Magia de Pacto gastadas, en vez de la mitad.',
+  explanation:'El jugador realiza el rito de un minuto y confirma el uso. Se utiliza la misma acción y el mismo uso único de Astucia mágica, que vuelve tras un descanso largo; no se reponen los Arcanum.',automation:'partial',
+  details:['Cuatro ranuras de Pacto de nivel 5 como máximo.','No concede un segundo uso ni recupera Arcanum místicos.']});
  if(input.level>=9)add({id:'warlock:contact_patron',title:'Contactar con el patrón',group:'class',source:'Brujo',level:9,
   summary:'Contactar con otro plano está siempre preparado y puedes lanzarlo sin gastar ranura una vez por descanso largo para comunicarte con tu patrón.',
   explanation:'Cuando lo usas con este rasgo, superas automáticamente su salvación de Inteligencia. La comunicación y las respuestas siguen en manos del jugador y del director de juego.',automation:'partial',
@@ -40,9 +44,9 @@ export function collectWarlockTraits(input:GuidedWarlockInput,sheet:CalculatedWa
   details:[`Conjuro seleccionado: ${warlockSpellRule(input.mysticArcanum9Id)?.name??input.mysticArcanum9Id}.`,'Se recupera con descanso largo.']});
  if(input.level>=3&&input.subclassId==='fiend'){
   add({id:'warlock:fiend_patron',title:'Patrón Infernal',group:'class',source:'Patrón Infernal',level:3,
-   summary:`Subclase que concede Bendición del Oscuro y ${input.level>=7?'ocho':input.level>=5?'seis':'cuatro'} conjuros siempre preparados.`,
+   summary:`Subclase que concede Bendición del Oscuro y ${input.level>=9?'diez':input.level>=7?'ocho':input.level>=5?'seis':'cuatro'} conjuros siempre preparados.`,
    explanation:`Los conjuros del patrón no consumen ninguna de las ${input.level>=19?'quince':input.level>=17?'catorce':input.level>=15?'trece':input.level>=13?'doce':input.level>=11?'once':input.level>=9?'diez':input.level>=8?'nueve':input.level>=7?'ocho':input.level>=6?'siete':input.level>=5?'seis':input.level>=4?'cinco':'cuatro'} elecciones ordinarias de Magia de Pacto.`,automation:'calculated',
-   details:['Manos ardientes (nivel 1)','Orden imperiosa (nivel 1)','Rayo abrasador (nivel 2)','Sugestión (nivel 2)',...(input.level>=5?['Bola de fuego (nivel 3)','Nube apestosa (nivel 3)']:[]),...(input.level>=7?['Escudo de fuego (nivel 4)','Muro de fuego (nivel 4)']:[])]});
+   details:['Manos ardientes (nivel 1)','Orden imperiosa (nivel 1)','Rayo abrasador (nivel 2)','Sugestión (nivel 2)',...(input.level>=5?['Bola de fuego (nivel 3)','Nube apestosa (nivel 3)']:[]),...(input.level>=7?['Escudo de fuego (nivel 4)','Muro de fuego (nivel 4)']:[]),...(input.level>=9?['Geas (nivel 5)','Plaga de insectos (nivel 5)']:[])]});
   add({id:'warlock:dark_ones_blessing',title:'Bendición del Oscuro',group:'class',source:'Patrón Infernal',level:3,
    summary:`Al reducir a un enemigo a 0 PG, o al hacerlo otra criatura a 10 pies de ti, puedes recibir ${Math.max(1,sheet.abilityModifiers.charisma+input.level)} PG temporales.`,
    explanation:'La condición la confirma el jugador. Solo se aplica si decides pulsar el botón del rasgo; los PG temporales no se acumulan.',automation:'partial',

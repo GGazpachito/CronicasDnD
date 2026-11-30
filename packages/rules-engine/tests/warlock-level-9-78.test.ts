@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {calculateWarlockOne,initialWarlockOneState,makeWarlockCharacterSnapshot,validateWarlockCharacterSnapshot,warlockPactSlots,spendWarlockContactPatron,warlockLongRest} from '../src/warlock';
 import {advanceWarlockToLevelTwo,advanceWarlockToLevelThree,advanceWarlockToLevelFour,advanceWarlockToLevelFive,advanceWarlockToLevelSix,advanceWarlockToLevelSeven,advanceWarlockToLevelEight,advanceWarlockToLevelNine,previewWarlockLevelDown} from '../src/warlock-level-up';
-import {WARLOCK_LEVEL_FIVE_SPELLS,warlockSpellIsShared} from '../src/warlock-spells';
+import {WARLOCK_LEVEL_FIVE_SPELLS,WARLOCK_FIEND_LEVEL_NINE_SPELLS,WARLOCK_FIEND_THROUGH_LEVEL_SEVEN_IDS,WARLOCK_FIEND_ALWAYS_PREPARED_IDS,warlockSpellIsShared} from '../src/warlock-spells';
 import {SHARED_SPELL_RULES,SHARED_CLASS_SPELL_LISTS} from '../src/shared-spell-catalog';
 import {collectWarlockTraits} from '../src/warlock-traits';
 
@@ -32,6 +32,15 @@ describe('Actualización 78: Brujo nivel 9',()=>{
   expect(WARLOCK_LEVEL_FIVE_SPELLS.every(s=>warlockSpellIsShared(s.id))).toBe(true);
   expect(SHARED_SPELL_RULES.filter(s=>s.id==='contact_other_plane')).toHaveLength(1);
   expect(SHARED_CLASS_SPELL_LISTS.find(x=>x.id==='warlock')?.spellIds).toContain('hold_monster');
+  expect(WARLOCK_FIEND_LEVEL_NINE_SPELLS.map(spell=>spell.id)).toEqual(['geas','insect_plague']);
+  expect(WARLOCK_FIEND_LEVEL_NINE_SPELLS.map(spell=>spell.level)).toEqual([5,5]);
+  expect(WARLOCK_FIEND_THROUGH_LEVEL_SEVEN_IDS).toHaveLength(8);
+  expect(WARLOCK_FIEND_ALWAYS_PREPARED_IDS).toHaveLength(10);
+  expect(SHARED_CLASS_SPELL_LISTS.find(list=>list.id==='fiend')?.spellIds).toEqual([...WARLOCK_FIEND_ALWAYS_PREPARED_IDS]);
+  expect(SHARED_SPELL_RULES.filter(spell=>spell.id==='insect_plague')).toHaveLength(1);
+  const fiend=collectWarlockTraits(next.input,sheet).traits.find(trait=>trait.id==='warlock:fiend_patron');
+  expect(fiend?.summary).toContain('diez');
+  expect(fiend?.details).toEqual(expect.arrayContaining(['Geas (nivel 5)','Plaga de insectos (nivel 5)']));
  });
  it('contacta una vez sin ranura y se recupera solamente en descanso largo',()=>{
   const next=advanceWarlockToLevelNine(eight.input,eight.state,nineChoices);
@@ -43,6 +52,7 @@ describe('Actualización 78: Brujo nivel 9',()=>{
  });
  it('valida selección, prerequisitos y lanzamiento ya preparado por el rasgo',()=>{
   expect(()=>advanceWarlockToLevelNine(eight.input,eight.state,{...nineChoices,preparedIds:[...eight.input.preparedIds,'contact_other_plane']})).toThrow(/gratis/);
+  expect(()=>advanceWarlockToLevelNine(eight.input,eight.state,{...nineChoices,preparedIds:[...eight.input.preparedIds,'insect_plague']})).toThrow(/catálogo/);
   expect(()=>advanceWarlockToLevelNine(eight.input,eight.state,{...nineChoices,level9HitDieRoll:0})).toThrow(/dado/);
   expect(()=>advanceWarlockToLevelNine(eight.input,eight.state,{...nineChoices,invocations:[...eight.input.invocations,'gift_of_the_protectors']})).toThrow(/Pacto/);
  });
@@ -60,6 +70,9 @@ describe('Actualización 78: Brujo nivel 9',()=>{
   expect(down.snapshot.warlockState.hitPointsCurrent).toBe(calculateWarlockOne(down.snapshot.input).maximumHitPoints-3);
   expect(down.snapshot.warlockState.pactSlotSpent).toBe(true);
   expect(down.snapshot.warlockState.darkOnesOwnLuckUsed).toBe(1);
+  expect(down.lost).toContainEqual(expect.objectContaining({title:'Geas y Plaga de insectos'}));
+  const fiendAtEight=collectWarlockTraits(down.snapshot.input,calculateWarlockOne(down.snapshot.input)).traits.find(trait=>trait.id==='warlock:fiend_patron');
+  expect(fiendAtEight?.summary).toContain('ocho');
   expect(previewWarlockLevelDown(down.snapshot.input,down.snapshot.warlockState).snapshot.input.level).toBe(7);
  });
 });

@@ -6,7 +6,7 @@ CrónicasDnD es una aplicación web en desarrollo para crear, actualizar y gesti
 
 - Guerrero y subclase Campeón: progresión de niveles 1 a 20.
 - Mago y subclase Evocador: progresión de niveles 1 a 20.
-- Brujo y Patrón Infernal: progresión implementada hasta nivel 19 (beneficio épico, quince preparados, cuatro Arcanum místicos, cuatro ranuras de Pacto y diez invocaciones).
+- Brujo y Patrón Infernal: progresión implementada de nivel 1 a 20 (Maestro sobrenatural, beneficio épico, quince preparados ordinarios, diez conjuros adicionales del patrón desde nivel 9, cuatro Arcanum místicos, cuatro ranuras de Pacto y diez invocaciones). Las dotes alternativas y algunas elecciones repetibles del SRD aún están limitadas.
 - Hoja de personaje compartida, equipo, conjuros, tiradas, recursos, guardado y carga de personajes.
 - Creación y edición inicial de las tres clases mediante un diálogo modal reutilizable. La hoja se muestra tras confirmar las elecciones; los cambios posteriores de nivel se realizan desde «Subir de nivel».
 - Bestiario y fichas de compañeros con datos reutilizables.
@@ -14,6 +14,8 @@ CrónicasDnD es una aplicación web en desarrollo para crear, actualizar y gesti
 - Persistencia local con PostgreSQL y Prisma.
 
 La actualización 84 realizó una auditoría para limitar el **catálogo activo del programa base al SRD 5.2.1**. El diseño de futuros módulos ampliables se documenta en [`docs/architecture/ARQUITECTURA_MODULAR_SRD.md`](docs/architecture/ARQUITECTURA_MODULAR_SRD.md); la activación de módulos por usuario **aún no está implementada**.
+
+La [auditoría transversal del Brujo 1–20](docs/implementation/PASO_94_AUDITORIA_BRUJO_1_20_SRD.md) comprueba su tabla de progresión y corrige la incorporación de Geas y Plaga de insectos al Patrón Infernal en nivel 9. También registra los límites pendientes del catálogo opcional y la recuperación de cambios de código omitidos del commit del paso 93.
 
 La actualización 88 unificó las ventanas de creación y edición, retiró los paneles heredados y la vista técnica duplicada del Guerrero y separó las elecciones iniciales de la progresión. «Guardar elecciones» aplica la ficha localmente; el guardado persistente en PostgreSQL sigue siendo explícito desde la hoja.
 

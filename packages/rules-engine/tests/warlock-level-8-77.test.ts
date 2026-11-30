@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {calculateWarlockOne,initialWarlockOneState,makeWarlockCharacterSnapshot,validateWarlockCharacterSnapshot,warlockPactSlots,warlockDarkOnesOwnLuckMaximum} from '../src/warlock';
 import {advanceWarlockToLevelTwo,advanceWarlockToLevelThree,advanceWarlockToLevelFour,advanceWarlockToLevelFive,advanceWarlockToLevelSix,advanceWarlockToLevelSeven,advanceWarlockToLevelEight,previewWarlockLevelDown} from '../src/warlock-level-up';
-import {WARLOCK_FIEND_ALWAYS_PREPARED_IDS,WARLOCK_SPELLS_THROUGH_LEVEL_FOUR} from '../src/warlock-spells';
+import {WARLOCK_FIEND_THROUGH_LEVEL_SEVEN_IDS,WARLOCK_SPELLS_THROUGH_LEVEL_FOUR} from '../src/warlock-spells';
 import {collectWarlockTraits} from '../src/warlock-traits';
 
 const one={classId:'warlock' as const,level:1 as const,name:'Infernal 8',background:'acolyte' as const,species:'dwarf' as const,
@@ -23,7 +23,7 @@ describe('Actualización 77: Brujo nivel 8 · mejora de característica y noveno
   expect(sheet.level).toBe(8);expect(sheet.abilityScores.charisma).toBe(20);expect(sheet.abilityScores.constitution).toBe(14);
   expect(sheet.proficiencyBonus).toBe(3);expect(sheet.maximumHitPoints).toBe(67);
   expect(next.input.invocations).toHaveLength(6);expect(next.input.cantripIds).toHaveLength(3);
-  expect(next.input.preparedIds).toHaveLength(9);expect(WARLOCK_FIEND_ALWAYS_PREPARED_IDS).toHaveLength(8);
+  expect(next.input.preparedIds).toHaveLength(9);expect(WARLOCK_FIEND_THROUGH_LEVEL_SEVEN_IDS).toHaveLength(8);
   expect(warlockPactSlots(next.state,8)).toEqual([true,false]);expect(next.state.darkOnesOwnLuckUsed).toBe(2);
   expect(warlockDarkOnesOwnLuckMaximum(next.input)).toBe(5);
   const traits=collectWarlockTraits(next.input,sheet).traits;

@@ -46,11 +46,15 @@ export const WARLOCK_EIGHTH_LEVEL_IDS=['befuddlement','demiplane','dominate_mons
 /** Arcanum místico de nivel 9 para Brujo de nivel 17: siete conjuros del SRD 5.2.1. */
 export const WARLOCK_NINTH_LEVEL_IDS=['astral_projection','foresight','gate','imprisonment','power_word_kill','true_polymorph','weird'] as const;
 export const WARLOCK_FIEND_LEVEL_SEVEN_IDS=['fire_shield','wall_of_fire'] as const;
+/** Nivel 9: última pareja de conjuros del Patrón Infernal en SRD 5.2.1. */
+export const WARLOCK_FIEND_LEVEL_NINE_IDS=['geas','insect_plague'] as const;
 export const WARLOCK_FIEND_THROUGH_LEVEL_FIVE_IDS=[...WARLOCK_FIEND_LEVEL_THREE_IDS,...WARLOCK_FIEND_LEVEL_FIVE_IDS] as const;
-export const WARLOCK_FIEND_ALWAYS_PREPARED_IDS=[...WARLOCK_FIEND_THROUGH_LEVEL_FIVE_IDS,...WARLOCK_FIEND_LEVEL_SEVEN_IDS] as const;
+export const WARLOCK_FIEND_THROUGH_LEVEL_SEVEN_IDS=[...WARLOCK_FIEND_THROUGH_LEVEL_FIVE_IDS,...WARLOCK_FIEND_LEVEL_SEVEN_IDS] as const;
+export const WARLOCK_FIEND_ALWAYS_PREPARED_IDS=[...WARLOCK_FIEND_THROUGH_LEVEL_SEVEN_IDS,...WARLOCK_FIEND_LEVEL_NINE_IDS] as const;
 
 /** Metadatos de conjuros exclusivos o ajenos al listado del Mago; resúmenes originales. */
 export const WARLOCK_UNIQUE_SPELL_RULES:readonly WizardSpellRule[]=[
+ {id:'insect_plague',name:'Plaga de insectos',level:5,school:'conjuration',description:'Una nube de langostas llena una esfera de radio 20 pies, creando terreno difícil y oscurecimiento ligero durante la concentración. Las criaturas en el área realizan una salvación de Constitución al aparecer, entrar por primera vez en un turno o terminar su turno allí (como máximo una vez por turno); sufren 4d10 de daño perforante si fallan o la mitad si tienen éxito. La zona y los efectos se resuelven en mesa.',castingTime:'Acción',range:'300 pies',components:'V, S, M (una langosta)',duration:'Concentración, hasta 10 minutos',attack:false,rolls:[{label:'Daño perforante de la plaga',formula:'4d10'}],cantripScales:false},
  {id:'glibness',name:'Elocuencia',level:8,school:'enchantment',description:'Durante una hora, cuando hagas una prueba de Carisma puedes sustituir el resultado del d20 por 15. La magia que detecta mentiras indica que dices la verdad, independientemente de tus palabras. El jugador decide cuándo aplicar la sustitución.',castingTime:'Acción',range:'Personal',components:'V',duration:'1 hora',attack:false,rolls:[],cantripScales:false},
  {id:'command',name:'Orden imperiosa',level:1,school:'enchantment',description:'Das una orden breve a una criatura que veas y que pueda comprenderte. Si falla su salvación de Sabiduría, intenta cumplirla en su siguiente turno; no puede seguir órdenes directamente dañinas. El jugador y el director resuelven su interpretación.',castingTime:'Action',range:'60 feet',components:'V',duration:'Instantaneous',attack:false,rolls:[],cantripScales:false},
  {id:'enthrall',name:'Cautivar',level:2,school:'enchantment',description:'Intentas captar la atención de las criaturas que elijas dentro del alcance. Cada objetivo realiza una salvación de Sabiduría; los que fallen sufren desventaja en ciertas pruebas de Percepción para observar a otros mientras dure la concentración. El efecto se resuelve durante la partida.',castingTime:'Action',range:'60 feet',components:'V, S',duration:'Concentration, up to 1 minute',attack:false,rolls:[],cantripScales:false},
@@ -83,6 +87,7 @@ export const WARLOCK_LEVEL_SEVEN_SPELLS:readonly WizardSpellRule[]=WARLOCK_SEVEN
 export const WARLOCK_LEVEL_EIGHT_SPELLS:readonly WizardSpellRule[]=WARLOCK_EIGHTH_LEVEL_IDS.map(required);
 export const WARLOCK_LEVEL_NINE_SPELLS:readonly WizardSpellRule[]=WARLOCK_NINTH_LEVEL_IDS.map(required);
 export const WARLOCK_FIEND_LEVEL_SEVEN_SPELLS:readonly WizardSpellRule[]=WARLOCK_FIEND_LEVEL_SEVEN_IDS.map(required);
+export const WARLOCK_FIEND_LEVEL_NINE_SPELLS:readonly WizardSpellRule[]=WARLOCK_FIEND_LEVEL_NINE_IDS.map(required);
 export const WARLOCK_SPELLS_THROUGH_LEVEL_TWO:readonly WizardSpellRule[]=[...WARLOCK_LEVEL_ONE_SPELLS,...WARLOCK_LEVEL_TWO_SPELLS];
 export const WARLOCK_SPELLS_THROUGH_LEVEL_THREE:readonly WizardSpellRule[]=[...WARLOCK_SPELLS_THROUGH_LEVEL_TWO,...WARLOCK_LEVEL_THREE_SPELLS];
 export const WARLOCK_SPELLS_THROUGH_LEVEL_FOUR:readonly WizardSpellRule[]=[...WARLOCK_SPELLS_THROUGH_LEVEL_THREE,...WARLOCK_LEVEL_FOUR_SPELLS];

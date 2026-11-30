@@ -1,4 +1,4 @@
-# Arquitectura normativa: ventanas de subida y bajada de nivel (actualizada en paso 92)
+# Arquitectura normativa: ventanas de subida y bajada de nivel (actualizada en paso 93)
 
 > **CONTRATO OBLIGATORIO DE UI Y REGLAS PARA TODAS LAS CLASES.** Este documento complementa `ESTRUCTURA_HOJA_COMUN.md`. Ninguna clase nueva debe fabricar sus propios contenedores de progreso, pasos, botones ni estilos. Debe integrar componentes compartidos con un adaptador de reglas de clase.
 
@@ -47,6 +47,8 @@ Ejemplos: Mago aprende dos conjuros de libro por nivel y prepara conforme a prog
 
 **Desde 18→19 (paso 92):** el Brujo elige un **beneficio épico** (subconjunto SRD integrado en el motor: Pericia en combate o Visión verdadera), añade el **decimoquinto conjuro preparado** y mantiene diez invocaciones, cuatro trucos, cuatro Arcanum, cuatro ranuras de Pacto de nivel 5 y competencia +6. `epicBoon` aplica +1 a la característica elegida (máximo 30) y recalcula estadísticas pasivas y PG si cambia Constitución; la visión verdadera se proyecta con 60 pies, frente a los 30 de Vista de bruja. `level19HitDieRoll` guarda el d8 y `level19History` restaura las elecciones exactas de nivel 18 en el descenso 19→18, eliminando la dote sin recuperar usos gastados. Solo se permite sustituir una invocación, un truco, un preparado anterior y un Arcanum, conservando al menos trece de los catorce preparados anteriores. El resto de beneficios épicos y dotes alternativas del SRD queda pendiente de catálogo. Pruebas: `warlock-level-19-92.test.ts`.
 
+**Desde 19→20 (paso 93):** **Maestro sobrenatural** mejora Astucia mágica: después de un rito de un minuto, su único uso recupera **todas las ranuras de Magia de Pacto gastadas**, en vez de la mitad redondeada hacia arriba (dos de cuatro en nivel 19). La misma marca `magicalCunningUsed` impide utilizar el rito otra vez antes de un descanso largo; nunca recarga Arcanum místicos. Se mantienen el beneficio épico de nivel 19, diez invocaciones, cuatro trucos, quince preparados, cuatro ranuras de Pacto de nivel 5 y competencia +6. Puede sustituirse como máximo una invocación, un truco, un preparado y un Arcanum, respetando los prerrequisitos. `level20HitDieRoll` añade el último d8 y `level20History` guarda las decisiones del nivel 19; la bajada 20→19 restaura el repertorio y devuelve Astucia mágica a su límite de dos ranuras, preservando usos y consumos ya realizados. Pruebas: `warlock-level-20-93.test.ts`.
+
 ## C. Puntos de golpe: promedio o dado para todas las clases
 
 **Componente único obligatorio** en paso 1: `apps/web/src/components/LevelUpHitPointsPicker.tsx`, configurado por `characterClass`. **Catálogo y validación:** `packages/rules-engine/src/level-hit-points.ts`.
@@ -55,7 +57,7 @@ Ejemplos: Mago aprende dos conjuros de libro por nivel y prepara conforme a prog
 | --- | --- | --- | --- |
 | Guerrero | d10 | 6 | `levelHitPointRolls` (array de d10 naturales, uno por nivel 2..N) |
 | Mago | d6 | 4 | `levelHitPointRolls` (array de d6 naturales, uno por nivel 2..N) |
-| Brujo | d8 | 5 | `level2HitDieRoll` a `level19HitDieRoll` (hasta nivel 19), uno por nivel adicional |
+| Brujo | d8 | 5 | `level2HitDieRoll` a `level20HitDieRoll` (hasta nivel 20), uno por nivel adicional |
 
 El selector muestra «Promedio» o «Tirada 1dX». Al elegir la segunda opción se lanza el dado; es posible repetir hasta confirmar. Cuando se elige promedio se almacena el valor fijo equivalente. No guardar la cadena de modo visual como sustituto del resultado; en ambos casos se guarda el **número de dado elegido**. No aplicar el dado dos veces al confirmar. No modificar el valor al cambiar de pestaña ni al restaurar el guardado.
 

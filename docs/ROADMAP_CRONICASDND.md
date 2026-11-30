@@ -20,13 +20,13 @@ Principios arquitectónicos que se mantienen en todas las fases:
 5. **Seguridad y trazabilidad:** cada fase tendrá pruebas y criterios de aceptación; las decisiones relevantes se registrarán como evidencia para la memoria del TFG.
 6. **Sin automatización invasiva:** los recursos de uso voluntario se marcan por acción del jugador; el programa aplica límites y cálculos, pero no toma decisiones de juego.
 
-## 2. Punto de partida (29-11-2026)
+## 2. Punto de partida (auditoría 30-11-2026)
 
 | Área | Estado constatado |
 | --- | --- |
 | Guerrero / Campeón | Progresión 1–20 implementada |
 | Mago / Evocador | Progresión 1–20 implementada |
-| Brujo / Patrón Infernal | Progresión 1–19 preparada en el paso 92; pendiente de verificación local y commit del propietario |
+| Brujo / Patrón Infernal | Progresión 1–20 implementada en el paquete 93; la auditoría 94 recupera archivos omitidos en el commit remoto y corrige los dos conjuros gratuitos del nivel 9 |
 | Interfaz compartida | Creación, edición, pestañas de hoja, conjuros, equipo, recursos, tiradas y compañeros |
 | Persistencia | PostgreSQL y Prisma en entorno de desarrollo; guardado explícito |
 | Pruebas | Vitest y compilación Next.js en CI; añadir comprobación de lint al CI |
@@ -34,7 +34,7 @@ Principios arquitectónicos que se mantienen en todas las fases:
 | Activación de módulos por cuenta | **Pendiente**; `content-packs.ts` contiene un contrato preliminar, no instalación funcional |
 | Editor Homebrew | **Pendiente** |
 
-**Cierre inmediato de la actualización 90:** comprobar `pnpm lint`, navegación real de Brujo 16→17→16, persistencia y recuperación de un personaje de prueba. Después comenzar el siguiente nivel. La CI del último commit de la actualización 90 ya consta como satisfactoria para tests y build.
+**Cierre inmediato del paso 94:** aplicar el paquete completo sobre la versión actual de `main`, verificar `pnpm lint`, `pnpm test`, `pnpm build`, los diez conjuros gratuitos del Patrón Infernal desde nivel 9 y la subida/bajada 19→20→19. La auditoría identifica límites de catálogo opcional (dotes, invocaciones repetibles y Tomo) que deben planificarse expresamente; ver `docs/implementation/PASO_94_AUDITORIA_BRUJO_1_20_SRD.md`.
 
 ## 3. Secuencia obligatoria de hitos
 
@@ -50,12 +50,15 @@ Las fases 1 a 4 tienen **orden secuencial**. Una fase puede preparar contratos d
 
 **Siguiente tramo funcional:**
 - Paso 91 completado: Brujo nivel 18 (décima invocación), validado localmente e incorporado a `main`.
-- Paso 92 preparado: Brujo nivel 19 (beneficio épico y quince preparados); validar localmente antes de incorporarlo a `main`.
-- Paso 93 propuesto: Brujo nivel 20 (Maestro sobrenatural).
-- Paso 94 propuesto: auditoría funcional completa de Brujo 1–20.
+- Paso 92 completado: Brujo nivel 19 (beneficio épico y quince preparados), validado localmente e incorporado a `main`.
+- Paso 93: Brujo nivel 20 (Maestro sobrenatural). El commit `8deb266` contiene sus dos archivos nuevos pero **omitió las diez modificaciones necesarias en código/documentación**; las integra el paquete 94 para no dejar el nivel 20 inaccesible.
+- Paso 94 preparado: auditoría transversal del Brujo 1–20, pruebas de la tabla completa y corrección del Patrón Infernal nivel 9 (Geas + Plaga de insectos). Pendiente de verificación local y commit.
+- Paso 95 propuesto: cerrar huecos de opciones legales SRD del Brujo (otras dotes e invocaciones repetibles / Tomo), o incorporar estas mejoras como trabajo transversal al comenzar otra clase.
 - Después: incorporar las clases SRD todavía ausentes. **Su orden interno se decidirá** según complejidad, dependencias reutilizables y cobertura de pruebas; no queda fijado aquí.
 
 **Contrato de entrega para cada nivel y clase:** cálculo correcto; elecciones SRD y prerrequisitos; progresión y descenso con historial; PG por dado o promedio; hoja y tiradas; serialización y compatibilidad; pruebas automáticas y revisión visual de escritorio/móvil. Deben reutilizarse los componentes compartidos.
+
+**Precisión sobre el estado del Brujo:** tener veinte niveles funcionales no significa que todas sus elecciones del SRD estén disponibles. Las dotes de niveles 4/8/12/16 y 19, las invocaciones repetibles con parámetros y el repertorio completo del Tomo siguen limitados. Esta deuda no se oculta ni se confunde con contenido comercial fuera del SRD.
 
 **Criterio de finalización:** las doce clases del SRD pueden crearse, progresar de 1 a 20, mostrar sus rasgos y recursos, guardar/cargar y regresar niveles sin pérdidas indebidas; se supera una auditoría cruzada de catálogo y regresiones. No implica haber implementado todas las subclases de libros comerciales ni el multiclase.
 
@@ -207,6 +210,7 @@ Estados permitidos: **pendiente**, **en curso**, **en verificación**, **complet
 - [Paso 90: Brujo nivel 17](implementation/PASO_90_BRUJO_NIVEL_17_SRD.md)
 - [Paso 91: Brujo nivel 18](implementation/PASO_91_BRUJO_NIVEL_18_SRD.md)
 - [Paso 92: Brujo nivel 19](implementation/PASO_92_BRUJO_NIVEL_19_SRD.md)
+- [Paso 93: Brujo nivel 20](implementation/PASO_93_BRUJO_NIVEL_20_SRD.md)
 - [Avisos y atribuciones](../NOTICE.md)
 
 **Regla de revisión:** cambiar esta hoja de ruta únicamente cuando se modifique una prioridad, se complete un hito o se tome una decisión antes abierta. Anotar fecha y fundamento del cambio en el commit correspondiente.
