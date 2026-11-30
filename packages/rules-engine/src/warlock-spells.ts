@@ -1,7 +1,8 @@
 /** Lista de conjuros del Brujo: SRD 5.2.1 (CC BY 4.0).
  * Las fichas compartidas se obtienen del catálogo del Mago.
  */
-import {wizardSpellRule,type WizardSpellRule} from './wizard-spell-details';
+import {WIZARD_SPELL_RULES,wizardSpellRule,type WizardSpellRule} from './wizard-spell-details';
+import {SPELL_LISTS} from './origin-magic';
 
 export const WARLOCK_CANTRIP_IDS=[
  'chill_touch','eldritch_blast','mage_hand','minor_illusion',
@@ -66,8 +67,25 @@ export const WARLOCK_UNIQUE_SPELL_RULES:readonly WizardSpellRule[]=[
 ];
 
 const uniques=new Map(WARLOCK_UNIQUE_SPELL_RULES.map(spell=>[spell.id,spell]));
+/** Conjuros de otras listas SRD que solo estaban representados por su ID.
+ * Sus consecuencias narrativas permanecen manuales; no son nuevos conjuros de Brujo.
+ */
+export const TOME_EXTRA_SPELL_RULES:readonly WizardSpellRule[]=[
+ {id:'guidance',name:'Guía',level:0,school:'divination',description:'Mientras mantienes la concentración, una criatura puede sumar 1d4 a una prueba de una habilidad elegida. El uso se decide durante la partida.',castingTime:'Acción',range:'Toque',components:'V, S',duration:'Concentración, hasta 1 minuto',attack:false,rolls:[{label:'Bonificación a la prueba',formula:'1d4'}],cantripScales:false},
+ {id:'resistance',name:'Resistencia',level:0,school:'abjuration',description:'Una criatura tocada recibe protección mágica y puede sumar 1d4 a una salvación mientras se cumpla la condición del conjuro.',castingTime:'Acción',range:'Toque',components:'V, S',duration:'Concentración, hasta 1 minuto',attack:false,rolls:[{label:'Bonificación a la salvación',formula:'1d4'}],cantripScales:false},
+ {id:'sacred_flame',name:'Llama sagrada',level:0,school:'evocation',description:'Una criatura visible realiza una salvación de Destreza o recibe daño radiante; la cobertura no le concede beneficio a esa salvación.',castingTime:'Acción',range:'60 pies',components:'V, S',duration:'Instantáneo',attack:false,rolls:[{label:'Daño radiante',formula:'1d8'}],cantripScales:true},
+ {id:'spare_the_dying',name:'Perdonar la vida',level:0,school:'necromancy',description:'Una criatura a 0 PG deja de realizar salvaciones contra la muerte y queda estabilizada; no recupera PG.',castingTime:'Acción',range:'15 pies',components:'V, S',duration:'Instantáneo',attack:false,rolls:[],cantripScales:false},
+ {id:'thaumaturgy',name:'Taumaturgia',level:0,school:'transmutation',description:'Manifiestas efectos sensoriales sobrenaturales menores, como alterar tu voz o producir señales; sus usos narrativos se deciden en mesa.',castingTime:'Acción',range:'30 pies',components:'V',duration:'Hasta 1 minuto',attack:false,rolls:[],cantripScales:false},
+ {id:'druidcraft',name:'Druidismo',level:0,school:'transmutation',description:'Provocas un fenómeno natural menor, anticipas el tiempo o alteras pequeñas plantas y objetos de manera inocua.',castingTime:'Acción',range:'30 pies',components:'V, S',duration:'Instantáneo',attack:false,rolls:[],cantripScales:false},
+ {id:'produce_flame',name:'Producir llama',level:0,school:'conjuration',description:'Creas una llama que ilumina; puedes proyectarla contra una criatura para realizar un ataque mágico que inflige daño de fuego.',castingTime:'Acción adicional',range:'Personal',components:'V, S',duration:'10 minutos',attack:true,rolls:[{label:'Daño de fuego',formula:'1d8'}],cantripScales:true},
+ {id:'shillelagh',name:'Garrote mágico',level:0,school:'transmutation',description:'Encantas un bastón o garrote; puedes emplear tu característica mágica para atacar y dañar con esa arma. Los dados del arma cambian al subir de nivel.',castingTime:'Acción adicional',range:'Personal',components:'V, S, M',duration:'1 minuto',attack:false,rolls:[],cantripScales:false},
+ {id:'starry_wisp',name:'Fulgor estelar',level:0,school:'evocation',description:'Realizas un ataque mágico a distancia con una chispa de luz; al impactar inflige daño radiante y dificulta que el objetivo se beneficie de la invisibilidad.',castingTime:'Acción',range:'60 pies',components:'V, S',duration:'Instantáneo',attack:true,rolls:[{label:'Daño radiante',formula:'1d8'}],cantripScales:true},
+ {id:'detect_poison_and_disease',name:'Detectar venenos y enfermedades',level:1,school:'divination',ritual:true,description:'Mientras mantienes concentración percibes venenos, criaturas venenosas y enfermedades en las proximidades, con límites de obstáculos.',castingTime:'Acción o ritual',range:'Personal',components:'V, S, M',duration:'Concentración, hasta 10 minutos',attack:false,rolls:[],cantripScales:false},
+ {id:'purify_food_and_drink',name:'Purificar comida y bebida',level:1,school:'transmutation',ritual:true,description:'Purificas alimentos y bebidas no mágicos en una esfera de 5 pies, eliminando venenos y putrefacción.',castingTime:'Acción o ritual',range:'10 pies',components:'V, S',duration:'Instantáneo',attack:false,rolls:[],cantripScales:false},
+];
+const tomeExtras=new Map(TOME_EXTRA_SPELL_RULES.map(spell=>[spell.id,spell]));
 export function warlockSpellRule(id:string):WizardSpellRule|undefined{
- return uniques.get(id)??wizardSpellRule(id);
+ return uniques.get(id)??wizardSpellRule(id)??tomeExtras.get(id);
 }
 function required(id:string):WizardSpellRule{
  const spell=warlockSpellRule(id);
@@ -93,14 +111,20 @@ export const WARLOCK_SPELLS_THROUGH_LEVEL_THREE:readonly WizardSpellRule[]=[...W
 export const WARLOCK_SPELLS_THROUGH_LEVEL_FOUR:readonly WizardSpellRule[]=[...WARLOCK_SPELLS_THROUGH_LEVEL_THREE,...WARLOCK_LEVEL_FOUR_SPELLS];
 export const WARLOCK_SPELLS_THROUGH_LEVEL_FIVE:readonly WizardSpellRule[]=[...WARLOCK_SPELLS_THROUGH_LEVEL_FOUR,...WARLOCK_LEVEL_FIVE_SPELLS];
 
-/** Futuro Pacto del Tomo: los conjuros de las otras listas se añadirán al catálogo compartido. */
-export const TOME_CANTRIP_OPTIONS:readonly WizardSpellRule[]=[
- 'acid_splash','dancing_lights','fire_bolt','light','mending','message','ray_of_frost','shocking_grasp'
-].map(required);
-export const TOME_RITUAL_OPTIONS:readonly WizardSpellRule[]=[
- 'alarm','comprehend_languages','detect_magic','find_familiar','identify','illusory_script',
- 'tensers_floating_disk','unseen_servant','speak_with_animals'
-].map(required);
+/** Unión de los catálogos SRD modelados (Clérigo, Druida, Mago y Brujo),
+ * sin duplicados y sin incluir conjuros ajenos al SRD 5.2.1.
+ * Las futuras clases incorporarán sus listas aquí sin alterar los guardados.
+ */
+const availableTomeCantrips=new Set<string>([
+ ...SPELL_LISTS.cleric.cantrips,...SPELL_LISTS.druid.cantrips,...SPELL_LISTS.wizard.cantrips,...WARLOCK_CANTRIP_IDS,
+]);
+export const TOME_CANTRIP_OPTIONS:readonly WizardSpellRule[]=[...availableTomeCantrips].map(required).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+const ritualIds=new Set<string>([
+ ...WIZARD_SPELL_RULES.filter(spell=>spell.level===1&&spell.ritual).map(spell=>spell.id),
+ ...WARLOCK_UNIQUE_SPELL_RULES.filter(spell=>spell.level===1&&spell.ritual).map(spell=>spell.id),
+ ...TOME_EXTRA_SPELL_RULES.filter(spell=>spell.level===1&&spell.ritual).map(spell=>spell.id),
+]);
+export const TOME_RITUAL_OPTIONS:readonly WizardSpellRule[]=[...ritualIds].map(required).sort((a,b)=>a.name.localeCompare(b.name,'es'));
 
 /** Cada referencia compartida debe ser la misma instancia que usa el Mago. */
 export function warlockSpellIsShared(id:string):boolean{return wizardSpellRule(id)!==undefined;}

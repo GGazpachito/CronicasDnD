@@ -12,13 +12,13 @@ import {calculateArmorClass} from './defense';
 import {equippedArmor,type InventoryAction,type InventoryState} from './inventory';
 import {WEAPONS,type WeaponId} from './martial';
 import {WEAPON_STATS} from './attacks';
-import {WARLOCK_LEVEL_ONE_CANTRIPS,WARLOCK_LEVEL_ONE_SPELLS,WARLOCK_SPELLS_THROUGH_LEVEL_TWO,WARLOCK_SPELLS_THROUGH_LEVEL_THREE,WARLOCK_SPELLS_THROUGH_LEVEL_FOUR,WARLOCK_SPELLS_THROUGH_LEVEL_FIVE,WARLOCK_SIXTH_LEVEL_IDS,WARLOCK_SEVENTH_LEVEL_IDS,WARLOCK_EIGHTH_LEVEL_IDS,WARLOCK_NINTH_LEVEL_IDS,WARLOCK_FIEND_LEVEL_THREE_IDS,WARLOCK_FIEND_THROUGH_LEVEL_FIVE_IDS,WARLOCK_FIEND_THROUGH_LEVEL_SEVEN_IDS,WARLOCK_FIEND_ALWAYS_PREPARED_IDS,TOME_CANTRIP_OPTIONS,TOME_RITUAL_OPTIONS} from './warlock-spells';
+import {WARLOCK_LEVEL_ONE_CANTRIPS,WARLOCK_LEVEL_ONE_SPELLS,WARLOCK_SPELLS_THROUGH_LEVEL_TWO,WARLOCK_SPELLS_THROUGH_LEVEL_THREE,WARLOCK_SPELLS_THROUGH_LEVEL_FOUR,WARLOCK_SPELLS_THROUGH_LEVEL_FIVE,WARLOCK_SIXTH_LEVEL_IDS,WARLOCK_SEVENTH_LEVEL_IDS,WARLOCK_EIGHTH_LEVEL_IDS,WARLOCK_NINTH_LEVEL_IDS,WARLOCK_FIEND_LEVEL_THREE_IDS,WARLOCK_FIEND_THROUGH_LEVEL_FIVE_IDS,WARLOCK_FIEND_THROUGH_LEVEL_SEVEN_IDS,WARLOCK_FIEND_ALWAYS_PREPARED_IDS,TOME_CANTRIP_OPTIONS,TOME_RITUAL_OPTIONS,warlockSpellRule} from './warlock-spells';
 import {warlockInventory,type WarlockEquipmentChoice} from './warlock-inventory';
 import {applyFighterAbilityImprovement,type FighterAbilityImprovement} from './progression';
 import {applyWarlockEpicBoon,type WarlockEpicBoonChoice} from './warlock-epic-boons';
 import type {BackgroundEquipmentChoice} from './background-equipment';
 import {selectedAlternativeFeats,type AbilityImprovementChoice} from './feats';
-import {validateHumanOriginFeat} from './origin-feats';
+import {ORIGIN_FEATS,validateHumanOriginFeat,type HumanFeatDetails,type OriginFeatId} from './origin-feats';
 import {grantsFromMagicInitiate,type SpellGrant} from './origin-magic';
 
 export const WARLOCK_SKILL_OPTIONS=['arcana','deception','history','intimidation','investigation','nature','religion'] as const satisfies readonly Skill[];
@@ -33,7 +33,7 @@ export const WARLOCK_INVOCATIONS={
  devils_sight:{minLevel:2,name:'Vista del diablo',summary:'Ves normalmente en luz tenue y oscuridad, incluso mágica, hasta 120 pies.'},
  eldritch_spear:{minLevel:2,name:'Lanza sobrenatural',summary:'Aumenta el alcance del truco dañino elegido 30 pies por nivel de Brujo.'},
  fiendish_vigor:{minLevel:2,name:'Vigor infernal',summary:'Puedes lanzar Vida falsa sobre ti sin gastar ranura y obtienes el máximo de los dados de PG temporales.'},
- lessons_of_the_first_ones:{minLevel:2,name:'Lecciones de los Primeros',summary:'Adquieres una dote de origen elegida; por ahora se admiten Alerta y Ataque salvaje (ambas del SRD).'},
+ lessons_of_the_first_ones:{minLevel:2,name:'Lecciones de los Primeros',summary:'Adquieres una dote de origen del SRD; repetible con una dote distinta en cada elección.'},
  mask_of_many_faces:{minLevel:2,name:'Máscara de muchos rostros',summary:'Puedes lanzar Disfrazarse sin consumir una ranura.'},
  misty_visions:{minLevel:2,name:'Visiones brumosas',summary:'Puedes lanzar Imagen silenciosa sin gastar ranura.'},
  otherworldly_leap:{minLevel:2,name:'Salto sobrenatural',summary:'Puedes lanzar Salto sobre ti sin gastar ranura.'},
@@ -54,6 +54,35 @@ export const WARLOCK_INVOCATIONS={
  witch_sight:{minLevel:15,name:'Vista de bruja',summary:'Obtienes visión verdadera en un radio de 30 pies. El jugador y el director resuelven las ilusiones y criaturas que percibes.'}
 } as const;
 export type WarlockInvocationId=keyof typeof WARLOCK_INVOCATIONS;
+/** Solo estas cuatro invocaciones pueden repetirse, cada vez con una elección diferente. */
+export const WARLOCK_REPEATABLE_INVOCATIONS:readonly WarlockInvocationId[]=['agonizing_blast','eldritch_spear','repelling_blast','lessons_of_the_first_ones'];
+/** Parámetros por posición: dos invocaciones iguales no pierden su propia elección. */
+export type WarlockInvocationOption=Readonly<{cantripId?:string;featId?:OriginFeatId;featDetails?:HumanFeatDetails}>;
+export function hasValidWarlockInvocationMultiplicity(invocations:readonly WarlockInvocationId[]):boolean{
+ return invocations.every((id,index)=>!invocations.slice(0,index).includes(id)||WARLOCK_REPEATABLE_INVOCATIONS.includes(id));
+}
+/** Las opciones antiguas sin parámetros siguen apuntando a Descarga sobrenatural.
+ * Las nuevas selecciones llevan la elección por posición, incluso al repetirse un ID.
+ */
+export function resolveWarlockInvocationOptions(input:Pick<GuidedWarlockInput,'invocations'|'invocationOptions'|'lessonsFeat'>,nextInvocations:readonly WarlockInvocationId[],selected?:readonly WarlockInvocationOption[]):readonly WarlockInvocationOption[]|undefined{
+ if(selected!==undefined)return selected;
+ if(input.invocationOptions===undefined)return undefined;
+ const used=new Set<number>();
+ return nextInvocations.map(id=>{
+  const index=input.invocations.findIndex((original,i)=>original===id&&!used.has(i));
+  if(index===-1)return {};
+  used.add(index);
+  return input.invocationOptions?.[index]??{};
+ });
+}
+/** Cuenta las invocaciones mantenidas como multiconjunto: las repeticiones no
+ * permiten eludir el límite de una sustitución por subida de nivel.
+ */
+export function preservedWarlockInvocations(previous:readonly WarlockInvocationId[],next:readonly WarlockInvocationId[]):number{
+ const remaining=[...previous];let count=0;
+ for(const id of next){const index=remaining.indexOf(id);if(index!==-1){remaining.splice(index,1);count++;}}
+ return count;
+}
 export const WARLOCK_INVOCATION_PREREQUISITES:Partial<Record<WarlockInvocationId,WarlockInvocationId>>={
  eldritch_smite:'pact_of_blade',thirsting_blade:'pact_of_blade',investment_of_the_chain_master:'pact_of_chain',
  gift_of_the_protectors:'pact_of_tome',lifedrinker:'pact_of_blade',devouring_blade:'thirsting_blade'
@@ -80,6 +109,7 @@ const SIMPLE_WEAPONS=new Set<WeaponId>(['club','dagger','greatclub','handaxe','j
 /** Historial de elecciones y efectos del nivel 2, para un descenso 3→2 reversible. */
 export type WarlockLevelTwoHistory=Readonly<{
  invocations:readonly WarlockInvocationId[];cantripIds:readonly string[];preparedIds:readonly string[];
+ invocationOptions?:readonly WarlockInvocationOption[];
  lessonsFeat?:'alert'|'savage_attacker';pactWeaponId?:WeaponId;
  tomeCantripIds?:readonly string[];tomeRitualIds?:readonly string[];
  mageArmorActive:boolean;tomePresent:boolean;familiarForm:FamiliarForm|null;familiarName:string;
@@ -131,6 +161,7 @@ export type GuidedWarlockInput=Readonly<{
  inventoryActions?:readonly InventoryAction[];
  cantripIds:readonly string[];preparedIds:readonly string[];
  invocations:readonly WarlockInvocationId[];
+ invocationOptions?:readonly WarlockInvocationOption[];
  /** Dado de golpe del nivel 2: 5 es el promedio reglamentario; 1..8 si se tira. */
  level2HitDieRoll?:number;
  /** Dado de golpe del nivel 3: 5 de media, o resultado manual de 1d8. */
@@ -354,9 +385,11 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
  uniqueChoices(input.cantripIds,WARLOCK_LEVEL_ONE_CANTRIPS.map(s=>s.id),input.level>=10?4:input.level>=4?3:2,'Trucos de Brujo');
  uniqueChoices(input.preparedIds,(input.level>=9?WARLOCK_SPELLS_THROUGH_LEVEL_FIVE:input.level>=7?WARLOCK_SPELLS_THROUGH_LEVEL_FOUR:input.level>=5?WARLOCK_SPELLS_THROUGH_LEVEL_THREE:input.level>=3?WARLOCK_SPELLS_THROUGH_LEVEL_TWO:WARLOCK_LEVEL_ONE_SPELLS).map(s=>s.id),input.level===1?2:input.level===2?3:input.level===3?4:input.level===4?5:input.level===5?6:input.level===6?7:input.level===7?8:input.level===8?9:input.level>=19?15:input.level>=17?14:input.level>=15?13:input.level>=13?12:input.level>=11?11:10,'Conjuros preparados de Brujo');
  if(input.level>=9&&input.preparedIds.includes('contact_other_plane'))throw new RangeError('Contactar con otro plano ya está preparado automáticamente por Contactar con el patrón');
- uniqueChoices(input.invocations,Object.keys(WARLOCK_INVOCATIONS),input.level===1?1:input.level>=18?10:input.level>=15?9:input.level>=12?8:input.level>=9?7:input.level>=7?6:input.level>=5?5:3,'Invocaciones sobrenaturales');
- if(input.invocations.some(id=>WARLOCK_INVOCATIONS[id].minLevel>input.level))throw new RangeError('Invocación no disponible para este nivel');
- if(input.invocations.some(id=>WARLOCK_INVOCATION_PREREQUISITES[id]&&!input.invocations.includes(WARLOCK_INVOCATION_PREREQUISITES[id]!)))throw new RangeError('Una invocación requiere mantener su Pacto o la invocación previa necesaria');
+ if(!Array.isArray(input.invocations)||input.invocations.length!==(input.level===1?1:input.level>=18?10:input.level>=15?9:input.level>=12?8:input.level>=9?7:input.level>=7?6:input.level>=5?5:3)||
+  input.invocations.some(id=>!Object.hasOwn(WARLOCK_INVOCATIONS,id))||!hasValidWarlockInvocationMultiplicity(input.invocations))
+  throw new RangeError('Elige las invocaciones válidas; solo las cuatro repetibles del SRD admiten instancias múltiples');
+ if(input.invocations.some((id:WarlockInvocationId)=>WARLOCK_INVOCATIONS[id].minLevel>input.level))throw new RangeError('Invocación no disponible para este nivel');
+ if(input.invocations.some((id:WarlockInvocationId)=>WARLOCK_INVOCATION_PREREQUISITES[id]&&!input.invocations.includes(WARLOCK_INVOCATION_PREREQUISITES[id]!)))throw new RangeError('Una invocación requiere mantener su Pacto o la invocación previa necesaria');
  if(input.level===1&&input.level2HitDieRoll!==undefined)throw new RangeError('Dado de nivel 2 no disponible aún');
  if(input.level>=2&&input.level2HitDieRoll!==undefined&&(!Number.isInteger(input.level2HitDieRoll)||input.level2HitDieRoll<1||input.level2HitDieRoll>8))throw new RangeError('El dado adicional del Brujo debe valer de 1 a 8');
  if(input.level<3&&(input.level3HitDieRoll!==undefined||input.subclassId!==undefined||input.level3History!==undefined))throw new RangeError('El Patrón Infernal y el historial de nivel 3 no están disponibles antes del nivel 3');
@@ -366,7 +399,7 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
   if(input.preparedIds.some(id=>patronSpellIds.includes(id)))throw new RangeError('Los conjuros gratuitos del Patrón Infernal no ocupan preparaciones ordinarias');
   if(input.level3HitDieRoll!==undefined&&(!Number.isInteger(input.level3HitDieRoll)||input.level3HitDieRoll<1||input.level3HitDieRoll>8))throw new RangeError('El dado de golpe de nivel 3 debe valer de 1 a 8');
   const history=input.level3History;
-  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName'].includes(k))||
+  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','invocationOptions','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName'].includes(k))||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||(history.familiarForm!==null&&!(typeof history.familiarForm==='string'&&Object.hasOwn(WARLOCK_FAMILIARS,history.familiarForm))))throw new RangeError('Historial de nivel 2 no válido');
   calculateWarlockOne({...earlier,level:2,subclassId:undefined,level3HitDieRoll:undefined,level3History:undefined,
    level4HitDieRoll:undefined,level4Improvement:undefined,level4History:undefined,
@@ -374,88 +407,88 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
    level6HitDieRoll:undefined,level6History:undefined,
    level7HitDieRoll:undefined,level7History:undefined,
    level8HitDieRoll:undefined,level8Improvement:undefined,level8History:undefined,level9HitDieRoll:undefined,level9History:undefined,level10HitDieRoll:undefined,level10History:undefined,level11HitDieRoll:undefined,level11History:undefined,mysticArcanum6Id:undefined,level12HitDieRoll:undefined,level12Improvement:undefined,level12History:undefined,mysticArcanum7Id:undefined,level13HitDieRoll:undefined,level13History:undefined,level14HitDieRoll:undefined,level14History:undefined,
-   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
  if(input.level===4){
   const history=input.level4History;
-  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName'].includes(k))||
+  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','invocationOptions','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName'].includes(k))||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||(history.familiarForm!==null&&!(typeof history.familiarForm==='string'&&Object.hasOwn(WARLOCK_FAMILIARS,history.familiarForm))))throw new RangeError('Historial de nivel 3 no válido');
   calculateWarlockOne({...earlier,level:3,level4HitDieRoll:undefined,level4Improvement:undefined,level4History:undefined,level9HitDieRoll:undefined,level9History:undefined,level10HitDieRoll:undefined,level10History:undefined,level11HitDieRoll:undefined,level11History:undefined,mysticArcanum6Id:undefined,level12HitDieRoll:undefined,level12Improvement:undefined,level12History:undefined,mysticArcanum7Id:undefined,level13HitDieRoll:undefined,level13History:undefined,level14HitDieRoll:undefined,level14History:undefined,
-   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
  if(input.level>=5){
   const history=input.level5History;
-  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName'].includes(k))||
+  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','invocationOptions','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName'].includes(k))||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||(history.familiarForm!==null&&!(typeof history.familiarForm==='string'&&Object.hasOwn(WARLOCK_FAMILIARS,history.familiarForm))))throw new RangeError('Historial de nivel 4 no válido');
   calculateWarlockOne({...earlier,level:4,level5HitDieRoll:undefined,level5History:undefined,level6HitDieRoll:undefined,level6History:undefined,level7HitDieRoll:undefined,level7History:undefined,level8HitDieRoll:undefined,level8Improvement:undefined,level8History:undefined,level9HitDieRoll:undefined,level9History:undefined,level10HitDieRoll:undefined,level10History:undefined,level11HitDieRoll:undefined,level11History:undefined,mysticArcanum6Id:undefined,level12HitDieRoll:undefined,level12Improvement:undefined,level12History:undefined,mysticArcanum7Id:undefined,level13HitDieRoll:undefined,level13History:undefined,level14HitDieRoll:undefined,level14History:undefined,
-   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
  if(input.level>=6){
   const history=input.level6History;
-  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed'].includes(k))||
+  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','invocationOptions','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed'].includes(k))||
    (history.familiarInvestmentMovement!==undefined&&(!['fly','swim'].includes(history.familiarInvestmentMovement)||!history.invocations?.includes('investment_of_the_chain_master')))||
    (history.giftOfDepthsUsed!==undefined&&(typeof history.giftOfDepthsUsed!=='boolean'||!history.invocations?.includes('gift_of_the_depths')))||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||(history.familiarForm!==null&&!(typeof history.familiarForm==='string'&&Object.hasOwn(WARLOCK_FAMILIARS,history.familiarForm))))throw new RangeError('Historial de nivel 5 no válido');
   calculateWarlockOne({...earlier,level:5,level6HitDieRoll:undefined,level6History:undefined,level7HitDieRoll:undefined,level7History:undefined,level8HitDieRoll:undefined,level8Improvement:undefined,level8History:undefined,level9HitDieRoll:undefined,level9History:undefined,level10HitDieRoll:undefined,level10History:undefined,level11HitDieRoll:undefined,level11History:undefined,mysticArcanum6Id:undefined,level12HitDieRoll:undefined,level12Improvement:undefined,level12History:undefined,mysticArcanum7Id:undefined,level13HitDieRoll:undefined,level13History:undefined,level14HitDieRoll:undefined,level14History:undefined,
-   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
  if(input.level>=7){
   const history=input.level7History;
-  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed'].includes(k))||
+  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','invocationOptions','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed'].includes(k))||
    (history.familiarInvestmentMovement!==undefined&&(!['fly','swim'].includes(history.familiarInvestmentMovement)||!history.invocations?.includes('investment_of_the_chain_master')))||
    (history.giftOfDepthsUsed!==undefined&&(typeof history.giftOfDepthsUsed!=='boolean'||!history.invocations?.includes('gift_of_the_depths')))||
    (history.darkOnesOwnLuckUsed!==undefined&&(!Number.isInteger(history.darkOnesOwnLuckUsed)||history.darkOnesOwnLuckUsed<0))||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||(history.familiarForm!==null&&!(typeof history.familiarForm==='string'&&Object.hasOwn(WARLOCK_FAMILIARS,history.familiarForm))))throw new RangeError('Historial de nivel 6 no válido');
   calculateWarlockOne({...earlier,level:6,level7HitDieRoll:undefined,level7History:undefined,level8HitDieRoll:undefined,level8Improvement:undefined,level8History:undefined,level9HitDieRoll:undefined,level9History:undefined,level10HitDieRoll:undefined,level10History:undefined,level11HitDieRoll:undefined,level11History:undefined,mysticArcanum6Id:undefined,level12HitDieRoll:undefined,level12Improvement:undefined,level12History:undefined,mysticArcanum7Id:undefined,level13HitDieRoll:undefined,level13History:undefined,level14HitDieRoll:undefined,level14History:undefined,
-   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
  if(input.level>=8){
   const history=input.level8History;
-  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed'].includes(k))||
+  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','invocationOptions','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed'].includes(k))||
    (history.familiarInvestmentMovement!==undefined&&(!['fly','swim'].includes(history.familiarInvestmentMovement)||!history.invocations?.includes('investment_of_the_chain_master')))||
    (history.giftOfDepthsUsed!==undefined&&(typeof history.giftOfDepthsUsed!=='boolean'||!history.invocations?.includes('gift_of_the_depths')))||
    (history.darkOnesOwnLuckUsed!==undefined&&(!Number.isInteger(history.darkOnesOwnLuckUsed)||history.darkOnesOwnLuckUsed<0))||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||(history.familiarForm!==null&&!(typeof history.familiarForm==='string'&&Object.hasOwn(WARLOCK_FAMILIARS,history.familiarForm))))throw new RangeError('Historial de nivel 7 no válido');
   calculateWarlockOne({...earlier,level:7,level8HitDieRoll:undefined,level8Improvement:undefined,level8History:undefined,level9HitDieRoll:undefined,level9History:undefined,level10HitDieRoll:undefined,level10History:undefined,level11HitDieRoll:undefined,level11History:undefined,mysticArcanum6Id:undefined,level12HitDieRoll:undefined,level12Improvement:undefined,level12History:undefined,mysticArcanum7Id:undefined,level13HitDieRoll:undefined,level13History:undefined,level14HitDieRoll:undefined,level14History:undefined,
-   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
  if(input.level>=9){
   const history=input.level9History;
-  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed'].includes(k))||
+  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','invocationOptions','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed'].includes(k))||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||
    (history.darkOnesOwnLuckUsed!==undefined&&(!Number.isInteger(history.darkOnesOwnLuckUsed)||history.darkOnesOwnLuckUsed<0)))throw new RangeError('Historial de nivel 8 no válido');
   calculateWarlockOne({...earlier,level:8,level9HitDieRoll:undefined,level9History:undefined,level10HitDieRoll:undefined,level10History:undefined,level11HitDieRoll:undefined,level11History:undefined,mysticArcanum6Id:undefined,level12HitDieRoll:undefined,level12Improvement:undefined,level12History:undefined,mysticArcanum7Id:undefined,level13HitDieRoll:undefined,level13History:undefined,level14HitDieRoll:undefined,level14History:undefined,
-   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
  if(input.level>=10){
   const history=input.level10History;
-  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed'].includes(k))||
+  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','invocationOptions','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed'].includes(k))||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||
    (history.darkOnesOwnLuckUsed!==undefined&&(!Number.isInteger(history.darkOnesOwnLuckUsed)||history.darkOnesOwnLuckUsed<0)))throw new RangeError('Historial de nivel 9 no válido');
   calculateWarlockOne({...earlier,level:9,level10HitDieRoll:undefined,level10History:undefined,level11HitDieRoll:undefined,level11History:undefined,mysticArcanum6Id:undefined,level12HitDieRoll:undefined,level12Improvement:undefined,level12History:undefined,mysticArcanum7Id:undefined,level13HitDieRoll:undefined,level13History:undefined,level14HitDieRoll:undefined,level14History:undefined,
-   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
  if(input.level>=11){
   const history=input.level11History;
-  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending'].includes(k))||
+  if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!['invocations','invocationOptions','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending'].includes(k))||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||
    (history.fiendishResilienceType!==undefined&&history.fiendishResilienceType!==null&&!Object.hasOwn(WARLOCK_FIEND_DAMAGE_TYPES,history.fiendishResilienceType))||
    (history.fiendishResiliencePending!==undefined&&typeof history.fiendishResiliencePending!=='boolean'))throw new RangeError('Historial de nivel 10 no válido');
   calculateWarlockOne({...earlier,level:10,level11HitDieRoll:undefined,level11History:undefined,mysticArcanum6Id:undefined,level12HitDieRoll:undefined,level12Improvement:undefined,level12History:undefined,mysticArcanum7Id:undefined,level13HitDieRoll:undefined,level13History:undefined,level14HitDieRoll:undefined,level14History:undefined,
-   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
  if(input.level>=12){
   const history=input.level12History;
-  const permittedHistory=['invocations','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending','mysticArcanum6Id'];
+  const permittedHistory=['invocations','invocationOptions','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending','mysticArcanum6Id'];
   if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!permittedHistory.includes(k))||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||
    (history.familiarForm!==null&&!(typeof history.familiarForm==='string'&&Object.hasOwn(WARLOCK_FAMILIARS,history.familiarForm)))||
@@ -463,12 +496,12 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
    (history.fiendishResilienceType!==undefined&&history.fiendishResilienceType!==null&&!Object.hasOwn(WARLOCK_FIEND_DAMAGE_TYPES,history.fiendishResilienceType))||
    (history.fiendishResiliencePending!==undefined&&typeof history.fiendishResiliencePending!=='boolean'))throw new RangeError('Historial de nivel 11 no válido');
   calculateWarlockOne({...earlier,level:11,level12HitDieRoll:undefined,level12Improvement:undefined,level12History:undefined,mysticArcanum7Id:undefined,level13HitDieRoll:undefined,level13History:undefined,level14HitDieRoll:undefined,level14History:undefined,
-   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,mysticArcanum6Id:history.mysticArcanum6Id,
+   invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,mysticArcanum6Id:history.mysticArcanum6Id,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
  if(input.level>=13){
   const history=input.level13History;
-  const permittedHistory=['invocations','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending','mysticArcanum6Id'];
+  const permittedHistory=['invocations','invocationOptions','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending','mysticArcanum6Id'];
   if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!permittedHistory.includes(k))||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||
    (history.familiarForm!==null&&!(typeof history.familiarForm==='string'&&Object.hasOwn(WARLOCK_FAMILIARS,history.familiarForm)))||
@@ -476,12 +509,12 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
    (history.fiendishResilienceType!==undefined&&history.fiendishResilienceType!==null&&!Object.hasOwn(WARLOCK_FIEND_DAMAGE_TYPES,history.fiendishResilienceType))||
    (history.fiendishResiliencePending!==undefined&&typeof history.fiendishResiliencePending!=='boolean'))throw new RangeError('Historial de nivel 12 no válido');
   calculateWarlockOne({...earlier,level:12,mysticArcanum7Id:undefined,level13HitDieRoll:undefined,level13History:undefined,level14HitDieRoll:undefined,level14History:undefined,
-   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,mysticArcanum6Id:history.mysticArcanum6Id,
+   invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,mysticArcanum6Id:history.mysticArcanum6Id,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
  if(input.level>=14){
   const history=input.level14History;
-  const permitted=['invocations','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending','mysticArcanum6Id','mysticArcanum7Id'];
+  const permitted=['invocations','invocationOptions','cantripIds','preparedIds','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending','mysticArcanum6Id','mysticArcanum7Id'];
   if(!history||typeof history!=='object'||Array.isArray(history)||Object.keys(history).some(k=>!permitted.includes(k))||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||
    (history.familiarForm!==null&&!(typeof history.familiarForm==='string'&&Object.hasOwn(WARLOCK_FAMILIARS,history.familiarForm)))||
@@ -490,7 +523,7 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
    (history.fiendishResilienceType!==undefined&&history.fiendishResilienceType!==null&&!Object.hasOwn(WARLOCK_FIEND_DAMAGE_TYPES,history.fiendishResilienceType))||
    (history.fiendishResiliencePending!==undefined&&typeof history.fiendishResiliencePending!=='boolean'))throw new RangeError('Historial de nivel 13 no válido');
   calculateWarlockOne({...earlier,level:13,level14HitDieRoll:undefined,level14History:undefined,
-   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    mysticArcanum6Id:history.mysticArcanum6Id,mysticArcanum7Id:history.mysticArcanum7Id,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
@@ -501,8 +534,8 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
    !(WARLOCK_SEVENTH_LEVEL_IDS as readonly string[]).includes(history.mysticArcanum7Id)||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||
    (history.familiarForm!==null&&!(typeof history.familiarForm==='string'&&Object.hasOwn(WARLOCK_FAMILIARS,history.familiarForm)))||
-   Object.keys(history).some(k=>!['invocations','cantripIds','preparedIds','mysticArcanum6Id','mysticArcanum7Id','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending'].includes(k)))throw new RangeError('Historial de nivel 14 no válido');
-  calculateWarlockOne({...earlier,level:14,invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   Object.keys(history).some(k=>!['invocations','invocationOptions','cantripIds','preparedIds','mysticArcanum6Id','mysticArcanum7Id','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending'].includes(k)))throw new RangeError('Historial de nivel 14 no válido');
+  calculateWarlockOne({...earlier,level:14,invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    mysticArcanum6Id:history.mysticArcanum6Id,mysticArcanum7Id:history.mysticArcanum7Id,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
@@ -514,9 +547,9 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
    !(WARLOCK_EIGHTH_LEVEL_IDS as readonly string[]).includes(history.mysticArcanum8Id)||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||
    (history.familiarForm!==null&&!(typeof history.familiarForm==='string'&&Object.hasOwn(WARLOCK_FAMILIARS,history.familiarForm)))||
-   Object.keys(history).some(k=>!['invocations','cantripIds','preparedIds','mysticArcanum6Id','mysticArcanum7Id','mysticArcanum8Id','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending'].includes(k)))throw new RangeError('Historial de nivel 15 no válido');
+   Object.keys(history).some(k=>!['invocations','invocationOptions','cantripIds','preparedIds','mysticArcanum6Id','mysticArcanum7Id','mysticArcanum8Id','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending'].includes(k)))throw new RangeError('Historial de nivel 15 no válido');
   calculateWarlockOne({...input,level:15,level16Improvement:undefined,level16HitDieRoll:undefined,level16History:undefined,mysticArcanum9Id:undefined,level17HitDieRoll:undefined,level17History:undefined,level18HitDieRoll:undefined,level18History:undefined,epicBoon:undefined,level19HitDieRoll:undefined,level19History:undefined,level20HitDieRoll:undefined,level20History:undefined,
-   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    mysticArcanum6Id:history.mysticArcanum6Id,mysticArcanum7Id:history.mysticArcanum7Id,mysticArcanum8Id:history.mysticArcanum8Id,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
@@ -528,9 +561,9 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
    !(WARLOCK_EIGHTH_LEVEL_IDS as readonly string[]).includes(history.mysticArcanum8Id)||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||
    (history.familiarForm!==null&&!(typeof history.familiarForm==='string'&&Object.hasOwn(WARLOCK_FAMILIARS,history.familiarForm)))||
-   Object.keys(history).some(k=>!['invocations','cantripIds','preparedIds','mysticArcanum6Id','mysticArcanum7Id','mysticArcanum8Id','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending'].includes(k)))throw new RangeError('Historial de nivel 16 no válido');
+   Object.keys(history).some(k=>!['invocations','invocationOptions','cantripIds','preparedIds','mysticArcanum6Id','mysticArcanum7Id','mysticArcanum8Id','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending'].includes(k)))throw new RangeError('Historial de nivel 16 no válido');
   calculateWarlockOne({...input,level:16,mysticArcanum9Id:undefined,level17HitDieRoll:undefined,level17History:undefined,level18HitDieRoll:undefined,level18History:undefined,epicBoon:undefined,level19HitDieRoll:undefined,level19History:undefined,level20HitDieRoll:undefined,level20History:undefined,
-   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    mysticArcanum6Id:history.mysticArcanum6Id,mysticArcanum7Id:history.mysticArcanum7Id,mysticArcanum8Id:history.mysticArcanum8Id,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
@@ -543,9 +576,9 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
    !(WARLOCK_NINTH_LEVEL_IDS as readonly string[]).includes(history.mysticArcanum9Id)||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||
    (history.familiarForm!==null&&!(typeof history.familiarForm==='string'&&Object.hasOwn(WARLOCK_FAMILIARS,history.familiarForm)))||
-   Object.keys(history).some(k=>!['invocations','cantripIds','preparedIds','mysticArcanum6Id','mysticArcanum7Id','mysticArcanum8Id','mysticArcanum9Id','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending'].includes(k)))throw new RangeError('Historial de nivel 17 no válido');
+   Object.keys(history).some(k=>!['invocations','invocationOptions','cantripIds','preparedIds','mysticArcanum6Id','mysticArcanum7Id','mysticArcanum8Id','mysticArcanum9Id','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending'].includes(k)))throw new RangeError('Historial de nivel 17 no válido');
   calculateWarlockOne({...input,level:17,level18HitDieRoll:undefined,level18History:undefined,epicBoon:undefined,level19HitDieRoll:undefined,level19History:undefined,level20HitDieRoll:undefined,level20History:undefined,
-   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    mysticArcanum6Id:history.mysticArcanum6Id,mysticArcanum7Id:history.mysticArcanum7Id,mysticArcanum8Id:history.mysticArcanum8Id,mysticArcanum9Id:history.mysticArcanum9Id,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
@@ -558,9 +591,9 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
    !(WARLOCK_NINTH_LEVEL_IDS as readonly string[]).includes(history.mysticArcanum9Id)||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||
    (history.familiarForm!==null&&!(typeof history.familiarForm==='string'&&Object.hasOwn(WARLOCK_FAMILIARS,history.familiarForm)))||
-   Object.keys(history).some(k=>!['invocations','cantripIds','preparedIds','mysticArcanum6Id','mysticArcanum7Id','mysticArcanum8Id','mysticArcanum9Id','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending'].includes(k)))throw new RangeError('Historial de nivel 18 no válido');
+   Object.keys(history).some(k=>!['invocations','invocationOptions','cantripIds','preparedIds','mysticArcanum6Id','mysticArcanum7Id','mysticArcanum8Id','mysticArcanum9Id','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending'].includes(k)))throw new RangeError('Historial de nivel 18 no válido');
   calculateWarlockOne({...input,level:18,epicBoon:undefined,level19HitDieRoll:undefined,level19History:undefined,level20HitDieRoll:undefined,level20History:undefined,
-   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    mysticArcanum6Id:history.mysticArcanum6Id,mysticArcanum7Id:history.mysticArcanum7Id,mysticArcanum8Id:history.mysticArcanum8Id,mysticArcanum9Id:history.mysticArcanum9Id,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
@@ -573,15 +606,55 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
    !(WARLOCK_NINTH_LEVEL_IDS as readonly string[]).includes(history.mysticArcanum9Id)||
    typeof history.mageArmorActive!=='boolean'||typeof history.tomePresent!=='boolean'||typeof history.familiarName!=='string'||
    (history.familiarForm!==null&&!(typeof history.familiarForm==='string'&&Object.hasOwn(WARLOCK_FAMILIARS,history.familiarForm)))||
-   Object.keys(history).some(k=>!['invocations','cantripIds','preparedIds','mysticArcanum6Id','mysticArcanum7Id','mysticArcanum8Id','mysticArcanum9Id','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending'].includes(k)))throw new RangeError('Historial de nivel 19 no válido');
+   Object.keys(history).some(k=>!['invocations','invocationOptions','cantripIds','preparedIds','mysticArcanum6Id','mysticArcanum7Id','mysticArcanum8Id','mysticArcanum9Id','lessonsFeat','pactWeaponId','tomeCantripIds','tomeRitualIds','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','fiendishResilienceType','fiendishResiliencePending'].includes(k)))throw new RangeError('Historial de nivel 19 no válido');
   calculateWarlockOne({...input,level:19,level20HitDieRoll:undefined,level20History:undefined,
-   invocations:history.invocations,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
+   invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    mysticArcanum6Id:history.mysticArcanum6Id,mysticArcanum7Id:history.mysticArcanum7Id,mysticArcanum8Id:history.mysticArcanum8Id,mysticArcanum9Id:history.mysticArcanum9Id,
    lessonsFeat:history.lessonsFeat,pactWeaponId:history.pactWeaponId,tomeCantripIds:history.tomeCantripIds,tomeRitualIds:history.tomeRitualIds});
  }
+ const invocationOptions:readonly WarlockInvocationOption[]=input.invocationOptions??input.invocations.map(id=>id==='lessons_of_the_first_ones'?{featId:input.lessonsFeat}:['agonizing_blast','eldritch_spear','repelling_blast'].includes(id)?{cantripId:'eldritch_blast'}:{});
+ if(!Array.isArray(invocationOptions)||invocationOptions.length!==input.invocations.length||
+  (input.invocationOptions===undefined&&new Set(input.invocations).size!==input.invocations.length))throw new RangeError('Las invocaciones repetidas necesitan una elección por instancia');
+ const invocationChosenTargets=new Map<WarlockInvocationId,Set<string>>();
+ const invocationFeats:ReturnType<typeof validateHumanOriginFeat>[]=[];
+ const alreadyChosenFeats=selectedAlternativeFeats(featHistory.slice(0,input.level>=16?4:input.level>=12?3:input.level>=8?2:input.level>=4?1:0));
+ const magicLists:string[]=[
+  ...(bg.feat==='magic_initiate_cleric'?['cleric']:bg.feat==='magic_initiate_wizard'?['wizard']:[]),
+  ...alreadyChosenFeats.filter(feat=>feat.feat==='magic_initiate').flatMap(feat=>feat.details?.magicInitiate?.list?[feat.details.magicInitiate.list]:[]),
+ ];
+ for(const [index,id] of input.invocations.entries()){
+  const option=invocationOptions[index];
+  if(!option||typeof option!=='object'||Array.isArray(option)||Object.keys(option).some(key=>!['cantripId','featId','featDetails'].includes(key)))throw new RangeError('Parámetros de invocación no válidos');
+  const cantripInvocation=id==='agonizing_blast'||id==='eldritch_spear'||id==='repelling_blast';
+  const lesson=id==='lessons_of_the_first_ones';
+  if(!cantripInvocation&&option.cantripId!==undefined||!lesson&&(option.featId!==undefined||option.featDetails!==undefined))throw new RangeError('La invocación no admite ese parámetro');
+  if(cantripInvocation){
+   const known=[...input.cantripIds,...(input.invocations.includes('pact_of_tome')?input.tomeCantripIds??[]:[])];
+   const spell=typeof option.cantripId==='string'?warlockSpellRule(option.cantripId):undefined;
+   if((input.invocationOptions!==undefined||known.includes('eldritch_blast'))&&(!spell||!known.includes(spell.id)||spell.level!==0||(spell.id!=='true_strike'&&spell.rolls.every(roll=>!roll.label.toLocaleLowerCase('es').includes('daño')))||
+    (id==='repelling_blast'&&!spell.attack&&spell.id!=='true_strike')||(id==='eldritch_spear'&&(!/^\d+\s*(pies|feet)/i.test(spell.range??'')||Number.parseInt(spell.range!,10)<10))
+    ))throw new RangeError('Elige un truco dañino de Brujo que cumpla el requisito de la invocación');
+  }
+  if(lesson){
+   if(!option.featId||!Object.hasOwn(ORIGIN_FEATS,option.featId)||option.featId===bg.feat||option.featId===input.humanFeat||
+    (['alert','savage_attacker'].includes(option.featId)&&alreadyChosenFeats.some(feat=>feat.feat===option.featId)))
+    throw new RangeError('Lecciones de los Primeros requiere una dote de origen no concedida anteriormente');
+   const granted=validateHumanOriginFeat(option.featId,option.featDetails,input.level);
+   if(granted.magicInitiate){
+    if(magicLists.includes(granted.magicInitiate.list))throw new RangeError('Iniciado en la Magia de Lecciones debe escoger una lista distinta de las anteriores');
+    magicLists.push(granted.magicInitiate.list);
+   }
+   invocationFeats.push(granted);
+  }
+  if(cantripInvocation||lesson){
+   const chosen=cantripInvocation?option.cantripId!:option.featId!;
+   const used=invocationChosenTargets.get(id)??new Set<string>();
+   if(used.has(chosen))throw new RangeError('Cada repetición de una invocación debe elegir un truco o dote diferente');
+   used.add(chosen);invocationChosenTargets.set(id,used);
+  }
+ }
  if(input.invocations.includes('lessons_of_the_first_ones')){
-  if(!input.lessonsFeat||!['alert','savage_attacker'].includes(input.lessonsFeat)||input.lessonsFeat===bg.feat||input.lessonsFeat===input.humanFeat)
-   throw new RangeError('Lecciones de los Primeros necesita una dote de origen válida y no repetida (Alerta o Ataque salvaje)');
+  if(input.invocationOptions===undefined&&(!input.lessonsFeat||!['alert','savage_attacker'].includes(input.lessonsFeat)))throw new RangeError('Dote original de Lecciones no válida');
  }else if(input.lessonsFeat!==undefined)throw new RangeError('Dote de Lecciones sin invocación correspondiente');
  const pactBlade=input.invocations.includes('pact_of_blade');
  const pactTome=input.invocations.includes('pact_of_tome');
@@ -610,6 +683,11 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
    const selected=validateHumanOriginFeat(feat,details,input.level);
    if(selected.magicInitiate)featSpells.push(...grantsFromMagicInitiate(selected.magicInitiate,'level_feat').map(grant=>({...grant,sourceInstance:`nivel ${[4,8,12,16][featHistory.indexOf(earned)]}`})));
   }
+ }
+ for(const [index,feat] of invocationFeats.entries()){
+  for(const skill of feat.skillProficiencies){if(trained.includes(skill))throw new RangeError(`Competente de Lecciones repite la habilidad ${skill}`);trained.push(skill);}
+  for(const tool of feat.toolProficiencies){if(featToolIds.includes(tool))throw new RangeError(`Competente de Lecciones repite la herramienta ${tool}`);featToolIds.push(tool);}
+  if(feat.magicInitiate)featSpells.push(...grantsFromMagicInitiate(feat.magicInitiate,'level_feat').map(grant=>({...grant,sourceInstance:`lecciones ${index+1}`})));
  }
  const mods=abilityModifiers(scores);
  const armor=equippedArmor(inventory);
@@ -643,12 +721,12 @@ export function calculateWarlockOne(input:GuidedWarlockInput,state?:Pick<Warlock
   skillBonuses:calculateSkillBonuses(scores,input.level,{skills:trained}),skillProficiencies:trained,
   savingThrowBonuses:calculateSavingThrows(scores,input.level,{savingThrows:['wisdom','charisma']}),
   maximumHitPoints:hp,armorClass:ac.value,armorDescription:mageArmor?'Armadura de mago activa (13 + DES)':armor?'Armadura equipada':'Sin armadura (10 + DES)',
-  initiative:mods.dexterity+((bg.feat==='alert'||input.humanFeat==='alert'||input.lessonsFeat==='alert'||earnedFeats.some(f=>f.feat==='alert'))?proficiency:0),
+  initiative:mods.dexterity+((bg.feat==='alert'||input.humanFeat==='alert'||invocationFeats.some(f=>f.feat==='alert')||earnedFeats.some(f=>f.feat==='alert'))?proficiency:0),
   speedFeet:input.species==='elf'&&input.elfLineage==='wood_elf'?35:30,
   truesightFeet:input.epicBoon?.id==='truesight'?60:input.invocations.includes('witch_sight')?30:0,
   size:input.species==='halfling'||input.species==='human'&&input.humanSize==='small'?'small':'medium',
   spellAttackBonus:mods.charisma+proficiency,spellSaveDC:8+mods.charisma+proficiency,inventory,invocations:input.invocations,
-  featIds:earnedFeats.map(f=>f.feat),featSpells,featToolIds
+  featIds:[...earnedFeats.map(f=>f.feat),...invocationFeats.map(f=>f.feat)],featSpells,featToolIds
  };
 }
 /** Solo aplica Carisma si el arma seleccionada como pacto está equipada y la invocación existe. */
@@ -837,7 +915,7 @@ export function validateWarlockCharacterSnapshot(raw:unknown):WarlockCharacterSn
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError('Guardado de Brujo inválido');
  const value=raw as Record<string,unknown>;
  if(value.schemaVersion!==4||value.ruleset!=='dnd-2024'||Object.keys(value).some(k=>!['schemaVersion','ruleset','input','warlockState'].includes(k)))throw new RangeError('Versión o estructura del Brujo no compatible');
-const allowed=['companions','abilityGenerationMethod','classId','level','name','profile','background','species','assignedAbilities','increaseMode','plusTwoAbility','plusOneAbility','warlockSkills','humanSkill','humanFeat','humanSize','elfLineage','equipmentChoice','backgroundEquipment','inventoryActions','cantripIds','preparedIds','invocations','pactWeaponId','tomeCantripIds','tomeRitualIds','level2HitDieRoll','level3HitDieRoll','level4HitDieRoll','level4Improvement','level4History','level5HitDieRoll','level5History','level6HitDieRoll','level6History','level7HitDieRoll','level7History','level8HitDieRoll','level8Improvement','level8History','level9HitDieRoll','level9History','level10HitDieRoll','level10History','mysticArcanum6Id','level11HitDieRoll','level11History','level12Improvement','level12HitDieRoll','level12History','mysticArcanum7Id','level13HitDieRoll','level13History','level14HitDieRoll','level14History','mysticArcanum8Id','level15HitDieRoll','level15History','level16Improvement','level16HitDieRoll','level16History','mysticArcanum9Id','level17HitDieRoll','level17History','level18HitDieRoll','level18History','epicBoon','level19HitDieRoll','level19History','level20HitDieRoll','level20History','subclassId','level3History','lessonsFeat'];
+const allowed=['companions','abilityGenerationMethod','classId','level','name','profile','background','species','assignedAbilities','increaseMode','plusTwoAbility','plusOneAbility','warlockSkills','humanSkill','humanFeat','humanSize','elfLineage','equipmentChoice','backgroundEquipment','inventoryActions','cantripIds','preparedIds','invocations','invocationOptions','pactWeaponId','tomeCantripIds','tomeRitualIds','level2HitDieRoll','level3HitDieRoll','level4HitDieRoll','level4Improvement','level4History','level5HitDieRoll','level5History','level6HitDieRoll','level6History','level7HitDieRoll','level7History','level8HitDieRoll','level8Improvement','level8History','level9HitDieRoll','level9History','level10HitDieRoll','level10History','mysticArcanum6Id','level11HitDieRoll','level11History','level12Improvement','level12HitDieRoll','level12History','mysticArcanum7Id','level13HitDieRoll','level13History','level14HitDieRoll','level14History','mysticArcanum8Id','level15HitDieRoll','level15History','level16Improvement','level16HitDieRoll','level16History','mysticArcanum9Id','level17HitDieRoll','level17History','level18HitDieRoll','level18History','epicBoon','level19HitDieRoll','level19History','level20HitDieRoll','level20History','subclassId','level3History','lessonsFeat'];
  if(!value.input||typeof value.input!=='object'||Array.isArray(value.input)||Object.keys(value.input as Record<string,unknown>).some(k=>!allowed.includes(k)))throw new RangeError('Elecciones de Brujo con campos desconocidos');
  let input:GuidedWarlockInput;
  try{const json=JSON.stringify(value.input);if(json.length>120000)throw new Error();input=JSON.parse(json) as GuidedWarlockInput;}catch{throw new RangeError('Elecciones de Brujo demasiado grandes');}

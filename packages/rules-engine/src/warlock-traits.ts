@@ -102,11 +102,16 @@ export function collectWarlockTraits(input:GuidedWarlockInput,sheet:CalculatedWa
    summary:choice.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[choice.feat!]:choice.mode==='plus_two'?`+2 a ${names[choice.first]}`:`+1 a ${names[choice.first]} y +1 a ${names[choice.second??choice.first]}`,
    explanation:choice.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[choice.feat!]:'Cuarta mejora de característica acumulada con las de niveles 4, 8 y 12. La hoja recalcula atributos, tiradas, CD y PG pasivos.',automation:'calculated',details:[]});
  }
- for(const invocation of input.invocations){
+ for(const [index,invocation] of input.invocations.entries()){
   const info=WARLOCK_INVOCATIONS[invocation];
-  add({id:`warlock:invocation:${invocation}`,title:info.name,group:'class',source:'Invocación sobrenatural',level:info.minLevel,
+  const invocationOption=input.invocationOptions?.[index];
+  const chosenCantrip=invocationOption?.cantripId??(['agonizing_blast','eldritch_spear','repelling_blast'].includes(invocation)?'eldritch_blast':undefined);
+  const chosenFeat=invocationOption?.featId??(invocation==='lessons_of_the_first_ones'?input.lessonsFeat:undefined);
+  add({id:`warlock:invocation:${invocation}${input.invocations.indexOf(invocation)===index?'':`:${index}`}`,title:info.name,group:'class',source:'Invocación sobrenatural',level:info.minLevel,
    summary:info.summary,explanation:'Las invocaciones se eligen en creación o en la ventana de subida de nivel.',
-   automation:['pact_of_blade','armor_of_shadows','agonizing_blast','eldritch_spear','thirsting_blade','devouring_blade','gift_of_the_depths'].includes(invocation)?'calculated':'partial',details:[
+   automation:['pact_of_blade','armor_of_shadows','thirsting_blade','devouring_blade','gift_of_the_depths'].includes(invocation)||(['agonizing_blast','eldritch_spear'].includes(invocation)&&chosenCantrip==='eldritch_blast')?'calculated':'partial',details:[
+    ...(chosenCantrip?[`Truco elegido: ${warlockSpellRule(chosenCantrip)?.name??chosenCantrip}.`,...(chosenCantrip!=='eldritch_blast'&&invocation==='agonizing_blast'?['Suma tu modificador de Carisma a las tiradas de daño de este truco. Registra este bono en sus tiradas; Descarga sobrenatural tiene un botón específico.']:[])]:[]),
+    ...(chosenFeat?[`Dote de origen: ${ORIGIN_FEATS[chosenFeat]}.`]:[]),
     invocation==='pact_of_blade'?'Los beneficios se aplican al arma vinculada solo cuando esté equipada.':
     invocation==='pact_of_chain'?'El familiar se gestiona en la pestaña Compañeros.':
     invocation==='pact_of_tome'?'Los conjuros adicionales aparecen en Hechizos mientras lleves el Libro de las Sombras.':
@@ -119,7 +124,7 @@ export function collectWarlockTraits(input:GuidedWarlockInput,sheet:CalculatedWa
     invocation==='gift_of_the_protectors'?'Requiere el Libro de las Sombras; las inscripciones y la reacción a 0 PG se gestionan en mesa.':
     invocation==='investment_of_the_chain_master'?'En Compañeros se elige velocidad de vuelo o nado 40 pies; tu CD de conjuro sustituye la de sus salvaciones.':
     invocation==='gift_of_the_depths'?'La velocidad de nado pasa a ser igual a la velocidad normal; Respirar bajo el agua es una vez por descanso largo.':
-    invocation==='agonizing_blast'||invocation==='eldritch_spear'?'Se muestra el efecto al tirar Descarga sobrenatural.':'La activación y los efectos narrativos los resuelve el jugador.',
+    invocation==='agonizing_blast'||invocation==='eldritch_spear'?'Si el truco elegido es Descarga sobrenatural, la hoja calcula su bonificación. Los demás trucos conservan las elecciones manuales.':'La activación y los efectos narrativos los resuelve el jugador.',
    ]});
  }
  const origin=SPECIES_NAMES[input.species];

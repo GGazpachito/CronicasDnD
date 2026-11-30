@@ -4,13 +4,14 @@ import {useMemo,useRef,useState} from 'react';
 import {type Ability} from '../../../../packages/rules-engine/src/abilities';
 import type {FighterAbilityImprovement} from '../../../../packages/rules-engine/src/progression';
 import FeatChoicePicker from './FeatChoicePicker';
+import WarlockInvocationOptionsPicker,{initialWarlockInvocationOption} from './WarlockInvocationOptionsPicker';
 import {epicBoonAbilities} from '../../../../packages/rules-engine/src/epic-boons';
 import {WARLOCK_EPIC_BOONS,WARLOCK_EPIC_BOON_DESCRIPTIONS,type WarlockEpicBoonId} from '../../../../packages/rules-engine/src/warlock-epic-boons';
 import type {D20Mode} from '../../../../packages/rules-engine/src/d20';
 import {BACKGROUNDS} from '../../../../packages/rules-engine/src/guided';
 import {
- WARLOCK_INVOCATIONS,WARLOCK_LEVEL_TWO_INVOCATIONS,WARLOCK_LEVEL_FIVE_INVOCATIONS,WARLOCK_LEVEL_SEVEN_INVOCATIONS,WARLOCK_LEVEL_NINE_INVOCATIONS,WARLOCK_LEVEL_TWELVE_INVOCATIONS,WARLOCK_LEVEL_FIFTEEN_INVOCATIONS,WARLOCK_INVOCATION_PREREQUISITES,calculateWarlockOne,
- type GuidedWarlockInput,type WarlockOneState,type WarlockInvocationId,
+ WARLOCK_INVOCATIONS,WARLOCK_LEVEL_TWO_INVOCATIONS,WARLOCK_LEVEL_FIVE_INVOCATIONS,WARLOCK_LEVEL_SEVEN_INVOCATIONS,WARLOCK_LEVEL_NINE_INVOCATIONS,WARLOCK_LEVEL_TWELVE_INVOCATIONS,WARLOCK_LEVEL_FIFTEEN_INVOCATIONS,WARLOCK_INVOCATION_PREREQUISITES,WARLOCK_REPEATABLE_INVOCATIONS,calculateWarlockOne,
+ type GuidedWarlockInput,type WarlockOneState,type WarlockInvocationId,type WarlockInvocationOption,
 } from '../../../../packages/rules-engine/src/warlock';
 import {WARLOCK_LEVEL_ONE_CANTRIPS,WARLOCK_LEVEL_ONE_SPELLS,WARLOCK_SPELLS_THROUGH_LEVEL_TWO,WARLOCK_SPELLS_THROUGH_LEVEL_THREE,WARLOCK_SPELLS_THROUGH_LEVEL_FOUR,WARLOCK_SPELLS_THROUGH_LEVEL_FIVE,WARLOCK_LEVEL_SIX_SPELLS,WARLOCK_SIXTH_LEVEL_IDS,WARLOCK_LEVEL_SEVEN_SPELLS,WARLOCK_SEVENTH_LEVEL_IDS,WARLOCK_LEVEL_EIGHT_SPELLS,WARLOCK_EIGHTH_LEVEL_IDS,WARLOCK_LEVEL_NINE_SPELLS,WARLOCK_NINTH_LEVEL_IDS,WARLOCK_FIEND_LEVEL_THREE_SPELLS,WARLOCK_FIEND_LEVEL_FIVE_SPELLS,WARLOCK_FIEND_LEVEL_SEVEN_SPELLS,WARLOCK_FIEND_LEVEL_NINE_SPELLS,WARLOCK_FIEND_ALWAYS_PREPARED_IDS} from '../../../../packages/rules-engine/src/warlock-spells';
 import {advanceWarlockToLevelTwo,advanceWarlockToLevelThree,advanceWarlockToLevelFour,advanceWarlockToLevelFive,advanceWarlockToLevelSix,advanceWarlockToLevelSeven,advanceWarlockToLevelEight,advanceWarlockToLevelNine,advanceWarlockToLevelTen,advanceWarlockToLevelEleven,advanceWarlockToLevelTwelve,advanceWarlockToLevelThirteen,advanceWarlockToLevelFourteen,advanceWarlockToLevelFifteen,advanceWarlockToLevelSixteen,advanceWarlockToLevelSeventeen,advanceWarlockToLevelEighteen,advanceWarlockToLevelNineteen,advanceWarlockToLevelTwenty} from '../../../../packages/rules-engine/src/warlock-level-up';
@@ -58,6 +59,8 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
  const [stage,setStage]=useState<0|1|2>(0);
  const [invocations,setInvocations]=useState<WarlockInvocationId[]>(()=>twentieth||nineteenth?[...input.invocations]:eighteenth?[...input.invocations,...WARLOCK_LEVEL_FIFTEEN_INVOCATIONS.filter(id=>!input.invocations.includes(id)&&(!WARLOCK_INVOCATION_PREREQUISITES[id]||input.invocations.includes(WARLOCK_INVOCATION_PREREQUISITES[id]!))).slice(0,1)]:seventeenth||sixteenth?[...input.invocations]:fifteenth?[...input.invocations,'witch_sight']:fourteenth||thirteenth?[...input.invocations]:twelfth?[...input.invocations,...WARLOCK_LEVEL_TWELVE_INVOCATIONS.filter(id=>!input.invocations.includes(id)&&(!WARLOCK_INVOCATION_PREREQUISITES[id]||input.invocations.includes(WARLOCK_INVOCATION_PREREQUISITES[id]!))).slice(-1)]:eleventh||tenth?[...input.invocations]:ninth?[...input.invocations,...WARLOCK_LEVEL_NINE_INVOCATIONS.filter(id=>!input.invocations.includes(id)&&(!WARLOCK_INVOCATION_PREREQUISITES[id]||input.invocations.includes(WARLOCK_INVOCATION_PREREQUISITES[id]!))).slice(-1)]:eighth?[...input.invocations]:seventh?[...input.invocations,'whispers_of_the_grave']:sixth?[...input.invocations]:fifth?[...input.invocations,'ascendant_step','gaze_of_two_minds']:third||fourth?[...input.invocations]:[
   input.invocations[0],...WARLOCK_LEVEL_TWO_INVOCATIONS.filter(id=>id!==input.invocations[0]).slice(0,2),]);
+ const preferredLessonFeat=input.lessonsFeat??(BACKGROUNDS[input.background].feat==='alert'||input.humanFeat==='alert'?'savage_attacker':'alert');
+ const [invocationOptions,setInvocationOptions]=useState<WarlockInvocationOption[]>(()=>invocations.map((id,i)=>input.invocationOptions?.[i]??initialWarlockInvocationOption(id,input.cantripIds,preferredLessonFeat)));
  const [cantrips,setCantrips]=useState<string[]>(()=>fourth||tenth?[...input.cantripIds,WARLOCK_LEVEL_ONE_CANTRIPS.find(spell=>!input.cantripIds.includes(spell.id)&&!(input.tomeCantripIds??[]).includes(spell.id))!.id]:[...input.cantripIds]);
  const [prepared,setPrepared]=useState<string[]>(()=>twentieth||eighteenth||sixteenth||fourteenth||twelfth||tenth?[...input.preparedIds]:[
   ...input.preparedIds,spellOptions.find(spell=>!input.preparedIds.includes(spell.id)&&(!third||spell.level===2)&&(!(fifth||sixth)||spell.level===3)&&(!seventh||spell.level===4)&&(!ninth||spell.level===5)&&spell.id!=='contact_other_plane'&&(!(third||fourth||fifth||sixth||seventh||eighth||ninth||tenth||eleventh||twelfth||thirteenth||fourteenth||fifteenth||seventeenth||nineteenth)||!(WARLOCK_FIEND_ALWAYS_PREPARED_IDS as readonly string[]).includes(spell.id)))!.id,
@@ -69,8 +72,8 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
  const [hitDieRoll,setHitDieRoll]=useState(5);
  const [epicBoonId,setEpicBoonId]=useState<WarlockEpicBoonId>('truesight');
  const [epicAbility,setEpicAbility]=useState<Ability>('charisma');
- const availableFeats=(['alert','savage_attacker'] as const).filter(id=>id!==BACKGROUNDS[input.background].feat&&id!==input.humanFeat);
- const [feat,setFeat]=useState<'alert'|'savage_attacker'>(input.lessonsFeat??availableFeats[0]??'alert');
+ const firstLesson=invocationOptions.find((_,i)=>invocations[i]==='lessons_of_the_first_ones')?.featId;
+ const feat=firstLesson==='alert'||firstLesson==='savage_attacker'?firstLesson:undefined;
  const current=useMemo(()=>calculateWarlockOne(input,state),[input,state]);
  const [improvement,setImprovement]=useState<FighterAbilityImprovement>({mode:'plus_two',first:current.abilityScores.charisma<=18?'charisma':'constitution'});
  const [spellFilter,setSpellFilter]=useState('');
@@ -79,7 +82,7 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
  const choice=useMemo(()=>{
   if(twentieth){
    try{return {result:advanceWarlockToLevelTwenty(input,state,{
-    invocations,cantripIds:cantrips,preparedIds:prepared,
+    invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,
     mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,mysticArcanum8Id:arcanum8,mysticArcanum9Id:arcanum9,
     level20HitDieRoll:hitDieRoll,
     ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})
@@ -87,56 +90,61 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
   }
   if(nineteenth){
    try{return {result:advanceWarlockToLevelNineteen(input,state,{
-    invocations,cantripIds:cantrips,preparedIds:prepared,
+    invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,
     mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,mysticArcanum8Id:arcanum8,mysticArcanum9Id:arcanum9,
     epicBoon:{id:epicBoonId,ability:epicAbility},level19HitDieRoll:hitDieRoll,
     ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})
    }),error:''};}catch(error){return {result:null,error:error instanceof Error?error.message:'Elecciones de nivel 19 incompletas'};}
   }
-  try{return {result:eighteenth?advanceWarlockToLevelEighteen(input,state,{invocations,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,mysticArcanum8Id:arcanum8,mysticArcanum9Id:arcanum9,level18HitDieRoll:hitDieRoll,...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})}):seventeenth?advanceWarlockToLevelSeventeen(input,state,{invocations,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,mysticArcanum8Id:arcanum8,mysticArcanum9Id:arcanum9,level17HitDieRoll:hitDieRoll,...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})}):sixteenth?advanceWarlockToLevelSixteen(input,state,{invocations,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,mysticArcanum8Id:arcanum8,level16HitDieRoll:hitDieRoll,level16Improvement:improvement,...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})}):fifteenth?advanceWarlockToLevelFifteen(input,state,{invocations,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,mysticArcanum8Id:arcanum8,level15HitDieRoll:hitDieRoll,...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})}):fourteenth?advanceWarlockToLevelFourteen(input,state,{invocations,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,level14HitDieRoll:hitDieRoll,...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})}):thirteenth?advanceWarlockToLevelThirteen(input,state,{
-   invocations,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,level13HitDieRoll:hitDieRoll,
+  try{return {result:eighteenth?advanceWarlockToLevelEighteen(input,state,{invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,mysticArcanum8Id:arcanum8,mysticArcanum9Id:arcanum9,level18HitDieRoll:hitDieRoll,...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})}):seventeenth?advanceWarlockToLevelSeventeen(input,state,{invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,mysticArcanum8Id:arcanum8,mysticArcanum9Id:arcanum9,level17HitDieRoll:hitDieRoll,...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})}):sixteenth?advanceWarlockToLevelSixteen(input,state,{invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,mysticArcanum8Id:arcanum8,level16HitDieRoll:hitDieRoll,level16Improvement:improvement,...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})}):fifteenth?advanceWarlockToLevelFifteen(input,state,{invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,mysticArcanum8Id:arcanum8,level15HitDieRoll:hitDieRoll,...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})}):fourteenth?advanceWarlockToLevelFourteen(input,state,{invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,level14HitDieRoll:hitDieRoll,...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})}):thirteenth?advanceWarlockToLevelThirteen(input,state,{
+   invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,level13HitDieRoll:hitDieRoll,
    ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{}),
   }):twelfth?advanceWarlockToLevelTwelve(input,state,{
-   invocations,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,level12HitDieRoll:hitDieRoll,level12Improvement:improvement,
+   invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,level12HitDieRoll:hitDieRoll,level12Improvement:improvement,
    ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{}),
   }):eleventh?advanceWarlockToLevelEleven(input,state,{
-   invocations,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,level11HitDieRoll:hitDieRoll,
+   invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,mysticArcanum6Id:arcanum,level11HitDieRoll:hitDieRoll,
    ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{}),
   }):tenth?advanceWarlockToLevelTen(input,state,{
-   invocations,cantripIds:cantrips,preparedIds:prepared,level10HitDieRoll:hitDieRoll,
+   invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,level10HitDieRoll:hitDieRoll,
    ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{}),
   }):ninth?advanceWarlockToLevelNine(input,state,{
-   invocations,cantripIds:cantrips,preparedIds:prepared,level9HitDieRoll:hitDieRoll,
+   invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,level9HitDieRoll:hitDieRoll,
    ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{}),
   }):eighth?advanceWarlockToLevelEight(input,state,{
-   invocations,cantripIds:cantrips,preparedIds:prepared,level8HitDieRoll:hitDieRoll,level8Improvement:improvement,
+   invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,level8HitDieRoll:hitDieRoll,level8Improvement:improvement,
    ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{}),
   }):seventh?advanceWarlockToLevelSeven(input,state,{
-   invocations,cantripIds:cantrips,preparedIds:prepared,level7HitDieRoll:hitDieRoll,
+   invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,level7HitDieRoll:hitDieRoll,
    ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{}),
   }):sixth?advanceWarlockToLevelSix(input,state,{
-   invocations,cantripIds:cantrips,preparedIds:prepared,level6HitDieRoll:hitDieRoll,
+   invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,level6HitDieRoll:hitDieRoll,
    ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{}),
   }):fifth?advanceWarlockToLevelFive(input,state,{
-   invocations,cantripIds:cantrips,preparedIds:prepared,level5HitDieRoll:hitDieRoll,
+   invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,level5HitDieRoll:hitDieRoll,
    ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{}),
   }):fourth?advanceWarlockToLevelFour(input,state,{
-   invocations,cantripIds:cantrips,preparedIds:prepared,level4HitDieRoll:hitDieRoll,level4Improvement:improvement,
+   invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,level4HitDieRoll:hitDieRoll,level4Improvement:improvement,
    ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{}),
   }):third?advanceWarlockToLevelThree(input,state,{
-   subclassId:'fiend',invocations,cantripIds:cantrips,preparedIds:prepared,level3HitDieRoll:hitDieRoll,
+   subclassId:'fiend',invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,level3HitDieRoll:hitDieRoll,
    ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{}),
   }):advanceWarlockToLevelTwo(input,state,{
-   invocations,cantripIds:cantrips,preparedIds:prepared,level2HitDieRoll:hitDieRoll,
+   invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,level2HitDieRoll:hitDieRoll,
    ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{}),
   }),error:''};}
   catch(error){return {result:null,error:error instanceof Error?error.message:'Elecciones de Brujo incompletas'};}
- },[input,state,invocations,cantrips,prepared,arcanum,arcanum7,arcanum8,arcanum9,hitDieRoll,feat,improvement,third,fourth,fifth,sixth,seventh,eighth,ninth,tenth,eleventh,twelfth,thirteenth,fourteenth,fifteenth,sixteenth,seventeenth,eighteenth,nineteenth,twentieth,epicBoonId,epicAbility]);
+ },[input,state,invocations,invocationOptions,cantrips,prepared,arcanum,arcanum7,arcanum8,arcanum9,hitDieRoll,feat,improvement,third,fourth,fifth,sixth,seventh,eighth,ninth,tenth,eleventh,twelfth,thirteenth,fourteenth,fifteenth,sixteenth,seventeenth,eighteenth,nineteenth,twentieth,epicBoonId,epicAbility]);
  const projected=useMemo(()=>choice.result?calculateWarlockOne(choice.result.input,choice.result.state):null,[choice.result]);
  const search=spellFilter.trim().toLocaleLowerCase('es');
  const matches=(spell:{name:string;school:string})=>!search||`${spell.name} ${spell.school}`.toLocaleLowerCase('es').includes(search);
 
- function selectInvocation(index:number,id:WarlockInvocationId){setInvocations(previous=>previous.map((value,i)=>i===index?id:value));}
+ function selectInvocation(index:number,id:WarlockInvocationId){
+  if(invocations[index]===id)return;
+  setInvocations(previous=>previous.map((value,i)=>i===index?id:value));
+  setInvocationOptions(previous=>previous.map((value,i)=>i===index?initialWarlockInvocationOption(id,cantrips,preferredLessonFeat):value));
+ }
+ const invocationParameterPicker=<WarlockInvocationOptionsPicker invocations={invocations} options={invocationOptions} knownCantrips={[...cantrips,...(invocations.includes('pact_of_tome')?input.tomeCantripIds??[]:[])]} backgroundFeat={BACKGROUNDS[input.background].feat} humanFeat={input.humanFeat} onChange={(index,option)=>setInvocationOptions(previous=>previous.map((value,i)=>i===index?option:value))}/>;
  function spellChoices(spells:typeof WARLOCK_LEVEL_ONE_CANTRIPS,selected:readonly string[],max:number,onToggle:(id:string)=>void){
   const visible=spells.filter(matches);
   return <div className="wizard-spell-picker wizard-spell-choice-list">{visible.map(spell=><div className="wizard-spell-option" key={spell.id}>
@@ -213,8 +221,8 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
    </fieldset>}
    <fieldset className="level-wizard-fieldset"><legend>Invocaciones sobrenaturales ({invocations.length}/10)</legend>
     <p className="level-wizard-explanation">Puedes sustituir como máximo una de tus diez invocaciones. Si eliges una con prerrequisito, debes conservar la invocación necesaria.</p>
-    {invocations.map((id,index)=><label key={index} className="field"><span>Invocación {index+1}</span><select value={id} onChange={event=>selectInvocation(index,event.target.value as WarlockInvocationId)}>{WARLOCK_LEVEL_FIFTEEN_INVOCATIONS.map(option=><option key={option} value={option} disabled={invocations.some((selected,i)=>i!==index&&selected===option)}>{WARLOCK_INVOCATIONS[option].name}</option>)}</select><small>{WARLOCK_INVOCATIONS[id].summary}</small></label>)}
-    {invocations.includes('lessons_of_the_first_ones')&&<label className="field"><span>Dote de origen · Lecciones de los Primeros</span><select value={feat} disabled={availableFeats.length===0} onChange={event=>setFeat(event.target.value as 'alert'|'savage_attacker')}>{availableFeats.map(id=><option key={id} value={id}>{id==='alert'?'Alerta':'Ataque salvaje'}</option>)}</select></label>}
+    {invocations.map((id,index)=><label key={index} className="field"><span>Invocación {index+1}</span><select value={id} onChange={event=>selectInvocation(index,event.target.value as WarlockInvocationId)}>{WARLOCK_LEVEL_FIFTEEN_INVOCATIONS.map(option=><option key={option} value={option} disabled={!WARLOCK_REPEATABLE_INVOCATIONS.includes(option)&&invocations.some((selected,i)=>i!==index&&selected===option)}>{WARLOCK_INVOCATIONS[option].name}</option>)}</select><small>{WARLOCK_INVOCATIONS[id].summary}</small></label>)}
+    {invocationParameterPicker}
    </fieldset>
    <fieldset className="level-wizard-fieldset"><legend>Arcanum místicos de nivel 6 a 9</legend>
     <p className="level-wizard-explanation">Mantén los cuatro Arcanum o sustituye solamente uno por un conjuro del mismo nivel. Los usos gastados no se reinician.</p>
@@ -296,12 +304,12 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
     <p className="level-wizard-explanation">Tras confirmar la subida de nivel, termina un descanso corto o largo para poder elegir el tipo de daño al que resistir. No puedes elegir daño de fuerza. La resistencia elegida permanece hasta que la cambies en otro descanso.</p>
    </fieldset>}
    <fieldset className="level-wizard-fieldset"><legend>Invocaciones sobrenaturales ({invocations.length}/{invocationCount})</legend>
-    <p className="level-wizard-explanation">{eighteenth?'Aprendes la décima invocación y puedes sustituir como máximo una de las nueve anteriores.':seventeenth||sixteenth?'Conservas nueve invocaciones, con una sustitución opcional.':fifteenth?'Elige nueve invocaciones. Conserva al menos siete anteriores y añade una nueva; puedes escoger Vista de bruja.':fourteenth||thirteenth?'Conservas ocho invocaciones; puedes sustituir como máximo una y deben mantener sus prerrequisitos.':twelfth?'Aprendes una octava invocación y puedes sustituir como máximo una de las siete anteriores. Hoja devoradora requiere Hoja sedienta.':eleventh||tenth?'Mantienes siete invocaciones y puedes sustituir como máximo una de las anteriores.':ninth?'Elige siete invocaciones en total; conserva al menos cinco anteriores y añade una nueva. Nuevas opciones: Bebedor de vida (Hoja), Don de los protectores (Tomo) y Visiones de reinos distantes.':eighth?'Mantienes seis invocaciones y puedes sustituir como máximo una, siempre respetando los requisitos de Pacto.':seventh?'Elige seis invocaciones y conserva al menos cuatro anteriores. Puedes sustituir una de las cinco anteriores y añadir una nueva; Susurros de la tumba se desbloquea en este nivel.':sixth?'Mantienes cinco invocaciones y puedes sustituir como máximo una; ninguna puede perder su pacto requerido.':fifth?'Elige cinco en total y conserva al menos dos de las tres anteriores. Las nuevas del nivel 5 incluyen ataques adicionales con Hoja y mejoras para familiares de Cadena.':third||fourth?'Puedes sustituir como máximo una invocación conocida.':'La primera puede conservarse o sustituirse.'} Todas deben ser distintas y cumplir los requisitos de nivel y pacto.</p>
+    <p className="level-wizard-explanation">{eighteenth?'Aprendes la décima invocación y puedes sustituir como máximo una de las nueve anteriores.':seventeenth||sixteenth?'Conservas nueve invocaciones, con una sustitución opcional.':fifteenth?'Elige nueve invocaciones. Conserva al menos siete anteriores y añade una nueva; puedes escoger Vista de bruja.':fourteenth||thirteenth?'Conservas ocho invocaciones; puedes sustituir como máximo una y deben mantener sus prerrequisitos.':twelfth?'Aprendes una octava invocación y puedes sustituir como máximo una de las siete anteriores. Hoja devoradora requiere Hoja sedienta.':eleventh||tenth?'Mantienes siete invocaciones y puedes sustituir como máximo una de las anteriores.':ninth?'Elige siete invocaciones en total; conserva al menos cinco anteriores y añade una nueva. Nuevas opciones: Bebedor de vida (Hoja), Don de los protectores (Tomo) y Visiones de reinos distantes.':eighth?'Mantienes seis invocaciones y puedes sustituir como máximo una, siempre respetando los requisitos de Pacto.':seventh?'Elige seis invocaciones y conserva al menos cuatro anteriores. Puedes sustituir una de las cinco anteriores y añadir una nueva; Susurros de la tumba se desbloquea en este nivel.':sixth?'Mantienes cinco invocaciones y puedes sustituir como máximo una; ninguna puede perder su pacto requerido.':fifth?'Elige cinco en total y conserva al menos dos de las tres anteriores. Las nuevas del nivel 5 incluyen ataques adicionales con Hoja y mejoras para familiares de Cadena.':third||fourth?'Puedes sustituir como máximo una invocación conocida.':'La primera puede conservarse o sustituirse.'} Solo las cuatro invocaciones repetibles del SRD pueden aparecer varias veces, con una elección diferente en cada repetición. Las demás deben ser distintas y todas deben cumplir sus requisitos.</p>
     {invocations.map((id,index)=><label key={index} className="field"><span>{eighteenth?index<9?`Invocación anterior ${index+1} (sustituible)`:'Décima invocación (nueva)':seventeenth||sixteenth?`Invocación ${index+1} (sustituible)`:fifteenth?index<8?`Invocación anterior ${index+1} (sustituible)`:'Novena invocación (nueva)':fourteenth||thirteenth?`Invocación ${index+1} (sustituible)`:twelfth?index<7?`Invocación anterior ${index+1} (sustituible)`:'Octava invocación (nueva)':eleventh||tenth?`Invocación ${index+1} (sustituible)`:ninth?index<6?`Invocación anterior ${index+1} (sustituible)`:'Séptima invocación (nueva)':eighth?`Invocación ${index+1} (sustituible)`:seventh?index<5?`Invocación anterior ${index+1} (sustituible)`:'Sexta invocación (nueva)':sixth?`Invocación ${index+1} (sustituible)`:fifth?index<3?`Invocación anterior ${index+1} (sustituible)`:`Nueva invocación ${index-2}`:third||fourth?`Invocación ${index+1} (sustituible)`:index===0?'Invocación inicial (sustituible)':`Invocación adicional ${index}`}</span>
-     <select value={id} onChange={event=>selectInvocation(index,event.target.value as WarlockInvocationId)}>{((eighteenth||seventeenth||sixteenth||fifteenth)?WARLOCK_LEVEL_FIFTEEN_INVOCATIONS:fourteenth||thirteenth||twelfth?WARLOCK_LEVEL_TWELVE_INVOCATIONS:eleventh||tenth||ninth?WARLOCK_LEVEL_NINE_INVOCATIONS:eighth||seventh?WARLOCK_LEVEL_SEVEN_INVOCATIONS:fifth||sixth?WARLOCK_LEVEL_FIVE_INVOCATIONS:WARLOCK_LEVEL_TWO_INVOCATIONS).map(option=><option key={option} value={option} disabled={invocations.some((selected,i)=>i!==index&&selected===option)}>{WARLOCK_INVOCATIONS[option].name}{WARLOCK_INVOCATION_PREREQUISITES[option]?' · requiere '+(WARLOCK_INVOCATION_PREREQUISITES[option]==='pact_of_blade'?'Hoja':WARLOCK_INVOCATION_PREREQUISITES[option]==='pact_of_tome'?'Tomo':WARLOCK_INVOCATION_PREREQUISITES[option]==='thirsting_blade'?'Hoja sedienta':'Cadena'):''}</option>)}</select>
+     <select value={id} onChange={event=>selectInvocation(index,event.target.value as WarlockInvocationId)}>{((eighteenth||seventeenth||sixteenth||fifteenth)?WARLOCK_LEVEL_FIFTEEN_INVOCATIONS:fourteenth||thirteenth||twelfth?WARLOCK_LEVEL_TWELVE_INVOCATIONS:eleventh||tenth||ninth?WARLOCK_LEVEL_NINE_INVOCATIONS:eighth||seventh?WARLOCK_LEVEL_SEVEN_INVOCATIONS:fifth||sixth?WARLOCK_LEVEL_FIVE_INVOCATIONS:WARLOCK_LEVEL_TWO_INVOCATIONS).map(option=><option key={option} value={option} disabled={!WARLOCK_REPEATABLE_INVOCATIONS.includes(option)&&invocations.some((selected,i)=>i!==index&&selected===option)}>{WARLOCK_INVOCATIONS[option].name}{WARLOCK_INVOCATION_PREREQUISITES[option]?' · requiere '+(WARLOCK_INVOCATION_PREREQUISITES[option]==='pact_of_blade'?'Hoja':WARLOCK_INVOCATION_PREREQUISITES[option]==='pact_of_tome'?'Tomo':WARLOCK_INVOCATION_PREREQUISITES[option]==='thirsting_blade'?'Hoja sedienta':'Cadena'):''}</option>)}</select>
      <small className="level-wizard-explanation">{WARLOCK_INVOCATIONS[id].summary}</small>
     </label>)}
-    {invocations.includes('lessons_of_the_first_ones')&&<label className="field"><span>Dote de origen · Lecciones de los Primeros</span><select value={feat} disabled={availableFeats.length===0} onChange={event=>setFeat(event.target.value as 'alert'|'savage_attacker')}>{availableFeats.map(id=><option key={id} value={id}>{id==='alert'?'Alerta':'Ataque salvaje'}</option>)}</select><small>{availableFeats.length===0?'No quedan dotes válidas; selecciona otra invocación.':'No se permite repetir dotes ya concedidas por el origen.'}</small></label>}
+    {invocationParameterPicker}
     {invocations.includes('pact_of_tome')&&<p className="muted-note">Si eliges Pacto del Tomo, se asignarán tres trucos y dos rituales válidos; podrás revisarlos en el editor del personaje.</p>}
    </fieldset>
    <label className="field"><span>Buscar conjuros por nombre o escuela</span><input value={spellFilter} onChange={event=>setSpellFilter(event.target.value)} placeholder="Ej.: descarga, evocación, maleficio..."/></label>
