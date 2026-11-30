@@ -1,0 +1,143 @@
+'use client';
+
+import {useMemo,useRef,useState} from 'react';
+import Link from 'next/link';
+import {useRouter} from 'next/navigation';
+import CharacterTabs,{type SheetTab} from '../../components/CharacterTabs';
+import CharacterHeader from '../../components/CharacterHeader';
+import CharacterCreationDialog from '../../components/CharacterCreationDialog';
+import SharedPrincipalSheet from '../../components/SharedPrincipalSheet';
+import SharedHealthControls from '../../components/SharedHealthControls';
+import SharedDeathSavePanel from '../../components/SharedDeathSavePanel';
+import SharedInspirationPanel from '../../components/SharedInspirationPanel';
+import SpellSlotDiamonds from '../../components/SpellSlotDiamonds';
+import SpellLibraryPanel from '../../components/SpellLibraryPanel';
+import SharedSpellsLayout from '../../components/SharedSpellsLayout';
+import TraitsPanel from '../../components/TraitsPanel';
+import SharedCompanionsPanel from '../../components/SharedCompanionsPanel';
+import CharacterProfilePanel from '../../components/CharacterProfilePanel';
+import SheetPlaceholder from '../../components/SheetPlaceholder';
+import SaveLoadPanel from '../../components/SaveLoadPanel';
+import DruidWildShapePanel from '../../components/DruidWildShapePanel';
+import DruidLevelUpWizard from '../../components/DruidLevelUpWizard';
+import AbilityScoreMethodPicker from '../../components/AbilityScoreMethodPicker';
+import LevelDownDialog from '../../components/LevelDownDialog';
+import useCharacterRouteMode from '../../components/useCharacterRouteMode';
+import {type Ability,type AbilityScores} from '../../../../../packages/rules-engine/src/abilities';
+import {type AbilityGenerationMethod} from '../../../../../packages/rules-engine/src/ability-generation';
+import {SKILL_NAMES,type Skill} from '../../../../../packages/rules-engine/src/proficiencies';
+import {BACKGROUNDS,SPECIES_NAMES,type BackgroundId,type SpeciesId} from '../../../../../packages/rules-engine/src/guided';
+import {EMPTY_CHARACTER_PROFILE} from '../../../../../packages/rules-engine/src/character-profile';
+import {SHARED_CLASS_SPELL_LISTS,DRUID_SPELL_IDS,DRUID_SPELL_RULES} from '../../../../../packages/rules-engine/src/shared-spell-catalog';
+import type {D20Mode} from '../../../../../packages/rules-engine/src/d20';
+import type {TraitCollection,CharacterTrait} from '../../../../../packages/rules-engine/src/traits';
+import type {LevelDownSummary} from '../../../../../packages/rules-engine/src/level-down';
+import {
+ DRUID_DEFAULT_CANTRIPS,DRUID_DEFAULT_PREPARED,DRUID_SKILL_OPTIONS,
+ calculateDruid,initialDruidState,makeDruidSnapshot,validateDruidSnapshot,
+ activateDruidWildShape,dismissDruidWildShape,adjustDruidWildShapeUses,shortRestDruid,longRestDruid,lowerDruidToLevelOne,
+ type GuidedDruidInput,type DruidState,
+} from '../../../../../packages/rules-engine/src/druid';
+
+const ABILITY_LABELS:Record<Ability,string>={strength:'Fuerza',dexterity:'Destreza',constitution:'Constitución',intelligence:'Inteligencia',wisdom:'Sabiduría',charisma:'Carisma'};
+const defaultInput:GuidedDruidInput={classId:'druid',level:1,name:'',background:'acolyte',species:'dwarf',
+ assignedAbilities:{strength:8,dexterity:14,constitution:13,intelligence:12,wisdom:15,charisma:10},
+ increaseMode:'two_plus_one',plusTwoAbility:'wisdom',plusOneAbility:'intelligence',
+ druidSkills:['nature','perception'],primalOrder:'magician',
+ cantripIds:[...DRUID_DEFAULT_CANTRIPS,'guidance'],preparedIds:[...DRUID_DEFAULT_PREPARED],profile:EMPTY_CHARACTER_PROFILE,companions:[]};
+const spellList=SHARED_CLASS_SPELL_LISTS.filter(list=>list.id==='druid');
+const options=<T extends string>(items:readonly T[],label:(item:T)=>string)=>items.map(item=><option key={item} value={item}>{label(item)}</option>);
+
+export default function DruidPage(){
+ const router=useRouter(),routeMode=useCharacterRouteMode();
+ const [input,setInput]=useState<GuidedDruidInput>(defaultInput);
+ const [state,setState]=useState<DruidState>(()=>initialDruidState({...defaultInput,name:'Borrador'}));
+ const [confirmed,setConfirmed]=useState(false),[editing,setEditing]=useState(false);
+ const [tab,setTab]=useState<SheetTab>('principal'),[mode,setMode]=useState<D20Mode>('normal');
+ const [levelUpOpen,setLevelUpOpen]=useState(false),[levelDownOpen,setLevelDownOpen]=useState(false),[notice,setNotice]=useState('');
+ const backup=useRef<{input:GuidedDruidInput;state:DruidState}|null>(null);
+ const editorVisible=editing||(!confirmed&&routeMode==='creation');
+ const calculation=useMemo(()=>{try{return {sheet:calculateDruid(input),error:''};}catch(e){return {sheet:null,error:e instanceof Error?e.message:'Revisa las elecciones del Druida'};}},[input]);
+ const sheet=calculation.sheet;
+ const snapshot=useMemo(()=>{try{return makeDruidSnapshot(input,state);}catch{return null;}},[input,state]);
+ const down=useMemo(()=>{if(!levelDownOpen||input.level!==2)return null;try{return lowerDruidToLevelOne(input,state);}catch{return null;}},[levelDownOpen,input,state]);
+ const downSummary:LevelDownSummary|null=down?{
+  className:'Druida',fromLevel:2,toLevel:1,
+  lost:[{title:'Forma salvaje',description:'Se retiran las cuatro formas conocidas y los usos, y vuelves a la forma natural.'},{title:'Compañero salvaje',description:'Dejas de disponer de esta capacidad de nivel 2.'}],
+  changes:[{title:'PG y conjuros',description:'Se restablecen los PG de nivel 1, dos ranuras de conjuro y cuatro preparados.'}],
+  preserved:['Nombre, origen, Orden Primordial, trucos, perfil, compañeros y heridas compatibles.'],
+ }:null;
+ function patch(value:Partial<GuidedDruidInput>){setInput(previous=>({...previous,...value}));}
+ function updateAbilityScores(abilityGenerationMethod:AbilityGenerationMethod,assignedAbilities:AbilityScores){patch({abilityGenerationMethod,assignedAbilities});}
+ function changeBackground(id:BackgroundId){const background=BACKGROUNDS[id];patch({background:id,plusTwoAbility:background.abilities[0],plusOneAbility:background.abilities[1],druidSkills:DRUID_SKILL_OPTIONS.filter(skill=>!(background.skills as readonly string[]).includes(skill)).slice(0,2)});}
+ function updatePrimalOrder(order:'magician'|'warden'){const slots=order==='magician'?3:2;patch({primalOrder:order,cantripIds:order==='magician'?[...input.cantripIds,...DRUID_SPELL_RULES.filter(spell=>spell.level===0&&!input.cantripIds.includes(spell.id)).slice(0,Math.max(0,slots-input.cantripIds.length)).map(spell=>spell.id)]:input.cantripIds.slice(0,slots)});}
+ function toggleSpell(kind:'cantripIds'|'preparedIds',id:string,selected:boolean){patch({[kind]:selected?[...input[kind],id]:input[kind].filter(value=>value!==id)} as Partial<GuidedDruidInput>);}
+ function confirmCreation(){if(!sheet)return;
+  setState(previous=>({...previous,hitPointsCurrent:confirmed?Math.max(0,Math.min(sheet.maximumHitPoints,previous.hitPointsCurrent)):sheet.maximumHitPoints,spellSlotsSpent:previous.spellSlotsSpent.slice(0,sheet.slotCount)}));
+  setConfirmed(true);setEditing(false);backup.current=null;
+ }
+ function cancelCreation(){if(backup.current){setInput(backup.current.input);setState(backup.current.state);backup.current=null;setEditing(false);}else router.push('/create');}
+ function startEditing(){backup.current={input,state};setEditing(true);}
+ function adjustHealth(delta:number,temporary:boolean){if(!sheet)return;setState(previous=>{
+  if(temporary)return {...previous,temporaryHitPoints:Math.max(0,Math.min(9999,previous.temporaryHitPoints+delta))};
+  if(delta>=0)return {...previous,hitPointsCurrent:Math.min(sheet.maximumHitPoints,previous.hitPointsCurrent+delta)};
+  const damage=-delta,absorbed=Math.min(previous.temporaryHitPoints,damage);
+  return {...previous,temporaryHitPoints:previous.temporaryHitPoints-absorbed,hitPointsCurrent:Math.max(0,previous.hitPointsCurrent-(damage-absorbed))};
+ });}
+ function toggleDeathMark(kind:'successes'|'failures',index:number){setState(previous=>{
+  const marks=previous.manualDeathMarks??{successes:[false,false,false] as [boolean,boolean,boolean],failures:[false,false,false] as [boolean,boolean,boolean]};
+  return {...previous,manualDeathMarks:{...marks,[kind]:marks[kind].map((value,i)=>index===i?!value:value) as [boolean,boolean,boolean]}};
+ });}
+ function slots(){return <SpellSlotDiamonds level={1} spent={state.spellSlotsSpent} onToggle={index=>setState(previous=>({...previous,spellSlotsSpent:previous.spellSlotsSpent.map((spent,i)=>i===index?!spent:spent)}))}/>;}
+ const traits:TraitCollection={traits:[
+  ...(['Lanzamiento de conjuros','Druídico',`Orden Primordial: ${input.primalOrder==='magician'?'Mago de la naturaleza':'Guardián'}`,...(input.level===2?['Forma salvaje','Compañero salvaje']:[])]).map((title,index):CharacterTrait=>({id:`druid:${index}`,title,group:'class',source:'Druida',level:index>=3?2:1,summary:index===0?'Lanzas magia natural con Sabiduría.':index===1?'Hablas druídico y siempre preparas Hablar con los animales.':index===2?'Mago de la naturaleza o Guardián, según tu elección.':'Capacidad activa controlada por el jugador.',automation:index===0||index===2?'calculated':'partial',details:[],explanation:index===3?'Transfórmate en una bestia conocida gastando un uso. La forma se consulta en el Bestiario.':index===4?'Puedes gastar una ranura o una carga de Forma salvaje para invocar un familiar feérico.':'Los detalles de uso se resuelven durante la partida.'})),
+  {id:'druid:background',title:`Dote de origen: ${BACKGROUNDS[input.background].feat}`,group:'feats',source:`Trasfondo · ${BACKGROUNDS[input.background].name}`,summary:'Dote del origen compartido. Su ampliación se realizará con el catálogo transversal.',automation:'manual',details:[]},
+ ],pendingAutomation:['Las elecciones de especie y el inventario completos se incorporarán en las siguientes etapas del Druida.']};
+ const hidden=(id:SheetTab)=>tab!==id;
+ return <main className="app-shell character-page">
+  <header className="topbar"><Link href="/" className="brand"><span className="brand-mark">D20</span><div><strong>CrónicasDnD</strong><span>Druida · SRD 5.2.1</span></div></Link><Link href="/load" className="overview-link">Mis personajes</Link></header>
+  <div className="character-workspace">
+   <CharacterHeader name={input.name} level={input.level} species={SPECIES_NAMES[input.species]} background={BACKGROUNDS[input.background].name} className="Druida" valid={Boolean(sheet)} portraitDataUrl={input.profile?.portraitDataUrl} onEdit={startEditing} onLevelUp={input.level===1?()=>setLevelUpOpen(true):undefined} onLevelDown={input.level===2?()=>setLevelDownOpen(true):undefined}/>
+   {sheet&&<CharacterTabs activeTab={tab} onChange={setTab} showWildShape={input.level>=2}/>}
+   {!sheet&&<section className="panel" role="alert"><h2>Elecciones por revisar</h2><p>{calculation.error}</p><button type="button" onClick={startEditing}>Reabrir editor</button></section>}
+   {sheet&&<div id="sheet-panel-principal" role="tabpanel" aria-labelledby="sheet-tab-principal" hidden={hidden('principal')}>
+    <SharedPrincipalSheet abilityScores={sheet.abilityScores} abilityModifiers={sheet.abilityModifiers} proficiencyBonus={sheet.proficiencyBonus} skillBonuses={sheet.skillBonuses} savingThrowBonuses={sheet.savingThrowBonuses} trainedSkills={sheet.trainedSkills} trainedSaves={sheet.trainedSaves} initiative={sheet.initiative} armorClass={sheet.armorClass} armorDescription="Armadura de cuero y escudo de inicio (pendiente de inventario dinámico)" hitDiceDescription={`${input.level}d8 · Druida`} mode={mode} onModeChange={setMode}
+     hpContent={<SharedHealthControls current={state.hitPointsCurrent} temporary={state.temporaryHitPoints} maximum={sheet.maximumHitPoints} onAdjust={adjustHealth} onError={setNotice}/>}
+     attacksContent={<section className="overview-panel panel"><h3>Ataques</h3><p>El Druida tiene competencia con armas sencillas. Los ataques de Forma salvaje se consultan y tiran en su pestaña.</p></section>}
+     resourcesContent={<section className="overview-panel panel"><h3>Recursos de Druida</h3><p>Forma salvaje: {state.wildShape.remaining}/{sheet.wildShapeMaximum}. {input.level===1?'Se desbloquea en nivel 2.':'Gestiona las transformaciones desde la pestaña Forma salvaje.'}</p>{notice&&<p role="status">{notice}</p>}</section>}
+     spellSlotsContent={<section className="overview-panel panel"><h3>Ranuras mágicas</h3>{slots()}</section>}
+     footerContent={<><section className="overview-panel panel"><h3>Percepción pasiva</h3><strong>{10+sheet.skillBonuses.perception}</strong><p>Diez más el bonificador de Percepción.</p></section><section className="overview-panel panel"><h3>Movimiento y origen</h3><p>30 pies · {SPECIES_NAMES[input.species]} · {BACKGROUNDS[input.background].name}</p></section><SharedDeathSavePanel marks={state.manualDeathMarks} onToggle={toggleDeathMark}/><SharedInspirationPanel checked={state.heroicInspiration} onChange={heroicInspiration=>setState(previous=>({...previous,heroicInspiration}))}/><section className="overview-panel panel"><h3>Descansos</h3><button type="button" onClick={()=>setState(current=>shortRestDruid(input,current))}>Descanso corto</button><button type="button" onClick={()=>setState(current=>longRestDruid(input,current))}>Descanso largo</button></section></>}/>
+   </div>}
+   {sheet&&<div id="sheet-panel-rasgos" role="tabpanel" aria-labelledby="sheet-tab-rasgos" hidden={hidden('rasgos')}><TraitsPanel collection={traits} error={null} onEdit={startEditing}/></div>}
+   {sheet&&<div id="sheet-panel-equipo" role="tabpanel" aria-labelledby="sheet-tab-equipo" hidden={hidden('equipo')}><SheetPlaceholder eyebrow="EQUIPO · HOJA COMÚN" title="Inventario del Druida" description="En esta primera entrega se muestra la CA inicial de cuero y escudo. En la siguiente incorporaremos el inventario transaccional y la selección completa del equipo con el panel compartido existente."/></div>}
+   {sheet&&<div id="sheet-panel-hechizos" role="tabpanel" aria-labelledby="sheet-tab-hechizos" hidden={hidden('hechizos')}><SharedSpellsLayout spellClass="Druida" description="Los conjuros se consultan desde la biblioteca común; no hay duplicados de reglas." classSpecific={<><h3>Ranuras de nivel 1</h3>{slots()}<p className="muted-note">Hablar con los animales siempre está preparado gracias a Druídico y no consume ninguna elección de preparado.</p><button type="button" onClick={startEditing}>Cambiar trucos y preparados</button></>}>
+    <SpellLibraryPanel rules={DRUID_SPELL_RULES} classLists={spellList} selection={{learnedIds:[...DRUID_SPELL_IDS.filter(id=>DRUID_SPELL_RULES.find(rule=>rule.id===id)?.level!==0),...input.cantripIds],preparedIds:[...input.preparedIds,'speak_with_animals']}} limits={{cantrips:input.primalOrder==='magician'?3:2,learnedMinimum:0,prepared:input.level===1?5:6}} characterLevel={input.level} spellAttackBonus={sheet.spellAttackBonus} spellSaveDC={sheet.spellSaveDC} mode={mode} onLearned={()=>{}} onPrepared={()=>{}} editable={false} learnedLabel="Lista Druida" preparedLabel="Preparados" note="El total incluye Hablar con los animales, siempre preparado por Druídico (4/5 elegidos + 1 gratuito). El Druida puede cambiar los preparados después de un descanso largo mediante «Cambiar trucos y preparados», sin dejar temporalmente incompleta la ficha."/>
+   </SharedSpellsLayout></div>}
+   {sheet&&<div id="sheet-panel-personaje" role="tabpanel" aria-labelledby="sheet-tab-personaje" hidden={hidden('personaje')}><CharacterProfilePanel profile={input.profile??EMPTY_CHARACTER_PROFILE} name={input.name} species={SPECIES_NAMES[input.species]} background={BACKGROUNDS[input.background].name} characterClass="Druida" level={input.level} onChange={profile=>patch({profile})} onEditIdentity={startEditing}/></div>}
+   {sheet&&<div id="sheet-panel-companions" role="tabpanel" aria-labelledby="sheet-tab-companions" hidden={hidden('companions')}><SharedCompanionsPanel companions={input.companions??[]} onChange={companions=>patch({companions})}/></div>}
+   {sheet&&<div id="sheet-panel-combate" role="tabpanel" aria-labelledby="sheet-tab-combate" hidden={hidden('combate')}><SheetPlaceholder eyebrow="COMBATE · HOJA COMÚN" title="Mesa y combate" description="La resolución táctica corresponde a los jugadores. Las tiradas d20 están en Principal; los ataques animales en Forma salvaje."/></div>}
+   {sheet&&input.level>=2&&<div id="sheet-panel-forma_salvaje" role="tabpanel" aria-labelledby="sheet-tab-forma_salvaje" hidden={hidden('forma_salvaje')}><DruidWildShapePanel input={input} state={state} onKnownForms={knownForms=>{patch({knownForms});setState(previous=>knownForms.includes(previous.wildShape.activeShapeId??'')?previous:dismissDruidWildShape(previous));}} onTransform={formId=>setState(activateDruidWildShape(input,state,formId))} onEnd={()=>setState(previous=>dismissDruidWildShape(previous))} onAdjustUses={delta=>setState(previous=>adjustDruidWildShapeUses(input,previous,delta))} onShortRest={()=>setState(previous=>shortRestDruid(input,previous))} onLongRest={()=>setState(previous=>longRestDruid(input,previous))}/></div>}
+   <SaveLoadPanel snapshot={snapshot} characterClass="druid" validate={validateDruidSnapshot} onLoad={saved=>{setInput(saved.input);setState(saved.druidState);setConfirmed(true);setEditing(false);setTab('principal');}}/>
+  </div>
+  {editorVisible&&<CharacterCreationDialog characterClass="Druida" isNew={!confirmed} valid={Boolean(sheet)} error={calculation.error} onSave={confirmCreation} onCancel={cancelCreation}>
+   <section className="level-wizard-section"><h3>Identidad y origen</h3><label className="field"><span>Nombre</span><input value={input.name} maxLength={120} onChange={e=>patch({name:e.target.value})}/></label>
+    <label className="field"><span>Especie</span><select value={input.species} onChange={e=>patch({species:e.target.value as SpeciesId})}>{options(Object.keys(SPECIES_NAMES) as SpeciesId[],id=>SPECIES_NAMES[id])}</select></label>
+    <label className="field"><span>Trasfondo</span><select value={input.background} onChange={e=>changeBackground(e.target.value as BackgroundId)}>{options(Object.keys(BACKGROUNDS) as BackgroundId[],id=>BACKGROUNDS[id].name)}</select></label>
+    <p className="muted-note">La integración íntegra de especies, dotes de origen y equipo se completará conforme a los catálogos transversales. En esta fase solo se aplica el aumento de características del trasfondo y la tenacidad del Enano.</p>
+   </section>
+   <section className="level-wizard-section"><h3>Características</h3><p>Valores iniciales antes de las mejoras del trasfondo.</p><AbilityScoreMethodPicker method={input.abilityGenerationMethod??'standard_array'} scores={input.assignedAbilities} onChange={updateAbilityScores}/>
+    <label className="field"><span>Reparto de mejoras</span><select value={input.increaseMode} onChange={e=>patch({increaseMode:e.target.value as GuidedDruidInput['increaseMode']})}><option value="two_plus_one">+2 y +1</option><option value="three_ones">+1 a las tres del trasfondo</option></select></label>
+    {input.increaseMode==='two_plus_one'&&<div className="overview-quick-actions"><label className="field"><span>+2</span><select value={input.plusTwoAbility} onChange={e=>patch({plusTwoAbility:e.target.value as Ability})}>{options(BACKGROUNDS[input.background].abilities,ability=>ABILITY_LABELS[ability])}</select></label><label className="field"><span>+1</span><select value={input.plusOneAbility} onChange={e=>patch({plusOneAbility:e.target.value as Ability})}>{options(BACKGROUNDS[input.background].abilities,ability=>ABILITY_LABELS[ability])}</select></label></div>}
+   </section>
+   <section className="level-wizard-section"><h3>Orden Primordial y habilidades</h3><label className="field"><span>Orden de nivel 1</span><select value={input.primalOrder} onChange={e=>updatePrimalOrder(e.target.value as 'magician'|'warden')}><option value="magician">Mago de la naturaleza: +1 truco y bono en Arcanos/Naturaleza</option><option value="warden">Guardián: armas marciales y armadura media</option></select></label>
+    {input.druidSkills.map((skill,index)=><label className="field" key={index}><span>Habilidad {index+1}</span><select value={skill} onChange={e=>patch({druidSkills:input.druidSkills.map((current,i)=>i===index?e.target.value as Skill:current)})}>{options(DRUID_SKILL_OPTIONS.filter(candidate=>!(BACKGROUNDS[input.background].skills as readonly string[]).includes(candidate)),candidate=>SKILL_NAMES[candidate])}</select></label>)}
+   </section>
+   <section className="level-wizard-section"><h3>Magia de nivel 1</h3><p>Selecciona {input.primalOrder==='magician'?3:2} trucos y {input.level===1?'cuatro':'cinco'} conjuros preparados de nivel 1. Hablar con los animales siempre está preparado.</p>
+    <fieldset className="level-wizard-fieldset"><legend>Trucos ({input.cantripIds.length})</legend>{DRUID_SPELL_RULES.filter(spell=>spell.level===0).map(spell=><label key={spell.id} className="field"><span><input type="checkbox" checked={input.cantripIds.includes(spell.id)} onChange={e=>toggleSpell('cantripIds',spell.id,e.target.checked)}/> {spell.name}</span></label>)}</fieldset>
+    <fieldset className="level-wizard-fieldset"><legend>Preparados ({input.preparedIds.length})</legend>{DRUID_SPELL_RULES.filter(spell=>spell.level===1&&spell.id!=='speak_with_animals').map(spell=><label key={spell.id} className="field"><span><input type="checkbox" checked={input.preparedIds.includes(spell.id)} onChange={e=>toggleSpell('preparedIds',spell.id,e.target.checked)}/> {spell.name}</span></label>)}</fieldset>
+   </section>
+  </CharacterCreationDialog>}
+  {levelUpOpen&&<DruidLevelUpWizard input={input} state={state} onClose={()=>setLevelUpOpen(false)} onConfirm={(next,state)=>{setInput(next);setState(state);setLevelUpOpen(false);setTab('forma_salvaje');}}/>}
+  {levelDownOpen&&<LevelDownDialog preview={downSummary} error={down?'':'El descenso no se puede validar.'} onClose={()=>setLevelDownOpen(false)} onConfirm={()=>{if(!down)return;setInput(down.input);setState(down.state);setTab('principal');setLevelDownOpen(false);}}/>}
+ </main>;
+}

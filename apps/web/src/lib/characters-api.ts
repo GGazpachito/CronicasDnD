@@ -1,9 +1,12 @@
 import { validateCharacterSnapshot, type CharacterSnapshot } from '../../../../packages/rules-engine/src/persistence';
 import { validateWizardCharacterSnapshot, type WizardCharacterSnapshot } from '../../../../packages/rules-engine/src/wizard-creation';
 import { validateWarlockCharacterSnapshot, type WarlockCharacterSnapshot } from '../../../../packages/rules-engine/src/warlock';
+import {validateDruidSnapshot,type DruidSnapshot} from '../../../../packages/rules-engine/src/druid';
 
-export type StoredCharacterSnapshot=CharacterSnapshot|WizardCharacterSnapshot|WarlockCharacterSnapshot;
+export type StoredCharacterSnapshot=CharacterSnapshot|WizardCharacterSnapshot|WarlockCharacterSnapshot|DruidSnapshot;
 export function validateStoredSnapshot(value:unknown):StoredCharacterSnapshot {
+  if(value&&typeof value==='object'&&!Array.isArray(value)&&(value as {schemaVersion?:unknown}).schemaVersion===5)
+    return validateDruidSnapshot(value);
   if(value&&typeof value==='object'&&!Array.isArray(value)&&(value as {schemaVersion?:unknown}).schemaVersion===4)
     return validateWarlockCharacterSnapshot(value);
   if(value&&typeof value==='object'&&!Array.isArray(value)&&(value as {schemaVersion?:unknown}).schemaVersion===3)

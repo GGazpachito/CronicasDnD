@@ -12,7 +12,7 @@ type Props = {
   name: string;
   species: string;
   background: string;
-  characterClass: 'Guerrero' | 'Mago' | 'Brujo';
+  characterClass: 'Guerrero' | 'Mago' | 'Brujo' | 'Druida';
   level: number;
   onChange: (profile: CharacterProfile) => void;
   onEditIdentity: () => void;

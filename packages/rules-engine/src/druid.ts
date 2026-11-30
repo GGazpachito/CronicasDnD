@@ -1,0 +1,174 @@
+/** Primera etapa del Druida SRD 5.2.1: niveles 1 y 2.
+ * Forma salvaje consulta exclusivamente el Bestiario compartido. Las decisiones
+ * de partida no se ejecutan sin la confirmación del jugador.
+ */
+import {ABILITIES,abilityModifiers,proficiencyBonus,type Ability,type AbilityScores} from './abilities';
+import {validateGeneratedAbilities,type AbilityGenerationMethod} from './ability-generation';
+import {BACKGROUNDS,SPECIES_NAMES,type BackgroundId,type SpeciesId} from './guided';
+import {calculateSkillBonuses,calculateSavingThrows,type Skill} from './proficiencies';
+import {validateCompanionSheets,type CompanionSheet} from './companions';
+import {BESTIARY_ENTRIES,challengeRatingValue,findBestiaryCreature,type BestiaryEntry} from './bestiary';
+import {DRUID_SPELL_RULES} from './shared-spell-catalog';
+import {validateCharacterProfile,type CharacterProfile} from './character-profile';
+
+export const DRUID_SKILL_OPTIONS:readonly Skill[]=['animal_handling','arcana','insight','medicine','nature','perception','religion','survival'];
+export type PrimalOrder='magician'|'warden';
+export type GuidedDruidInput=Readonly<{
+ classId:'druid';level:1|2;name:string;background:BackgroundId;species:SpeciesId;
+ assignedAbilities:AbilityScores;abilityGenerationMethod?:AbilityGenerationMethod;
+ increaseMode:'two_plus_one'|'three_ones';plusTwoAbility:Ability;plusOneAbility:Ability;
+ druidSkills:readonly Skill[];primalOrder:PrimalOrder;cantripIds:readonly string[];preparedIds:readonly string[];
+ /** Una forma es un ID del Bestiario, nunca un bloque de estadísticas copiado. */
+ knownForms?:readonly string[];level2HitDieRoll?:number;profile?:CharacterProfile;
+ companions?:readonly CompanionSheet[];
+}>;
+export type WildShapeState=Readonly<{remaining:number;activeShapeId:string|null}>;
+export type DruidDeathMarks=Readonly<{successes:readonly [boolean,boolean,boolean];failures:readonly [boolean,boolean,boolean]}>;
+export type DruidState=Readonly<{hitPointsCurrent:number;temporaryHitPoints:number;spellSlotsSpent:readonly boolean[];wildShape:WildShapeState;heroicInspiration:boolean;manualDeathMarks?:DruidDeathMarks}>;
+export type DruidSnapshot=Readonly<{schemaVersion:5;ruleset:'dnd-2024';input:GuidedDruidInput;druidState:DruidState}>;
+export type CalculatedDruid=Readonly<{
+ level:1|2;abilityScores:AbilityScores;abilityModifiers:Record<Ability,number>;proficiencyBonus:number;
+ savingThrowBonuses:Record<Ability,number>;skillBonuses:Record<Skill,number>;trainedSkills:ReadonlySet<Skill>;trainedSaves:ReadonlySet<Ability>;
+ maximumHitPoints:number;armorClass:number;initiative:number;spellSaveDC:number;spellAttackBonus:number;
+ cantripCount:number;preparedCount:number;slotCount:number;wildShapeMaximum:number;features:readonly string[];
+}>;
+const DRUID_SPELLS=new Map(DRUID_SPELL_RULES.map(spell=>[spell.id,spell]));
+export const DRUID_DEFAULT_FORMS=['rat','riding_horse','spider','wolf'] as const;
+export const DRUID_DEFAULT_CANTRIPS=['druidcraft','produce_flame'] as const;
+export const DRUID_DEFAULT_PREPARED=['charm_person','detect_magic','jump','thunderwave'] as const;
+
+export function wildShapeLimits(level:number){
+ if(!Number.isInteger(level)||level<1||level>20)throw new RangeError('Nivel de Druida inválido');
+ return {known:level>=8?8:level>=4?6:level>=2?4:0,
+  maximum:level>=17?4:level>=6?3:level>=2?2:0,
+  maxChallengeRating:level>=8?1:level>=4?0.5:0.25,fly:level>=8};
+}
+/** No se consideran bestias los dragones, feéricos ni los bloques de enjambre.
+ * Tampoco se ofrece el alias antiguo de la serpiente por duplicado.
+ */
+export function druidBestiaryBeasts():readonly BestiaryEntry[]{
+ return BESTIARY_ENTRIES.filter(entry=>entry.sheet.creatureType==='Bestia'&&entry.id!=='poisonous_snake');
+}
+export function druidShapeAdvice(level:number,entry:BestiaryEntry):readonly string[]{
+ const reasons:string[]=[];
+ if(level<2)reasons.push('Forma salvaje se desbloquea en el nivel 2.');
+ if(entry.sheet.creatureType!=='Bestia')reasons.push('La criatura no es una Bestia.');
+ const limits=wildShapeLimits(level);
+ if(challengeRatingValue(entry.sheet.challengeRating)>limits.maxChallengeRating)reasons.push(`El máximo recomendado es VD ${limits.maxChallengeRating}.`);
+ if(!limits.fly&&/vuelo/i.test(entry.sheet.speed))reasons.push('El vuelo se desbloquea en el nivel 8.');
+ return reasons;
+}
+function uniqueSpells(ids:readonly string[],level:0|1){
+ if(!Array.isArray(ids)||new Set(ids).size!==ids.length||ids.some(id=>DRUID_SPELLS.get(id)?.level!==level))throw new RangeError('Selección de conjuros del Druida no válida');
+}
+export function calculateDruid(input:GuidedDruidInput):CalculatedDruid{
+ if(!input||input.classId!=='druid'||(input.level!==1&&input.level!==2))throw new RangeError('Solo se admite Druida de niveles 1 y 2 en este paquete');
+ if(typeof input.name!=='string'||input.name.trim().length<1||input.name.length>120)throw new RangeError('Introduce el nombre del Druida');
+ validateGeneratedAbilities(input.assignedAbilities,input.abilityGenerationMethod??'standard_array');
+ if(input.profile!==undefined)validateCharacterProfile(input.profile);
+ const background=BACKGROUNDS[input.background];
+ if(!background||!Object.hasOwn(SPECIES_NAMES,input.species))throw new RangeError('Trasfondo o especie no disponibles');
+ const available:readonly Ability[]=background.abilities;
+ if(input.increaseMode!=='two_plus_one'&&input.increaseMode!=='three_ones')throw new RangeError('Método de mejora de trasfondo inválido');
+ if(input.increaseMode==='two_plus_one'&&(!available.includes(input.plusTwoAbility)||!available.includes(input.plusOneAbility)||input.plusTwoAbility===input.plusOneAbility))throw new RangeError('Elige dos características diferentes del trasfondo');
+ const scores={...input.assignedAbilities};
+ if(input.increaseMode==='three_ones')for(const a of available)scores[a]+=1;
+ else {scores[input.plusTwoAbility]+=2;scores[input.plusOneAbility]+=1;}
+ if(ABILITIES.some(a=>scores[a]>20))throw new RangeError('Las mejoras del trasfondo no pueden superar 20');
+ if(!Array.isArray(input.druidSkills)||input.druidSkills.length!==2||new Set(input.druidSkills).size!==2||input.druidSkills.some(skill=>!DRUID_SKILL_OPTIONS.includes(skill)||background.skills.includes(skill as never)))throw new RangeError('Selecciona dos habilidades distintas del Druida no concedidas por el trasfondo');
+ if(input.companions!==undefined)validateCompanionSheets(input.companions);
+ if(input.primalOrder!=='magician'&&input.primalOrder!=='warden')throw new RangeError('Selecciona la Orden Primordial');
+ uniqueSpells(input.cantripIds,0);uniqueSpells(input.preparedIds,1);
+ if(input.cantripIds.length!==(input.primalOrder==='magician'?3:2))throw new RangeError('El Druida conoce dos trucos; Mago de la naturaleza añade uno');
+ if(input.preparedIds.length!==(input.level===1?4:5))throw new RangeError(`El Druida de nivel ${input.level} prepara ${input.level===1?4:5} conjuros`);
+ if(input.level===1&&(input.knownForms!==undefined||input.level2HitDieRoll!==undefined))throw new RangeError('Forma salvaje no está disponible en nivel 1');
+ if(input.level===2){
+  if(input.knownForms===undefined||input.knownForms.length!==4||new Set(input.knownForms).size!==4||input.knownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('El Druida debe registrar cuatro formas distintas del bestiario');
+  if(input.level2HitDieRoll!==undefined&&(!Number.isInteger(input.level2HitDieRoll)||input.level2HitDieRoll<1||input.level2HitDieRoll>8))throw new RangeError('Dado de golpe d8 inválido');
+ }
+ const abilityMods=abilityModifiers(scores) as Record<Ability,number>;
+ const pb=proficiencyBonus(input.level);
+ const trainedSkills=new Set<Skill>([...background.skills,...input.druidSkills]);
+ const skillBonuses={...calculateSkillBonuses(scores,input.level,{skills:[...trainedSkills]})};
+ if(input.primalOrder==='magician')for(const skill of ['arcana','nature'] as const)skillBonuses[skill]+=Math.max(1,abilityMods.wisdom);
+ const trainedSaves=new Set<Ability>(['intelligence','wisdom']);
+ const slotCount=input.level===1?2:3;
+ const maximumHitPoints=8+abilityMods.constitution+(input.level===2?(input.level2HitDieRoll??5)+abilityMods.constitution:0)+(input.species==='dwarf'?input.level:0);
+ return {level:input.level,abilityScores:scores,abilityModifiers:abilityMods,proficiencyBonus:pb,
+  savingThrowBonuses:calculateSavingThrows(scores,input.level,{savingThrows:[...trainedSaves]}) as Record<Ability,number>,skillBonuses,
+  trainedSkills,trainedSaves,maximumHitPoints,armorClass:13+abilityMods.dexterity,initiative:abilityMods.dexterity,
+  spellSaveDC:8+pb+abilityMods.wisdom,spellAttackBonus:pb+abilityMods.wisdom,
+  cantripCount:input.cantripIds.length,preparedCount:input.preparedIds.length,slotCount,
+  wildShapeMaximum:wildShapeLimits(input.level).maximum,
+  features:['Lanzamiento de conjuros','Druídico',`Orden Primordial: ${input.primalOrder==='magician'?'Mago de la naturaleza':'Guardián'}`,...(input.level>=2?['Forma salvaje','Compañero salvaje']:[])],
+ };
+}
+export function initialDruidState(input:GuidedDruidInput):DruidState{
+ const sheet=calculateDruid(input);
+ return {hitPointsCurrent:sheet.maximumHitPoints,temporaryHitPoints:0,spellSlotsSpent:Array.from({length:sheet.slotCount},()=>false),
+  wildShape:{remaining:sheet.wildShapeMaximum,activeShapeId:null},heroicInspiration:false};
+}
+export function validateDruidState(input:GuidedDruidInput,state:DruidState):void{
+ const sheet=calculateDruid(input);
+ if(!state||!Number.isInteger(state.hitPointsCurrent)||state.hitPointsCurrent<0||state.hitPointsCurrent>sheet.maximumHitPoints||!Number.isInteger(state.temporaryHitPoints)||state.temporaryHitPoints<0||state.temporaryHitPoints>9999)throw new RangeError('Puntos de golpe de Druida inválidos');
+ if(!Array.isArray(state.spellSlotsSpent)||state.spellSlotsSpent.length!==sheet.slotCount||state.spellSlotsSpent.some(x=>typeof x!=='boolean'))throw new RangeError('Ranuras mágicas del Druida inválidas');
+ const wild=state.wildShape;
+ if(!wild||!Number.isInteger(wild.remaining)||wild.remaining<0||wild.remaining>sheet.wildShapeMaximum||wild.activeShapeId!==null&&(!input.knownForms?.includes(wild.activeShapeId)||input.level<2))throw new RangeError('Recursos de Forma salvaje inválidos');
+ if(typeof state.heroicInspiration!=='boolean')throw new RangeError('Inspiración heroica inválida');
+ if(state.manualDeathMarks){
+  if(Object.keys(state.manualDeathMarks).some(key=>!['successes','failures'].includes(key))||!['successes','failures'].every(key=>Array.isArray(state.manualDeathMarks?.[key as keyof DruidDeathMarks])&&state.manualDeathMarks[key as keyof DruidDeathMarks].length===3&&state.manualDeathMarks[key as keyof DruidDeathMarks].every(value=>typeof value==='boolean')))throw new RangeError('Salvaciones de muerte inválidas');
+ }
+}
+export function makeDruidSnapshot(input:GuidedDruidInput,state:DruidState):DruidSnapshot{
+ validateDruidState(input,state);
+ return {schemaVersion:5,ruleset:'dnd-2024',input,druidState:state};
+}
+export function validateDruidSnapshot(raw:unknown):DruidSnapshot{
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError('Guardado de Druida inválido');
+ const source=raw as Record<string,unknown>;
+ if(source.schemaVersion!==5||source.ruleset!=='dnd-2024'||Object.keys(source).some(key=>!['schemaVersion','ruleset','input','druidState'].includes(key)))throw new RangeError('Versión o estructura de Druida incompatible');
+ const allowed=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','druidSkills','primalOrder','cantripIds','preparedIds','knownForms','level2HitDieRoll','profile','companions'];
+ if(!source.input||typeof source.input!=='object'||Array.isArray(source.input)||Object.keys(source.input).some(key=>!allowed.includes(key)))throw new RangeError('Elecciones del Druida desconocidas');
+ if(!source.druidState||typeof source.druidState!=='object'||Array.isArray(source.druidState)||Object.keys(source.druidState).some(key=>!['hitPointsCurrent','temporaryHitPoints','spellSlotsSpent','wildShape','heroicInspiration','manualDeathMarks'].includes(key)))throw new RangeError('Estado del Druida desconocido');
+ const input=source.input as GuidedDruidInput,state=source.druidState as DruidState;
+ makeDruidSnapshot(input,state);
+ if(Object.keys(state.wildShape).some(key=>!['remaining','activeShapeId'].includes(key)))throw new RangeError('Datos extraños de Forma salvaje');
+ return JSON.parse(JSON.stringify(source)) as DruidSnapshot;
+}
+export function advanceDruidToLevelTwo(input:GuidedDruidInput,state:DruidState,choices:{knownForms:readonly string[];preparedIds:readonly string[];level2HitDieRoll?:number}){
+ if(input.level!==1)throw new RangeError('La transición es exclusivamente de nivel 1 a 2');
+ validateDruidState(input,state);
+ const next:GuidedDruidInput={...input,level:2,knownForms:[...choices.knownForms],preparedIds:[...choices.preparedIds],level2HitDieRoll:choices.level2HitDieRoll};
+ const sheet=calculateDruid(next),old=calculateDruid(input);
+ const out:DruidState={...state,hitPointsCurrent:Math.max(0,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent)),spellSlotsSpent:[...state.spellSlotsSpent,false],wildShape:{remaining:2,activeShapeId:null}};
+ validateDruidState(next,out);return {input:next,state:out};
+}
+export function lowerDruidToLevelOne(input:GuidedDruidInput,state:DruidState){
+ if(input.level!==2)throw new RangeError('Solo puedes descender del nivel 2 al 1');
+ validateDruidState(input,state);
+ const {knownForms,level2HitDieRoll,...rest}=input;void knownForms;void level2HitDieRoll;
+ const previous:GuidedDruidInput={...rest,level:1,preparedIds:input.preparedIds.slice(0,4)};
+ const sheet=calculateDruid(previous),old=calculateDruid(input);
+ const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,2),wildShape:{remaining:0,activeShapeId:null}};
+ validateDruidState(previous,out);return {input:previous,state:out};
+}
+export function activateDruidWildShape(input:GuidedDruidInput,state:DruidState,formId:string):DruidState{
+ validateDruidState(input,state);
+ if(input.level<2||!input.knownForms?.includes(formId)||!findBestiaryCreature(formId))throw new RangeError('La forma no figura entre las conocidas');
+ if(state.wildShape.remaining<1)throw new RangeError('No quedan usos de Forma salvaje; consulta al director de juego');
+ return {...state,temporaryHitPoints:Math.max(state.temporaryHitPoints,input.level),wildShape:{remaining:state.wildShape.remaining-1,activeShapeId:formId}};
+}
+export function dismissDruidWildShape(state:DruidState):DruidState{return {...state,wildShape:{...state.wildShape,activeShapeId:null}};}
+/** Ajuste explícito para registrar gastos/recuperaciones acordados en la mesa. */
+export function adjustDruidWildShapeUses(input:GuidedDruidInput,state:DruidState,delta:-1|1):DruidState{
+ validateDruidState(input,state);
+ return {...state,wildShape:{...state.wildShape,remaining:Math.max(0,Math.min(wildShapeLimits(input.level).maximum,state.wildShape.remaining+delta))}};
+}
+export function shortRestDruid(input:GuidedDruidInput,state:DruidState):DruidState{
+ validateDruidState(input,state);
+ return {...state,wildShape:{...state.wildShape,remaining:Math.min(wildShapeLimits(input.level).maximum,state.wildShape.remaining+1)}};
+}
+export function longRestDruid(input:GuidedDruidInput,state:DruidState):DruidState{
+ validateDruidState(input,state);
+ return {...state,hitPointsCurrent:calculateDruid(input).maximumHitPoints,temporaryHitPoints:0,spellSlotsSpent:state.spellSlotsSpent.map(()=>false),wildShape:{remaining:wildShapeLimits(input.level).maximum,activeShapeId:null}};
+}

@@ -12,26 +12,29 @@ export const SHEET_TABS = [
   { id: "combate", label: "Combate", shortLabel: "Combate", number: "07" },
 ] as const;
 
-export type SheetTab = (typeof SHEET_TABS)[number]["id"];
+export const WILD_SHAPE_TAB={id:'forma_salvaje',label:'Forma salvaje',shortLabel:'Formas',number:'08'} as const;
+export type SheetTab = (typeof SHEET_TABS)[number]["id"]|typeof WILD_SHAPE_TAB.id;
 
 type CharacterTabsProps = {
   activeTab: SheetTab;
   onChange: (tab: SheetTab) => void;
+  showWildShape?:boolean;
 };
 
 /**
- * Navegación de la hoja. La página padre conserva montados los siete paneles
+ * Navegación de la hoja. La página padre conserva montados los paneles
  * para no reiniciar formularios ni estados de los módulos al cambiar de pestaña.
  */
-export default function CharacterTabs({ activeTab, onChange }: CharacterTabsProps) {
+export default function CharacterTabs({ activeTab, onChange,showWildShape=false }: CharacterTabsProps) {
+  const tabs:readonly {id:SheetTab;label:string;shortLabel:string;number:string}[]=showWildShape?[...SHEET_TABS,WILD_SHAPE_TAB]:SHEET_TABS;
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
-    const current = SHEET_TABS.findIndex(tab => tab.id === activeTab);
+    const current = tabs.findIndex(tab => tab.id === activeTab);
     const next = event.key === "Home" ? 0
-      : event.key === "End" ? SHEET_TABS.length - 1
-      : (current + (event.key === "ArrowRight" ? 1 : -1) + SHEET_TABS.length) % SHEET_TABS.length;
-    onChange(SHEET_TABS[next].id);
+      : event.key === "End" ? tabs.length - 1
+      : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+    onChange(tabs[next].id);
     // El contenido de la página no se desmonta: el botón existe antes del render.
     const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>("[role='tab']");
     buttons[next]?.focus();
@@ -39,7 +42,7 @@ export default function CharacterTabs({ activeTab, onChange }: CharacterTabsProp
 
   return (
     <nav className="sheet-tabs" role="tablist" aria-label="Secciones de la hoja de personaje" onKeyDown={handleKeyDown}>
-      {SHEET_TABS.map(tab => (
+      {tabs.map(tab => (
         <button
           type="button"
           role="tab"

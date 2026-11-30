@@ -22,6 +22,8 @@ Implementación: `apps/web/src/components/CharacterTabs.tsx`. Orden e identifica
 | 6 | `companions` | Compañeros | `SharedCompanionsPanel` en **todas** las clases, incluso sin rasgos de invocación; debajo, extensiones específicas |
 | 7 | `combate` | Combate | Pestaña universal reservada al futuro sistema, sin alterar las otras pestañas |
 
+**Extensión aprobada, paso 100:** Druida añade `forma_salvaje` como **octava pestaña**, solo desde nivel 2. La navegación sigue siendo el componente `CharacterTabs` compartido (`showWildShape`); no existe un segundo sistema de pestañas. El contenido específico reside en `DruidWildShapePanel`, que consulta `CreatureStatBlock` mediante IDs del Bestiario, sin duplicar estadísticas.
+
 Identidad visual compartida en la cabecera (`CharacterHeader`), guardado/carga (`SaveLoadPanel`) y pestañas (`CharacterTabs`). No hacer otra navegación solo para Mago o Brujo. La pantalla común `apps/web/src/app/load/page.tsx` debe mostrar «Abrir» y «Eliminar personaje» como acciones independientes. Borrar exige confirmación y la revisión vigente del registro para no eliminar modificaciones concurrentes.
 
 ## Principal: estructura obligatoria
@@ -114,7 +116,7 @@ Selector único: `AbilityScoreMethodPicker.tsx`, motor `ability-generation.ts`.
 
 ## Lista de comprobación para CADA futura clase/subclase
 
-- [ ] Usa exactamente `CharacterTabs` y sus siete pestañas en el mismo orden.
+- [ ] Usa `CharacterTabs` con las siete pestañas universales en el mismo orden. Las pestañas exclusivas de una clase requieren una extensión explícita del componente común; ejemplo: `forma_salvaje` del Druida desde nivel 2.
 - [ ] Usa `SharedPrincipalSheet` y controles de salud, muerte e inspiración con mismos estilos y posición.
 - [ ] Presenta Percepción pasiva, Movimiento y origen, Salvaciones de muerte e Inspiración, aunque la clase no tenga magia.
 - [ ] Usa `TraitsPanel`, `EquipmentPanel` y `CharacterProfilePanel`; este último recibe `characterClass` con la clase real, nunca un literal fijo.

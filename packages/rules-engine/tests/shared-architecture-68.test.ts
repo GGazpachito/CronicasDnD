@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {WIZARD_SPELL_RULES} from '../src/wizard-spell-details';
 import {WARLOCK_LEVEL_ONE_CANTRIPS,WARLOCK_LEVEL_ONE_SPELLS,WARLOCK_LEVEL_TWO_SPELLS,WARLOCK_LEVEL_THREE_SPELLS,WARLOCK_FIEND_LEVEL_THREE_SPELLS,WARLOCK_FIEND_LEVEL_FIVE_SPELLS} from '../src/warlock-spells';
-import {SHARED_SPELL_RULES,SHARED_CLASS_SPELL_LISTS,WIZARD_SPELL_IDS,WARLOCK_SPELL_IDS} from '../src/shared-spell-catalog';
+import {SHARED_SPELL_RULES,SHARED_CLASS_SPELL_LISTS,WIZARD_SPELL_IDS,WARLOCK_SPELL_IDS,DRUID_SPELL_IDS} from '../src/shared-spell-catalog';
 import {EMPTY_COMPANION,validateCompanionSheets} from '../src/companions';
 import {rollAbilityScore4d6,DEFAULT_POINT_BUY,POINT_BUY_EXAMPLE,pointBuySpent} from '../src/ability-generation';
 import {makeWarlockCharacterSnapshot,validateWarlockCharacterSnapshot,initialWarlockOneState,type GuidedWarlockInput} from '../src/warlock';
@@ -12,14 +12,15 @@ const warlock:GuidedWarlockInput={classId:'warlock',level:1,name:'Brujo de prueb
  equipmentChoice:'equipment',cantripIds:['eldritch_blast','prestidigitation'],preparedIds:['hex','charm_person'],invocations:['pact_of_blade']};
 
 describe('Paso 68: hoja común, biblioteca y compañeros',()=>{
- it('la biblioteca integra todas las fichas de Mago y Brujo sin duplicados',()=>{
+ it('la biblioteca integra las fichas de Mago, Brujo y Druida sin duplicados',()=>{
   const ids=SHARED_SPELL_RULES.map(spell=>spell.id);
   expect(ids.length).toBe(new Set(ids).size);
   for(const spell of WIZARD_SPELL_RULES)expect(ids).toContain(spell.id);
   for(const spell of [...WARLOCK_LEVEL_ONE_CANTRIPS,...WARLOCK_LEVEL_ONE_SPELLS,...WARLOCK_LEVEL_TWO_SPELLS,...WARLOCK_LEVEL_THREE_SPELLS,...WARLOCK_FIEND_LEVEL_THREE_SPELLS,...WARLOCK_FIEND_LEVEL_FIVE_SPELLS])expect(ids).toContain(spell.id);
-  expect(SHARED_CLASS_SPELL_LISTS.map(list=>list.id)).toEqual(['wizard','warlock','fiend']);
+  expect(SHARED_CLASS_SPELL_LISTS.map(list=>list.id)).toEqual(['wizard','warlock','druid','fiend']);
   expect(WIZARD_SPELL_IDS.size).toBe(WIZARD_SPELL_RULES.length);
   expect(WARLOCK_SPELL_IDS.size).toBeGreaterThanOrEqual(39);
+  expect(DRUID_SPELL_IDS.length).toBeGreaterThan(0);
  });
  it('compra de puntos comienza en 8, respeta presupuesto y 4d6 descarta el menor',()=>{
   expect(Object.values(DEFAULT_POINT_BUY)).toEqual([8,8,8,8,8,8]);
