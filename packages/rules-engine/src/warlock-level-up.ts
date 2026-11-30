@@ -988,7 +988,7 @@ export type WarlockLevelNineteenChoices=Readonly<{
  mysticArcanum7Id:typeof WARLOCK_SEVENTH_LEVEL_IDS[number];
  mysticArcanum8Id:typeof WARLOCK_EIGHTH_LEVEL_IDS[number];
  mysticArcanum9Id:typeof WARLOCK_NINTH_LEVEL_IDS[number];
- epicBoon:WarlockEpicBoonChoice;level19HitDieRoll:number;
+ epicBoon?:WarlockEpicBoonChoice;level19Feat?:GuidedWarlockInput['level19Feat'];level19HitDieRoll:number;
  lessonsFeat?:'alert'|'savage_attacker';tomeCantripIds?:readonly string[];tomeRitualIds?:readonly string[];
 }>;
 
@@ -997,6 +997,7 @@ export function advanceWarlockToLevelNineteen(input:GuidedWarlockInput,state:War
  input:GuidedWarlockInput;state:WarlockOneState;
 }{
  if(input.level!==18||input.subclassId!=='fiend')throw new RangeError('Solo puedes subir a nivel 19 desde Brujo Infernal de nivel 18');
+ if(Boolean(choices.epicBoon)===Boolean(choices.level19Feat))throw new RangeError('Elige un beneficio épico o una dote alternativa de nivel 19');
  const previous=makeWarlockCharacterSnapshot(input,state);
  if(!Array.isArray(choices.invocations)||choices.invocations.length!==10||!hasValidWarlockInvocationMultiplicity(choices.invocations)||preservedWarlockInvocations(input.invocations,choices.invocations)<9)
   throw new RangeError('Mantén diez invocaciones; sustituye como máximo una anterior');
@@ -1027,7 +1028,7 @@ export function advanceWarlockToLevelNineteen(input:GuidedWarlockInput,state:War
  const tome=selectedInvocations.includes('pact_of_tome');
  const chooseTome=(options:readonly {id:string}[],selected:readonly string[]|undefined,existing:readonly string[]|undefined,count:number,forbidden:readonly string[])=>
   selected??existing??options.filter(option=>!forbidden.includes(option.id)).slice(0,count).map(option=>option.id);
- const nextInput:GuidedWarlockInput={...input,level:19,level19HitDieRoll:choices.level19HitDieRoll,level19History:history,epicBoon:choices.epicBoon,
+ const nextInput:GuidedWarlockInput={...input,level:19,level19HitDieRoll:choices.level19HitDieRoll,level19History:history,epicBoon:choices.epicBoon,level19Feat:choices.level19Feat,
   mysticArcanum6Id:choices.mysticArcanum6Id,mysticArcanum7Id:choices.mysticArcanum7Id,mysticArcanum8Id:choices.mysticArcanum8Id,mysticArcanum9Id:choices.mysticArcanum9Id,
   invocations:selectedInvocations,invocationOptions:resolveWarlockInvocationOptions(input,choices.invocations,choices.invocationOptions),cantripIds:choices.cantripIds,preparedIds:choices.preparedIds,
   lessonsFeat:selectedInvocations.includes('lessons_of_the_first_ones')?choices.lessonsFeat:undefined,
@@ -1154,8 +1155,8 @@ export function previewWarlockLevelDown(input:GuidedWarlockInput,state:WarlockOn
  if(input.level===19){
   const previous=makeWarlockCharacterSnapshot(input,state),history=input.level19History;
   if(!history)throw new RangeError('No hay historial para regresar al nivel 18');
-  const {level19HitDieRoll,level19History,epicBoon,invocations,cantripIds,preparedIds,lessonsFeat,pactWeaponId,tomeCantripIds,tomeRitualIds,mysticArcanum6Id,mysticArcanum7Id,mysticArcanum8Id,mysticArcanum9Id,...rest}=input;
-  void level19HitDieRoll;void level19History;void epicBoon;void invocations;void cantripIds;void preparedIds;void lessonsFeat;void pactWeaponId;void tomeCantripIds;void tomeRitualIds;void mysticArcanum6Id;void mysticArcanum7Id;void mysticArcanum8Id;void mysticArcanum9Id;
+  const {level19HitDieRoll,level19History,epicBoon,level19Feat,invocations,cantripIds,preparedIds,lessonsFeat,pactWeaponId,tomeCantripIds,tomeRitualIds,mysticArcanum6Id,mysticArcanum7Id,mysticArcanum8Id,mysticArcanum9Id,...rest}=input;
+  void level19HitDieRoll;void level19History;void epicBoon;void level19Feat;void invocations;void cantripIds;void preparedIds;void lessonsFeat;void pactWeaponId;void tomeCantripIds;void tomeRitualIds;void mysticArcanum6Id;void mysticArcanum7Id;void mysticArcanum8Id;void mysticArcanum9Id;
   const nextInput:GuidedWarlockInput={...rest,level:18,invocations:history.invocations,invocationOptions:history.invocationOptions,cantripIds:history.cantripIds,preparedIds:history.preparedIds,
    mysticArcanum6Id:history.mysticArcanum6Id,mysticArcanum7Id:history.mysticArcanum7Id,mysticArcanum8Id:history.mysticArcanum8Id,mysticArcanum9Id:history.mysticArcanum9Id,
    ...(history.lessonsFeat?{lessonsFeat:history.lessonsFeat}:{}),

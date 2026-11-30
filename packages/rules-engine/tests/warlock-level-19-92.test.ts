@@ -31,6 +31,18 @@ const choices19={
 };
 
 describe('Actualización 92: Brujo Infernal nivel 19 · SRD 5.2.1',()=>{
+ it('actualización 99: Brujo elige Presa como dote alternativa, guarda y revierte sus efectos',()=>{
+  const next=advanceWarlockToLevelNineteen(l18.input,l18.state,{...choices19,epicBoon:undefined,level19Feat:{mode:'feat',feat:'grappler',first:'dexterity'}});
+  const sheet=calculateWarlockOne(next.input,next.state);
+  expect(next.input.epicBoon).toBeUndefined();
+  expect(sheet.abilityScores.dexterity).toBe(calculateWarlockOne(l18.input).abilityScores.dexterity+1);
+  const saved=validateWarlockCharacterSnapshot(makeWarlockCharacterSnapshot(next.input,next.state));
+  expect(saved.input.level19Feat?.feat).toBe('grappler');
+  const down=previewWarlockLevelDown(saved.input,saved.warlockState);
+  expect(down.snapshot.input.level19Feat).toBeUndefined();
+  expect(calculateWarlockOne(down.snapshot.input).abilityScores.dexterity).toBe(calculateWarlockOne(l18.input).abilityScores.dexterity);
+  expect(()=>advanceWarlockToLevelNineteen(l18.input,l18.state,{...choices19,level19Feat:{mode:'plus_two',first:'constitution'}})).toThrow(/elige/i);
+ });
  it('obtiene dote épica, +1 a característica, visión verdadera y quince conjuros preparados',()=>{
   const next=advanceWarlockToLevelNineteen(l18.input,l18.state,choices19);
   const sheet=calculateWarlockOne(next.input,next.state);

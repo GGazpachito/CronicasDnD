@@ -67,6 +67,14 @@ describe('Actualización 51.2: retroceso de nivel con confirmación y conservaci
   expect(result.snapshot.input.epicBoon).toBe(undefined);
   expect(result.snapshot.input.inventoryActions).toEqual(current.inventoryActions);
  });
+ it('Guerrero 19→18 descarta la dote alternativa y revierte sus efectos',()=>{
+  const before=atLevel(18);
+  const nineteen=buildFighterLevelUpCandidate(before,{level19Feat:{mode:'feat',feat:'grappler',first:'strength'}});
+  const down=previewFighterLevelDown(nineteen,null);
+  expect(down.snapshot.input.level19Feat).toBeUndefined();
+  expect(down.snapshot.input.epicBoon).toBeUndefined();
+  expect(calculateGuidedFighter(down.snapshot.input).sheet.abilityScores.strength).toBe(calculateGuidedFighter(before).sheet.abilityScores.strength);
+ });
  it('Guerrero conserva daño y recursos gastados, y recorta solo lo incompatible',()=>{
   const current=atLevel(10),sheet=calculateGuidedFighter(current).sheet;
   let game=applyAdventureAction(initialAdventureState(sheet),{type:'damage',amount:13},sheet).state;

@@ -42,6 +42,12 @@ export function collectWizardTraits(input:GuidedWizardInput,view:WizardLevelOneV
         ...(id==='truesight'?[`Visión verdadera: ${view.truesightFeet} pies.`]:[]),
         ...(id==='spell_recall'?['La tirada de 1d4 se realiza en Hechizos tras elegir el nivel de ranura (1–4); el resultado informa, pero no altera marcas.']:[])]);
   }
+  if(input.level>=19&&input.level19Feat){
+    const choice=input.level19Feat;
+    add('wizard:level19_feat',choice.mode==='feat'?ALTERNATIVE_FEATS[choice.feat!]:'Mejora de característica','Mago · nivel 19','feats',
+      choice.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[choice.feat!]:choice.mode==='plus_two'?`+2 a ${choice.first}`:`+1 a ${choice.first} y +1 a ${choice.second}`,
+      'Elección alternativa al beneficio épico del nivel 19, incluida en el historial y en el cálculo de las estadísticas.',choice.mode==='feat'&&choice.feat==='grappler'?'partial':'calculated');
+  }
   for(const level of [4,8,12,16] as const){
     const choice=input[`level${level}Improvement`];
     if(input.level<level||!choice||choice.mode!=='feat'||!choice.feat)continue;

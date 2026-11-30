@@ -22,7 +22,8 @@ import {WIZARD_LEVEL_SEVEN_SPELLS} from './wizard-seventh-level';
 import {WIZARD_LEVEL_EIGHT_SPELLS} from './wizard-eighth-level';
 import {WIZARD_LEVEL_NINE_SPELLS} from './wizard-ninth-level';
 import {wizardMasteryCastingTime} from './wizard-mastery';
-import {applyWizardEpicBoon,type WizardEpicBoonChoice} from './wizard-epic-boons';
+import type {WizardEpicBoonChoice} from './wizard-epic-boons';
+import {applyLevel19Choice,type Level19AlternativeFeat} from './level19-feats';
 import type {BackgroundEquipmentChoice} from './background-equipment';
 import {validateWizardSpellSelection,type WizardSpellSelection} from './wizard-spell-library';
 import {selectedAlternativeFeats,type AbilityImprovementChoice} from './feats';
@@ -146,6 +147,7 @@ export type GuidedWizardInput=Readonly<{
   spellMasteryIds?:readonly [string,string];
   /** Nivel 19: selección explícita de dote épica y característica que aumenta. */
   epicBoon?:WizardEpicBoonChoice;
+  level19Feat?:Level19AlternativeFeat;
   /** Nivel 20: dos conjuros distintos de nivel 3 del libro, siempre preparados. */
   signatureSpellIds?:readonly [string,string];
 }>;
@@ -198,14 +200,14 @@ export function calculateGuidedWizard(input:GuidedWizardInput):WizardLevelOneVie
   for(const ability of allowed)scores[ability]++;
  }else throw new RangeError('Método de mejoras no válido');
  if(ABILITIES.some(a=>scores[a]>20))throw new RangeError('Mejora de trasfondo excede 20');
- const featHistory:readonly (AbilityImprovementChoice|undefined)[]=[input.level4Improvement,input.level8Improvement,input.level12Improvement,input.level16Improvement];
+ const featHistory:readonly (AbilityImprovementChoice|undefined)[]=[input.level4Improvement,input.level8Improvement,input.level12Improvement,input.level16Improvement,input.level19Feat];
  const featContext=(i:number)=>({classId:'wizard' as const,backgroundFeat:bg.feat,humanFeat:input.humanFeat,otherFeats:featHistory.slice(0,i)});
  const level4Scores=input.level>=4?applyFighterAbilityImprovement(scores,input.level4Improvement!,4,featContext(0)):scores;
  const level8Scores=input.level>=8?applyFighterAbilityImprovement(level4Scores,input.level8Improvement!,8,featContext(1)):level4Scores;
  const level12Scores=input.level>=12?applyFighterAbilityImprovement(level8Scores,input.level12Improvement!,12,featContext(2)):level8Scores;
  const level16Scores=input.level>=16?applyFighterAbilityImprovement(level12Scores,input.level16Improvement!,16,featContext(3)):level12Scores;
- if(input.level<19&&input.epicBoon!==undefined)throw new RangeError('El beneficio épico solo está disponible desde nivel 19');
- const finalScores=input.level>=19?applyWizardEpicBoon(level16Scores,input.epicBoon!):level16Scores;
+ if(input.level<19&&(input.epicBoon!==undefined||input.level19Feat!==undefined))throw new RangeError('La dote de nivel 19 todavía no está disponible');
+ const finalScores=input.level>=19?applyLevel19Choice(level16Scores,input,featContext(4)):level16Scores;
  if(input.level<4&&input.level4Improvement!==undefined)throw new RangeError('Mejora de nivel 4 no disponible todavía');
  if(input.level<8&&input.level8Improvement!==undefined)throw new RangeError('Mejora de nivel 8 no disponible todavía');
  if(input.level<12&&input.level12Improvement!==undefined)throw new RangeError('Mejora de nivel 12 no disponible todavía');
@@ -290,7 +292,7 @@ export function calculateGuidedWizard(input:GuidedWizardInput):WizardLevelOneVie
  if(input.spellSelection!==undefined)validateWizardSpellSelection(input.spellSelection);
  const bonuses=abilityModifiers(finalScores);
  const proficiency=[...new Set<Skill>([...bg.skills as readonly Skill[],...input.wizardSkills,...(input.species==='human'?[input.humanSkill!]:[])])];
- const earnedFeats=selectedAlternativeFeats(featHistory.slice(0,input.level>=16?4:input.level>=12?3:input.level>=8?2:input.level>=4?1:0));
+ const earnedFeats=selectedAlternativeFeats(featHistory.slice(0,input.level>=19?5:input.level>=16?4:input.level>=12?3:input.level>=8?2:input.level>=4?1:0));
  const featSpells:SpellGrant[]=[];
  const featToolIds:string[]=[];
  for(const earned of earnedFeats){
@@ -302,7 +304,7 @@ export function calculateGuidedWizard(input:GuidedWizardInput):WizardLevelOneVie
   }
   if(feat==='magic_initiate'){
    const choice=validateHumanOriginFeat(feat,details,input.level);
-   if(choice.magicInitiate)featSpells.push(...grantsFromMagicInitiate(choice.magicInitiate,'level_feat').map(grant=>({...grant,sourceInstance:`nivel ${[4,8,12,16][featHistory.indexOf(earned)]}`})));
+   if(choice.magicInitiate)featSpells.push(...grantsFromMagicInitiate(choice.magicInitiate,'level_feat').map(grant=>({...grant,sourceInstance:`nivel ${[4,8,12,16,19][featHistory.indexOf(earned)]}`})));
   }
  }
  const inventory=wizardInventory(input);
@@ -373,7 +375,7 @@ export function validateWizardCharacterSnapshot(raw:unknown):WizardCharacterSnap
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError('Guardado de Mago inválido');
  const value=raw as Record<string,unknown>;
  if(value.schemaVersion!==3||value.ruleset!=='dnd-2024'||Object.keys(value).some(k=>!['schemaVersion','ruleset','input','wizardState'].includes(k)))throw new RangeError('Versión o estructura de Mago incorrectas');
-const permitted=['levelHitPointRolls','companions','abilityGenerationMethod','spellSelection','scholarSkill','subclass','evokerBonusSpellIds','level4Improvement','evokerLevelThreeSpellId','evokerLevelFourSpellId','level8Improvement','level12Improvement','level16Improvement','evokerLevelFiveSpellId','evokerLevelSixSpellId','evokerLevelSevenSpellId','evokerLevelEightSpellId','evokerLevelNineSpellId','spellMasteryIds','epicBoon','signatureSpellIds','classId','level','name','profile','background','species','assignedAbilities','increaseMode','plusTwoAbility','plusOneAbility','wizardSkills','humanSkill','humanFeat','humanSize','elfLineage','equipmentChoice','backgroundEquipment','inventoryActions','cantripIds','spellbookIds','preparedIds'];
+const permitted=['levelHitPointRolls','companions','abilityGenerationMethod','spellSelection','scholarSkill','subclass','evokerBonusSpellIds','level4Improvement','evokerLevelThreeSpellId','evokerLevelFourSpellId','level8Improvement','level12Improvement','level16Improvement','evokerLevelFiveSpellId','evokerLevelSixSpellId','evokerLevelSevenSpellId','evokerLevelEightSpellId','evokerLevelNineSpellId','spellMasteryIds','epicBoon','level19Feat','signatureSpellIds','classId','level','name','profile','background','species','assignedAbilities','increaseMode','plusTwoAbility','plusOneAbility','wizardSkills','humanSkill','humanFeat','humanSize','elfLineage','equipmentChoice','backgroundEquipment','inventoryActions','cantripIds','spellbookIds','preparedIds'];
  if(!value.input||typeof value.input!=='object'||Array.isArray(value.input)||Object.keys(value.input as Record<string,unknown>).some(key=>!permitted.includes(key)))throw new RangeError('La creación de Mago incluye campos desconocidos');
  let clean:GuidedWizardInput;
  try{const json=JSON.stringify(value.input);if(json.length>120_000)throw new Error();clean=JSON.parse(json) as GuidedWizardInput;}catch{throw new RangeError('Datos de Mago demasiado grandes o no serializables');}

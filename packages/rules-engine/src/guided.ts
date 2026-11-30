@@ -13,7 +13,8 @@ import { validateMagicInitiate, grantsFromMagicInitiate, elfLineageSpells, type 
 import { combineStartingInventory, validateBackgroundEquipment, GAMING_SETS, type BackgroundEquipmentChoice, type StartingInventory } from './background-equipment';
 import { replayInventory, equippedArmor, hasEquippedShield, type InventoryAction, type InventoryState } from './inventory';
 import {collectMagicWardBonuses} from './magic-wards';
-import {applyEpicBoon,type EpicBoonChoice} from './epic-boons';
+import type {EpicBoonChoice} from './epic-boons';
+import {applyLevel19Choice,type Level19AlternativeFeat} from './level19-feats';
 import {applyFighterLevel4Improvement,applyFighterLevel6Improvement,applyFighterLevel8Improvement,applyFighterLevel12Improvement,applyFighterLevel14Improvement,applyFighterLevel16Improvement,type FighterLevel4Improvement,type FighterLevel6Improvement,type FighterLevel8Improvement,type FighterLevel12Improvement,type FighterLevel14Improvement,type FighterLevel16Improvement} from './progression';
 import {selectedAlternativeFeats,featFightingStyles,type FeatContext} from './feats';
 
@@ -62,6 +63,7 @@ export type GuidedFighterInput = Readonly<{
   level16Improvement?:FighterLevel16Improvement;
   /** Beneficio épico elegido explícitamente a nivel 19. */
   epicBoon?:EpicBoonChoice;
+  level19Feat?:Level19AlternativeFeat;
   background: BackgroundId;
   species: SpeciesId;
   /** Puntuaciones antes de los aumentos por trasfondo. */
@@ -134,7 +136,7 @@ export function calculateGuidedFighter(input: GuidedFighterInput): GuidedFighter
   if(input.level<12&&input.level12Improvement!==undefined)fail('La mejora de nivel 12 no está disponible antes de nivel 12');
   if(input.level<14&&input.level14Improvement!==undefined)fail('La mejora de nivel 14 no está disponible antes de nivel 14');
   if(input.level<16&&input.level16Improvement!==undefined)fail('La mejora de nivel 16 no está disponible antes de nivel 16');
-  const featHistory=[input.level4Improvement,input.level6Improvement,input.level8Improvement,input.level12Improvement,input.level14Improvement,input.level16Improvement];
+  const featHistory=[input.level4Improvement,input.level6Improvement,input.level8Improvement,input.level12Improvement,input.level14Improvement,input.level16Improvement,input.level19Feat];
   const featContext=(index:number):FeatContext=>({classId:'fighter',backgroundFeat:bg.feat,humanFeat:input.humanFeat,humanMagicList:input.humanFeatDetails?.magicInitiate?.list,otherFeats:featHistory.slice(0,index),
     fightingStyles:[...(input.martial?[input.martial.fightingStyle]:[]),...(input.level>=7&&input.martial?.additionalFightingStyle?[input.martial.additionalFightingStyle]:[])]});
   const level4Scores=input.level>=4 ? applyFighterLevel4Improvement(finalScores,input.level4Improvement!,featContext(0)) : finalScores;
@@ -143,8 +145,8 @@ export function calculateGuidedFighter(input: GuidedFighterInput): GuidedFighter
   const level12Scores=input.level>=12 ? applyFighterLevel12Improvement(level8Scores,input.level12Improvement!,featContext(3)) : level8Scores;
   const level14Scores=input.level>=14 ? applyFighterLevel14Improvement(level12Scores,input.level14Improvement!,featContext(4)) : level12Scores;
   const level16Scores=input.level>=16 ? applyFighterLevel16Improvement(level14Scores,input.level16Improvement!,featContext(5)) : level14Scores;
-  if(input.level<19&&input.epicBoon!==undefined)fail('El beneficio épico solo está disponible al nivel 19');
-  const improvedScores=input.level>=19?applyEpicBoon(level16Scores,input.epicBoon!):level16Scores;
+  if(input.level<19&&(input.epicBoon!==undefined||input.level19Feat!==undefined))fail('La dote de nivel 19 todavía no está disponible');
+  const improvedScores=input.level>=19?applyLevel19Choice(level16Scores,input,featContext(6)):level16Scores;
   if (!Array.isArray(input.fighterSkills) || input.fighterSkills.length!==2 || new Set(input.fighterSkills).size!==2 || input.fighterSkills.some(s=>!isSkill(s)||!FIGHTER_SKILL_OPTIONS.includes(s))) fail('Elige dos habilidades distintas de la lista del Guerrero');
   // Se exige una elección libre diferente si ya concede esa competencia el trasfondo.
   const skills = new Set<Skill>(bg.skills as readonly Skill[]);
@@ -220,7 +222,7 @@ export function calculateGuidedFighter(input: GuidedFighterInput): GuidedFighter
     pending.push('Elfo: visión en la oscuridad, ascendencia feérica y trance no están automatizados');
     pending.push('Elfo: lanzamiento, usos gratuitos y cambio de truco del Alto elfo tras descanso aún pendientes');
   }
-  const earnedFeats=selectedAlternativeFeats(featHistory.slice(0, input.level>=16?6:input.level>=14?5:input.level>=12?4:input.level>=8?3:input.level>=6?2:input.level>=4?1:0));
+  const earnedFeats=selectedAlternativeFeats(featHistory.slice(0, input.level>=19?7:input.level>=16?6:input.level>=14?5:input.level>=12?4:input.level>=8?3:input.level>=6?2:input.level>=4?1:0));
   for(const earned of earnedFeats){
     const {feat,details}=earned;
     if(feat==='alert'&&bg.feat!=='alert'&&extraFeat!=='alert')modifiers.push(initiativeBonus('level-feat',proficiencyBonus(input.level)));
@@ -233,7 +235,7 @@ export function calculateGuidedFighter(input: GuidedFighterInput): GuidedFighter
       const selected=validateHumanOriginFeat('magic_initiate',details,input.level);
       if(selected.magicInitiate){
         const index=featHistory.indexOf(earned);
-        spells.push(...grantsFromMagicInitiate(selected.magicInitiate,'level_feat').map(grant=>({...grant,sourceInstance:`nivel ${[4,6,8,12,14,16][index]}`})));
+        spells.push(...grantsFromMagicInitiate(selected.magicInitiate,'level_feat').map(grant=>({...grant,sourceInstance:`nivel ${[4,6,8,12,14,16,19][index]}`})));
       }
     }
   }
@@ -268,7 +270,7 @@ export function calculateGuidedFighter(input: GuidedFighterInput): GuidedFighter
     ...(input.level>=3?{subclass:'champion' as const}:{})
   };
   const baseSheet=calculateFighterSheet(character);
-  const sheet={...baseSheet,features:[...baseSheet.features,...earnedFeats.map(f=>`feat_${[4,6,8,12,14,16][featHistory.indexOf(f)]}_${f.feat}`),...(input.level>=19&&input.epicBoon?[`epic_boon_${input.epicBoon.id}`]:[])]};
+  const sheet={...baseSheet,features:[...baseSheet.features,...earnedFeats.map(f=>`feat_${[4,6,8,12,14,16,19][featHistory.indexOf(f)]}_${f.feat}`),...(input.level>=19&&input.epicBoon?[`epic_boon_${input.epicBoon.id}`]:[])]};
   const bgTool=bgEquipment?.gamingSet?GAMING_SETS[bgEquipment.gamingSet]:bg.tool;
   return {sheet,origin:{background:input.background,species:input.species,feat:bg.feat,...(extraFeat?{additionalFeat:extraFeat}:{}),size,speedFeet,tools:[bgTool,...extraTools.map(t=>TOOL_NAMES[t])],...(luckPointsMaximum!==undefined?{luckPointsMaximum}:{})},spells,pendingAutomation:pending,
     ...(startingInventory?{startingInventory}:{}),

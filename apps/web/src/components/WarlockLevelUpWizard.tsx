@@ -9,7 +9,6 @@ import {epicBoonAbilities} from '../../../../packages/rules-engine/src/epic-boon
 import {WARLOCK_EPIC_BOONS,WARLOCK_EPIC_BOON_DESCRIPTIONS,type WarlockEpicBoonId} from '../../../../packages/rules-engine/src/warlock-epic-boons';
 import type {D20Mode} from '../../../../packages/rules-engine/src/d20';
 import {BACKGROUNDS} from '../../../../packages/rules-engine/src/guided';
-import {warlockCantripEffect} from '../../../../packages/rules-engine/src/warlock-cantrip-effects';
 import {
  WARLOCK_INVOCATIONS,WARLOCK_LEVEL_TWO_INVOCATIONS,WARLOCK_LEVEL_FIVE_INVOCATIONS,WARLOCK_LEVEL_SEVEN_INVOCATIONS,WARLOCK_LEVEL_NINE_INVOCATIONS,WARLOCK_LEVEL_TWELVE_INVOCATIONS,WARLOCK_LEVEL_FIFTEEN_INVOCATIONS,WARLOCK_INVOCATION_PREREQUISITES,WARLOCK_REPEATABLE_INVOCATIONS,calculateWarlockOne,
  type GuidedWarlockInput,type WarlockOneState,type WarlockInvocationId,type WarlockInvocationOption,
@@ -73,6 +72,8 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
  const [hitDieRoll,setHitDieRoll]=useState(5);
  const [epicBoonId,setEpicBoonId]=useState<WarlockEpicBoonId>('truesight');
  const [epicAbility,setEpicAbility]=useState<Ability>('charisma');
+ const [level19Type,setLevel19Type]=useState<'epic'|'other'>('epic');
+ const [level19Feat,setLevel19Feat]=useState<FighterAbilityImprovement>({mode:'plus_two',first:'constitution'});
  const firstLesson=invocationOptions.find((_,i)=>invocations[i]==='lessons_of_the_first_ones')?.featId;
  const feat=firstLesson==='alert'||firstLesson==='savage_attacker'?firstLesson:undefined;
  const current=useMemo(()=>calculateWarlockOne(input,state),[input,state]);
@@ -93,7 +94,7 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
    try{return {result:advanceWarlockToLevelNineteen(input,state,{
     invocations,invocationOptions,cantripIds:cantrips,preparedIds:prepared,
     mysticArcanum6Id:arcanum,mysticArcanum7Id:arcanum7,mysticArcanum8Id:arcanum8,mysticArcanum9Id:arcanum9,
-    epicBoon:{id:epicBoonId,ability:epicAbility},level19HitDieRoll:hitDieRoll,
+    ...(level19Type==='other'?{level19Feat}:{epicBoon:{id:epicBoonId,ability:epicAbility}}),level19HitDieRoll:hitDieRoll,
     ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{})
    }),error:''};}catch(error){return {result:null,error:error instanceof Error?error.message:'Elecciones de nivel 19 incompletas'};}
   }
@@ -135,7 +136,7 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
    ...(invocations.includes('lessons_of_the_first_ones')?{lessonsFeat:feat}:{}),
   }),error:''};}
   catch(error){return {result:null,error:error instanceof Error?error.message:'Elecciones de Brujo incompletas'};}
- },[input,state,invocations,invocationOptions,cantrips,prepared,arcanum,arcanum7,arcanum8,arcanum9,hitDieRoll,feat,improvement,third,fourth,fifth,sixth,seventh,eighth,ninth,tenth,eleventh,twelfth,thirteenth,fourteenth,fifteenth,sixteenth,seventeenth,eighteenth,nineteenth,twentieth,epicBoonId,epicAbility]);
+ },[input,state,invocations,invocationOptions,cantrips,prepared,arcanum,arcanum7,arcanum8,arcanum9,hitDieRoll,feat,improvement,third,fourth,fifth,sixth,seventh,eighth,ninth,tenth,eleventh,twelfth,thirteenth,fourteenth,fifteenth,sixteenth,seventeenth,eighteenth,nineteenth,twentieth,epicBoonId,epicAbility,level19Type,level19Feat]);
  const projected=useMemo(()=>choice.result?calculateWarlockOne(choice.result.input,choice.result.state):null,[choice.result]);
  const search=spellFilter.trim().toLocaleLowerCase('es');
  const matches=(spell:{name:string;school:string})=>!search||`${spell.name} ${spell.school}`.toLocaleLowerCase('es').includes(search);
@@ -150,8 +151,7 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
   const visible=spells.filter(matches);
   return <div className="wizard-spell-picker wizard-spell-choice-list">{visible.map(spell=><div className="wizard-spell-option" key={spell.id}>
    <label><input type="checkbox" disabled={((third||fourth||fifth||sixth||seventh||eighth||ninth||tenth||eleventh||twelfth||thirteenth||fourteenth||fifteenth||sixteenth||seventeenth||eighteenth)&&(WARLOCK_FIEND_ALWAYS_PREPARED_IDS as readonly string[]).includes(spell.id))||((ninth||tenth||eleventh||twelfth||thirteenth||fourteenth||fifteenth||sixteenth||seventeenth||eighteenth)&&spell.id==='contact_other_plane')} checked={selected.includes(spell.id)} onChange={()=>onToggle(spell.id)}/><span>{spell.name}</span><small>{spell.level===0?'Truco':`Nivel ${spell.level}`}{(third||fourth||fifth||sixth||seventh||eighth||ninth||tenth||eleventh||twelfth||thirteenth||fourteenth||fifteenth||sixteenth||seventeenth||eighteenth)&&(WARLOCK_FIEND_ALWAYS_PREPARED_IDS as readonly string[]).includes(spell.id)?' · Gratuito del patrón':(ninth||tenth||eleventh||twelfth||thirteenth||fourteenth||fifteenth||sixteenth||seventeenth||eighteenth)&&spell.id==='contact_other_plane'?' · Gratuito de Contactar con el patrón':''}</small></label>
-   <WizardSpellDetails spell={spell} characterLevel={nextLevel} spellAttackBonus={projected?.spellAttackBonus??current.spellAttackBonus} mode={mode}
-    adjustments={spell.level===0?warlockCantripEffect({level:nextLevel,invocations,invocationOptions},spell.id,projected?.abilityModifiers.charisma??current.abilityModifiers.charisma):undefined}/>
+   <WizardSpellDetails spell={spell} characterLevel={nextLevel} spellAttackBonus={projected?.spellAttackBonus??current.spellAttackBonus} mode={mode}/>
   </div>)}{visible.length===0&&<p className="muted-note">No hay conjuros con este filtro.</p>}
   <p className="muted-note">Seleccionados: {selected.length}/{max}. Los resultados no seleccionados siguen visibles aunque llegues al límite; desmarca uno para sustituirlo.</p>
   </div>;
@@ -215,11 +215,14 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
   {stage===1&&(nineteenth||twentieth)&&<div className="level-wizard-section">
    <h3>Decisiones del nivel {nextLevel}</h3>
    <LevelUpHitPointsPicker characterClass="warlock" value={hitDieRoll} onChange={setHitDieRoll}/>
-   {nineteenth&&<fieldset className="level-wizard-fieldset"><legend>Beneficio épico</legend>
+   {nineteenth&&<fieldset className="level-wizard-fieldset"><legend>Dote de nivel 19</legend>
+    <label className="field"><span>Tipo de elección</span><select value={level19Type} onChange={event=>setLevel19Type(event.target.value as 'epic'|'other')}><option value="epic">Beneficio épico</option><option value="other">Otra dote o mejora de característica</option></select></label>
+    {level19Type==='epic'?<>
     <label className="field"><span>Dote del SRD disponible</span><select value={epicBoonId} onChange={event=>{const id=event.target.value as WarlockEpicBoonId;setEpicBoonId(id);if(!epicBoonAbilities(id).includes(epicAbility))setEpicAbility(epicBoonAbilities(id)[0]);}}>{(Object.keys(WARLOCK_EPIC_BOONS) as WarlockEpicBoonId[]).map(id=><option key={id} value={id}>{WARLOCK_EPIC_BOONS[id]}</option>)}</select></label>
     <p className="level-wizard-explanation">{WARLOCK_EPIC_BOON_DESCRIPTIONS[epicBoonId]}</p>
     <label className="field"><span>Característica que aumenta en +1 (máximo 30)</span><select value={epicAbility} onChange={event=>setEpicAbility(event.target.value as Ability)}>{epicBoonAbilities(epicBoonId).map(id=><option key={id} value={id}>{ABILITY_NAMES[id]}: {current.abilityScores[id]} → {current.abilityScores[id]+1}</option>)}</select></label>
     <p className="muted-note">Las decisiones tácticas se realizan en la mesa. Los efectos pasivos, como Visión verdadera, aparecen en la hoja.</p>
+    </>:<><FeatChoicePicker value={level19Feat} onChange={setLevel19Feat} scores={current.abilityScores} classId="warlock"/><p className="muted-note">Se aplican los requisitos de la dote y se conservan las decisiones del jugador.</p></>}
    </fieldset>}
    <fieldset className="level-wizard-fieldset"><legend>Invocaciones sobrenaturales ({invocations.length}/10)</legend>
     <p className="level-wizard-explanation">Puedes sustituir como máximo una de tus diez invocaciones. Si eliges una con prerrequisito, debes conservar la invocación necesaria.</p>
@@ -332,12 +335,12 @@ export default function WarlockLevelUpWizard({input,state,mode,onAdvance,onCance
      {label:'Nivel',old:input.level,value:nextLevel},
      {label:'PG máximos',old:current.maximumHitPoints,value:projected.maximumHitPoints},
      {label:'Conjuros preparados',old:input.preparedIds.length,value:prepared.length},
-     ...(nineteenth?[{label:ABILITY_NAMES[epicAbility],old:current.abilityScores[epicAbility],value:projected.abilityScores[epicAbility]}]:[{label:'Ranuras que recupera Astucia mágica',old:2,value:4}]),
+     ...(nineteenth&&level19Type==='epic'?[{label:ABILITY_NAMES[epicAbility],old:current.abilityScores[epicAbility],value:projected.abilityScores[epicAbility]}]:twentieth?[{label:'Ranuras que recupera Astucia mágica',old:2,value:4}]:[]),
      {label:'CD de conjuros',old:current.spellSaveDC,value:projected.spellSaveDC},
      {label:'Ataque mágico',old:current.spellAttackBonus,value:projected.spellAttackBonus},
      {label:'Visión verdadera (pies)',old:current.truesightFeet,value:projected.truesightFeet},
     ].map(item=><div className="level-wizard-stat" key={item.label}><span>{item.label}</span><strong>{item.old} → {item.value}</strong></div>)}</div>
-    {nineteenth&&<p className="level-wizard-choice-info"><strong>{WARLOCK_EPIC_BOONS[epicBoonId]}:</strong> {WARLOCK_EPIC_BOON_DESCRIPTIONS[epicBoonId]}</p>}
+    {nineteenth&&<p className="level-wizard-choice-info">{level19Type==='epic'?<><strong>{WARLOCK_EPIC_BOONS[epicBoonId]}:</strong> {WARLOCK_EPIC_BOON_DESCRIPTIONS[epicBoonId]}</>:<><strong>Dote alternativa:</strong> registrada en el historial y aplicada a los rasgos del personaje.</>}</p>}
     {twentieth&&<p className="level-wizard-choice-info"><strong>Maestro sobrenatural:</strong> Astucia mágica recupera todas tus ranuras de Pacto gastadas en su único uso por descanso largo. Los cuatro Arcanum y sus gastos siguen siendo independientes. Tu beneficio épico de nivel 19 permanece intacto.</p>}
     <p className="level-wizard-choice-info"><strong>Magia de Pacto:</strong> cuatro ranuras de nivel 5, quince preparados ordinarios, cuatro trucos, diez invocaciones y Arcanum independientes de niveles 6, 7, 8 y 9. Se conserva el gasto de recursos previo a la subida.</p>
     <div><h4>Conjuros que tendrás preparados</h4><ul className="level-wizard-small-list">{spellOptions.filter(spell=>prepared.includes(spell.id)).map(spell=><li key={spell.id}>{spell.name}</li>)}</ul></div>

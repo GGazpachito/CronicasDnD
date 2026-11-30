@@ -84,6 +84,7 @@ export default function Home(){
   const [savedFeatImprovements,setSavedFeatImprovements]=useState<Partial<Record<4|6|8|12|14|16,FighterAbilityImprovement>>>({});
   const [epicBoon,setEpicBoon]=useState<EpicBoonId|''>('');
   const [epicAbility,setEpicAbility]=useState<Ability>('strength');
+  const [level19Feat,setLevel19Feat]=useState<FighterAbilityImprovement|undefined>();
   const [levelMessage,setLevelMessage]=useState('');
   const [levelWizardOpen,setLevelWizardOpen]=useState(false);
   const [levelDownOpen,setLevelDownOpen]=useState(false);
@@ -157,8 +158,9 @@ export default function Home(){
     ...(level>=14?{level14Improvement:savedFeatImprovements[14]??{mode:asi14Mode,first:asi14First,...(asi14Mode==='two_ones'?{second:asi14Second}:{})}}:{}),
     ...(level>=16?{level16Improvement:savedFeatImprovements[16]??{mode:asi16Mode,first:asi16First,...(asi16Mode==='two_ones'?{second:asi16Second}:{})}}:{}),
     ...(level>=19&&epicBoon?{epicBoon:{id:epicBoon,ability:epicAbility}}:{}),
+    ...(level>=19&&level19Feat?{level19Feat}:{}),
     assignedAbilities:scores,abilityGenerationMethod,companions,increaseMode:mode,plusTwoAbility:two,plusOneAbility:one,fighterSkills,humanSkill,humanFeat,humanFeatDetails,backgroundMagicInitiate,humanSize,elfLineage:lineage,elfSenseSkill:elfSkill,elfSpellAbility:elfSpell,armor,shield,inventoryActions:activeActions,martial:{fightingStyle:style,...(level>=7?{additionalFightingStyle:additionalStyle as FightingStyleId}:{}),weaponMasteries:masteries,startingPackage:starter},
-    backgroundEquipment:{startingPackage:backgroundPackage,...(background==='soldier'?{gamingSet:soldierGamingSet}:{})}}),[name,level,savedFeatImprovements,asiMode,asiFirst,asiSecond,asi6Mode,asi6First,asi6Second,asi8Mode,asi8First,asi8Second,asi12Mode,asi12First,asi12Second,asi14Mode,asi14First,asi14Second,asi16Mode,asi16First,asi16Second,epicBoon,epicAbility,additionalStyle,background,species,scores,abilityGenerationMethod,companions,mode,two,one,fighterSkills,humanSkill,humanFeat,humanFeatDetails,backgroundMagicInitiate,humanSize,lineage,elfSkill,elfSpell,armor,shield,style,masteries,starter,backgroundPackage,soldierGamingSet,activeActions]);
+    backgroundEquipment:{startingPackage:backgroundPackage,...(background==='soldier'?{gamingSet:soldierGamingSet}:{})}}),[name,level,savedFeatImprovements,asiMode,asiFirst,asiSecond,asi6Mode,asi6First,asi6Second,asi8Mode,asi8First,asi8Second,asi12Mode,asi12First,asi12Second,asi14Mode,asi14First,asi14Second,asi16Mode,asi16First,asi16Second,epicBoon,epicAbility,level19Feat,additionalStyle,background,species,scores,abilityGenerationMethod,companions,mode,two,one,fighterSkills,humanSkill,humanFeat,humanFeatDetails,backgroundMagicInitiate,humanSize,lineage,elfSkill,elfSpell,armor,shield,style,masteries,starter,backgroundPackage,soldierGamingSet,activeActions]);
   // Separar perfil y reglas evita recalcular toda la hoja por cada tecla en las notas.
   const input=useMemo<GuidedFighterInput>(()=>({...rulesInput,profile}),[rulesInput,profile]);
   const output=useMemo(()=>{try{return {result:calculateGuidedFighter(rulesInput),error:null};}catch(e){return {result:null,error:e instanceof Error?e.message:'Error al crear el personaje'};}},[rulesInput]);
@@ -178,7 +180,7 @@ export default function Home(){
     setAsi14Mode(saved.level14Improvement?.mode==='two_ones'?'two_ones':'plus_two');setAsi14First(saved.level14Improvement?.first??'charisma');
     setAsi14Second(saved.level14Improvement?.second??'dexterity');
     setAsi16Mode(saved.level16Improvement?.mode==='two_ones'?'two_ones':'plus_two');setAsi16First(saved.level16Improvement?.first??'intelligence');
-    setAsi16Second(saved.level16Improvement?.second??'dexterity');setEpicBoon(saved.epicBoon?.id??'');setEpicAbility(saved.epicBoon?.ability??'strength');setBackground(saved.background);setSpecies(saved.species);
+    setAsi16Second(saved.level16Improvement?.second??'dexterity');setEpicBoon(saved.epicBoon?.id??'');setEpicAbility(saved.epicBoon?.ability??'strength');setLevel19Feat(saved.level19Feat);setBackground(saved.background);setSpecies(saved.species);
     setCompanions([...(saved.companions??[])]);
     setScores({...saved.assignedAbilities});setAbilityGenerationMethod(saved.abilityGenerationMethod??'standard_array');setMode(saved.increaseMode);setTwo(saved.plusTwoAbility);setOne(saved.plusOneAbility);
     setFighterSkills([...saved.fighterSkills]);setHumanSkill(saved.humanSkill??'investigation');

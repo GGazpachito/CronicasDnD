@@ -42,6 +42,7 @@ export type FighterLevelUpChoices=Readonly<{
   newMastery?: WeaponId;
   additionalFightingStyle?: FightingStyleId;
   epicBoon?: EpicBoonChoice;
+  level19Feat?: FighterAbilityImprovement;
 }>;
 
 export type FighterLevelUpPreview=Readonly<{
@@ -102,12 +103,12 @@ export function buildFighterLevelUpCandidate(current:GuidedFighterInput,choices:
     throw new RangeError(`Elige la nueva maestría de armas del nivel ${target}`);
   if(requirement.additionalStyle&&!choices.additionalFightingStyle)
     throw new RangeError('Elige el segundo estilo de combate del Campeón');
-  if(requirement.epicBoon&&!choices.epicBoon)
-    throw new RangeError('Elige un beneficio épico para el nivel 19');
+  if(requirement.epicBoon&&Boolean(choices.epicBoon)===Boolean(choices.level19Feat))
+    throw new RangeError('Elige un beneficio épico o una dote alternativa para el nivel 19');
   if(!requirement.improvement&&choices.improvement!==undefined)throw new RangeError('Este nivel no concede mejora de característica');
   if(!requirement.mastery&&choices.newMastery!==undefined)throw new RangeError('Este nivel no concede maestría adicional');
   if(!requirement.additionalStyle&&choices.additionalFightingStyle!==undefined)throw new RangeError('Este nivel no concede segundo estilo');
-  if(!requirement.epicBoon&&choices.epicBoon!==undefined)throw new RangeError('Este nivel no concede beneficio épico');
+  if(!requirement.epicBoon&&(choices.epicBoon!==undefined||choices.level19Feat!==undefined))throw new RangeError('Este nivel no concede dote de nivel 19');
 
   const mastery=current.martial.weaponMasteries;
   if(requirement.mastery&&mastery.includes(choices.newMastery!))
@@ -121,7 +122,7 @@ export function buildFighterLevelUpCandidate(current:GuidedFighterInput,choices:
     level:target as GuidedFighterInput['level'],
     levelHitPointRolls:appendLevelHitPointRoll(current.level,current.levelHitPointRolls,10,6,choices.hitDieRoll??6),
     ...(requirement.improvement?{[improvementKey]:choices.improvement}:{}),
-    ...(requirement.epicBoon?{epicBoon:choices.epicBoon}:{}),
+    ...(requirement.epicBoon?{epicBoon:choices.epicBoon,level19Feat:choices.level19Feat}:{}),
     martial:{...current.martial,
       weaponMasteries:requirement.mastery?[...mastery,choices.newMastery!]:[...mastery],
       ...(requirement.additionalStyle?{additionalFightingStyle:choices.additionalFightingStyle}:{})},

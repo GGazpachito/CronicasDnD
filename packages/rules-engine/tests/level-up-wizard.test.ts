@@ -81,6 +81,18 @@ describe('Actualización 44: asistente de subida de nivel',()=>{
     expect(()=>buildFighterLevelUpCandidate(atLevel(18),{})).toThrow(/beneficio épico/i);
     expect(()=>buildFighterLevelUpCandidate(atLevel(18),{epicBoon:{id:'combat_prowess',ability:'charisma'}})).not.toThrow();
   });
+  it('nivel 19 acepta Presa o mejora de característica en vez de beneficio épico, sin acumular elecciones',()=>{
+    const eighteen=atLevel(18);
+    const old=calculateGuidedFighter(eighteen).sheet;
+    const grappler=buildFighterLevelUpCandidate(eighteen,{level19Feat:{mode:'feat',feat:'grappler',first:'strength'}});
+    expect(grappler.epicBoon).toBeUndefined();
+    expect(grappler.level19Feat?.feat).toBe('grappler');
+    expect(calculateGuidedFighter(grappler).sheet.abilityScores.strength).toBe(old.abilityScores.strength+1);
+    const scores=buildFighterLevelUpCandidate(eighteen,{level19Feat:{mode:'two_ones',first:'dexterity',second:'charisma'}});
+    expect(calculateGuidedFighter(scores).sheet.abilityScores.dexterity).toBe(old.abilityScores.dexterity+1);
+    expect(()=>buildFighterLevelUpCandidate(eighteen,{level19Feat:{mode:'feat',feat:'grappler',first:'charisma'}})).toThrow(/Presa/);
+    expect(()=>buildFighterLevelUpCandidate(eighteen,{level19Feat:{mode:'plus_two',first:'strength'},epicBoon:{id:'truesight',ability:'wisdom'}})).toThrow(/elige/i);
+  });
   it('no cambia reglas o partidas al construir un borrador y permite descartarlo',()=>{
     const current=atLevel(9),before=JSON.stringify(current);
     const currentSheet=calculateGuidedFighter(current).sheet;

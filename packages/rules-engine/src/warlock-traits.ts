@@ -74,6 +74,12 @@ export function collectWarlockTraits(input:GuidedWarlockInput,sheet:CalculatedWa
     ...(boon.id==='truesight'?[`Visión verdadera: ${sheet.truesightFeet} pies.`]:['Aplica el impacto automático cuando el jugador declare el uso; el seguimiento de turnos permanece en mesa.']),
    ]});
  }
+ if(input.level>=19&&input.level19Feat){
+  const choice=input.level19Feat;
+  add({id:'warlock:level19_feat',title:choice.mode==='feat'?ALTERNATIVE_FEATS[choice.feat!]:'Mejora de característica',group:'feats',source:'Brujo · nivel 19',level:19,
+   summary:choice.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[choice.feat!]:choice.mode==='plus_two'?`+2 a ${choice.first}`:`+1 a ${choice.first} y +1 a ${choice.second}`,
+   explanation:'La elección de nivel 19 se calcula junto al resto de dotes y no se acumula con un beneficio épico.',automation:choice.mode==='feat'&&choice.feat==='grappler'?'partial':'calculated',details:[]});
+ }
  if(input.level>=4&&input.level4Improvement){
   const choice=input.level4Improvement;
   const names:Record<string,string>={strength:'Fuerza',dexterity:'Destreza',constitution:'Constitución',intelligence:'Inteligencia',wisdom:'Sabiduría',charisma:'Carisma'};

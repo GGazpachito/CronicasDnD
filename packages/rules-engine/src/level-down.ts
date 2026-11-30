@@ -50,7 +50,7 @@ export function fighterInputAtPreviousLevel(input:GuidedFighterInput):GuidedFigh
  if(!Number.isInteger(input.level)||input.level<=1||input.level>20)throw new RangeError('Guerrero: no se puede bajar del nivel 1');
  calculateGuidedFighter(input);
  const target=input.level-1;
- const {levelHitPointRolls,level4Improvement,level6Improvement,level8Improvement,level12Improvement,level14Improvement,level16Improvement,epicBoon,...rest}=input;
+ const {levelHitPointRolls,level4Improvement,level6Improvement,level8Improvement,level12Improvement,level14Improvement,level16Improvement,epicBoon,level19Feat,...rest}=input;
  if(!input.martial)throw new RangeError('Faltan las elecciones de combate');
  const martial={...input.martial,weaponMasteries:[...input.martial.weaponMasteries].slice(0,target>=16?6:target>=10?5:target>=4?4:3),
   ...(target>=7&&input.martial.additionalFightingStyle?{additionalFightingStyle:input.martial.additionalFightingStyle}:{})};
@@ -61,7 +61,7 @@ export function fighterInputAtPreviousLevel(input:GuidedFighterInput):GuidedFigh
    ...(target>=8?{level8Improvement}:{}),...(target>=6?{level6Improvement}:{}),
   ...(target>=8?{level8Improvement}:{}),...(target>=12?{level12Improvement}:{}),
   ...(target>=14?{level14Improvement}:{}),...(target>=16?{level16Improvement}:{}),
-  ...(target>=19?{epicBoon}:{})};
+  ...(target>=19?{epicBoon,level19Feat}:{})};
  calculateGuidedFighter(next);
  return next;
 }
@@ -142,7 +142,7 @@ export function previewWizardLevelDown(input:GuidedWizardInput,state:WizardLevel
  const wanted=wizardProgression(target,target>=3?'evoker':undefined).preparedSpellCount;
  const filtered=input.preparedIds.filter(id=>permitted.has(id));
  const prepared=[...new Set([...filtered,...trimmedBook,...keptExtras])].slice(0,wanted);
- const {levelHitPointRolls,scholarSkill,subclass,evokerBonusSpellIds,evokerLevelThreeSpellId,evokerLevelFourSpellId,evokerLevelFiveSpellId,evokerLevelSixSpellId,evokerLevelSevenSpellId,evokerLevelEightSpellId,evokerLevelNineSpellId,spellMasteryIds,epicBoon,signatureSpellIds,level4Improvement,level8Improvement,level12Improvement,level16Improvement,spellSelection,...other}=input;
+ const {levelHitPointRolls,scholarSkill,subclass,evokerBonusSpellIds,evokerLevelThreeSpellId,evokerLevelFourSpellId,evokerLevelFiveSpellId,evokerLevelSixSpellId,evokerLevelSevenSpellId,evokerLevelEightSpellId,evokerLevelNineSpellId,spellMasteryIds,epicBoon,level19Feat,signatureSpellIds,level4Improvement,level8Improvement,level12Improvement,level16Improvement,spellSelection,...other}=input;
  void signatureSpellIds; // Al bajar del 20 se pierden Conjuros de firma.
  const selection=spellSelection===undefined?undefined:validateWizardSpellSelection({
   learnedIds:spellSelection.learnedIds.filter(id=>!lostSpellIds.includes(id)),
@@ -165,7 +165,7 @@ export function previewWizardLevelDown(input:GuidedWizardInput,state:WizardLevel
    ...(target>=15?{evokerLevelEightSpellId}:{}),
    ...(target>=17?{evokerLevelNineSpellId}:{}),
    ...(target>=18?{spellMasteryIds}:{}),
-   ...(target>=19?{epicBoon}:{}),
+   ...(target>=19?{epicBoon,level19Feat}:{}),
   ...(selection?{spellSelection:selection}:{})};
  const after=calculateGuidedWizard(nextInput);
  const maximum=wizardProgression(target,target>=3?'evoker':undefined).spellSlots;

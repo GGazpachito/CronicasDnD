@@ -118,7 +118,7 @@ function featureDetails(id:string,input:GuidedFighterInput,result:GuidedFighterR
     case 'extra_attack':return ['Esta capacidad no realiza ataques automáticamente: el jugador decide cuándo utilizar la acción Atacar.'];
     case 'two_extra_attacks':return ['Este rasgo sustituye el número anterior de ataques por acción Atacar; no añade tres ataques encima de los dos anteriores.'];
     case 'three_extra_attacks':return ['Este rasgo establece cuatro ataques por acción Atacar; no se acumula con los escalones anteriores.'];
-    case 'epic_boon':return input.epicBoon ? [`Elección: ${EPIC_BOONS[input.epicBoon.id]}. La ficha concreta figura en «Dotes y origen».`] : ['Todavía no hay beneficio épico elegido.'];
+    case 'epic_boon':return input.epicBoon ? [`Elección: ${EPIC_BOONS[input.epicBoon.id]}. La ficha concreta figura en «Dotes y origen».`] : input.level19Feat ? ['Se ha elegido una dote alternativa en nivel 19. La ficha concreta figura en «Dotes y origen».'] : ['Todavía no hay dote elegida en nivel 19.'];
     default: {
       const level=FIGHTER_FEATURES[id]?.level;
       return level && [4,6,8,12,14,16].includes(level) && id.startsWith('ability_score_improvement')
@@ -235,6 +235,12 @@ function featTraits(input:GuidedFighterInput,result:GuidedFighterResult):Charact
     feats.push({id:`feat:epic:${boon.id}`,title:EPIC_BOONS[boon.id],group:'feats',source:'Guerrero · nivel 19',level:19,
       summary:spec.summary,explanation:EPIC_BOON_EXPLANATIONS[boon.id],automation:spec.automation,
       details:[`Mejora de ${ABILITY_NAMES[boon.ability]} +1 incluida en la puntuación final.`,...spec.details]});
+  }
+  if(input.level>=19&&input.level19Feat){
+    const choice=input.level19Feat;
+    feats.push({id:'feat:level:19',title:choice.mode==='feat'?ALTERNATIVE_FEATS[choice.feat!]:'Mejora de característica',group:'feats',source:'Guerrero · nivel 19',level:19,
+      summary:choice.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[choice.feat!]:choice.mode==='plus_two'?`+2 a ${ABILITY_NAMES[choice.first]}`:`+1 a ${ABILITY_NAMES[choice.first]} y +1 a ${ABILITY_NAMES[choice.second!]}`,
+      automation:choice.mode==='feat'&&choice.feat==='grappler'?'partial':'calculated',details:['La elección figura en la progresión de nivel y sus efectos pasivos se han aplicado.']});
   }
   return feats;
 }

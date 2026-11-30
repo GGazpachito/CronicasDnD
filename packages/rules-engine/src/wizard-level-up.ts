@@ -7,7 +7,8 @@ import {calculateGuidedWizard,validateWizardOneState,WIZARD_SPELL_CATALOG,WIZARD
 import {wizardAllSlotMarks} from './wizard-slot-marks';
 import {mergeWizardLevelSpells} from './wizard-spell-library';
 import {wizardMasteryCastingTime} from './wizard-mastery';
-import {applyWizardEpicBoon,type WizardEpicBoonChoice} from './wizard-epic-boons';
+import type {WizardEpicBoonChoice} from './wizard-epic-boons';
+import type {Level19AlternativeFeat} from './level19-feats';
 import {appendLevelHitPointRoll} from './level-hit-points';
 
 export type WizardLevelUpChoices=Readonly<{
@@ -42,6 +43,7 @@ export type WizardLevelUpChoices=Readonly<{
   spellMasteryIds?:readonly [string,string];
   /** Nivel 19: beneficio épico y característica aumentada. */
   epicBoon?:WizardEpicBoonChoice;
+  level19Feat?:Level19AlternativeFeat;
   /** Nivel 20: dos conjuros de nivel 3 del libro siempre preparados. */
   signatureSpellIds?:readonly [string,string];
 }>;
@@ -145,9 +147,8 @@ export function prepareWizardLevelUp(input:GuidedWizardInput,state:WizardLevelOn
  }else if(choices.spellMasteryIds!==undefined)
   throw new RangeError('Maestría de conjuros se elige únicamente al nivel 18');
  if(nextLevel===19){
-  if(!choices.epicBoon)throw new RangeError('Elige un beneficio épico para nivel 19');
-  applyWizardEpicBoon(prior.abilityScores,choices.epicBoon);
- }else if(choices.epicBoon!==undefined)throw new RangeError('El beneficio épico corresponde al nivel 19');
+  if(Boolean(choices.epicBoon)===Boolean(choices.level19Feat))throw new RangeError('Elige un beneficio épico o una dote alternativa para nivel 19');
+ }else if(choices.epicBoon!==undefined||choices.level19Feat!==undefined)throw new RangeError('La dote de nivel 19 corresponde exclusivamente a ese nivel');
  if(nextLevel===20){
   const signature=choices.signatureSpellIds;
   const known=new Set([...input.spellbookIds,...newIds,...(input.evokerBonusSpellIds??[]),input.evokerLevelThreeSpellId,input.evokerLevelFourSpellId,input.evokerLevelFiveSpellId,input.evokerLevelSixSpellId,input.evokerLevelSevenSpellId,input.evokerLevelEightSpellId,input.evokerLevelNineSpellId]);
@@ -176,7 +177,7 @@ export function prepareWizardLevelUp(input:GuidedWizardInput,state:WizardLevelOn
    ...(nextLevel===15?{evokerLevelEightSpellId:choices.evokerLevelEightSpellId}:{}),
    ...(nextLevel===17?{evokerLevelNineSpellId:choices.evokerLevelNineSpellId}:{}),
    ...(nextLevel===18?{spellMasteryIds:choices.spellMasteryIds}:{}),
-   ...(nextLevel===19?{epicBoon:choices.epicBoon}:{}),
+   ...(nextLevel===19?{epicBoon:choices.epicBoon,level19Feat:choices.level19Feat}:{}),
    ...(nextLevel===20?{signatureSpellIds:choices.signatureSpellIds}:{}),
   ...(input.spellSelection?{spellSelection:mergeWizardLevelSpells(input,gained,choices.preparedIds)}:{})};
  const next=calculateGuidedWizard(nextInput);

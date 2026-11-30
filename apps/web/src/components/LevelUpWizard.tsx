@@ -5,7 +5,7 @@ import LevelUpDialogFrame from './LevelUpDialogFrame';
 import LevelUpHitPointsPicker from './LevelUpHitPointsPicker';
 import {ABILITIES,type Ability} from '../../../../packages/rules-engine/src/abilities';
 import {EPIC_BOONS,type EpicBoonId} from '../../../../packages/rules-engine/src/epic-boons';
-import {type GuidedFighterInput} from '../../../../packages/rules-engine/src/guided';
+import {calculateGuidedFighter,type GuidedFighterInput} from '../../../../packages/rules-engine/src/guided';
 import {initialAdventureState,type AdventureState} from '../../../../packages/rules-engine/src/adventure';
 import {prepareFighterLevelUp,prepareFighterLevelUpWithFreshSession} from '../../../../packages/rules-engine/src/level-up';
 import {FIGHTER_LEVEL_MILESTONES,fighterLevelUpRequirements,explainFighterMilestone,previewFighterLevelUp,type FighterLevelUpChoices} from '../../../../packages/rules-engine/src/level-up-wizard';
@@ -43,20 +43,23 @@ export default function LevelUpWizard({input,adventure,outOfSync,onClose,onConfi
   const [style,setStyle]=useState<FightingStyleId|''>('');
   const [boon,setBoon]=useState<EpicBoonId|''>('');
   const [boonAbility,setBoonAbility]=useState<Ability>('strength');
+  const [level19Type,setLevel19Type]=useState<'epic'|'other'>('epic');
+  const [level19Feat,setLevel19Feat]=useState<FighterAbilityImprovement>({mode:'plus_two',first:'strength'});
   const [allowSync,setAllowSync]=useState(false);
   const [allowFresh,setAllowFresh]=useState(false);
   const [showRecovery,setShowRecovery]=useState(false);
   const [commitError,setCommitError]=useState('');
   const submitting=useRef(false);
   const target=input.level+1;
+  const fighterScores=useMemo(()=>calculateGuidedFighter(input).sheet.abilityScores,[input]);
   const requirements=fighterLevelUpRequirements(target);
   const choices=useMemo<FighterLevelUpChoices>(()=>({
     hitDieRoll,
     ...(requirements.improvement?{improvement}:{}),
     ...(requirements.mastery&&mastery?{newMastery:mastery}:{}),
     ...(requirements.additionalStyle&&style?{additionalFightingStyle:style}:{}),
-    ...(requirements.epicBoon&&boon?{epicBoon:{id:boon,ability:boonAbility}}:{}),
-  }),[requirements.improvement,requirements.mastery,requirements.additionalStyle,requirements.epicBoon,improvement,mastery,style,boon,boonAbility,hitDieRoll]);
+    ...(requirements.epicBoon&&level19Type==='other'?{level19Feat}:requirements.epicBoon&&boon?{epicBoon:{id:boon,ability:boonAbility}}:{}),
+  }),[requirements.improvement,requirements.mastery,requirements.additionalStyle,requirements.epicBoon,improvement,mastery,style,boon,boonAbility,level19Type,level19Feat,hitDieRoll]);
   const assessment=useMemo(()=>{
     try{return {preview:previewFighterLevelUp(input,choices),error:''};}
     catch(e){return {preview:null,error:e instanceof Error?e.message:'Elecciones inválidas'};}
@@ -112,7 +115,7 @@ export default function LevelUpWizard({input,adventure,outOfSync,onClose,onConfi
           {!requirements.improvement&&!requirements.mastery&&!requirements.additionalStyle&&!requirements.epicBoon&&<p className="level-wizard-note">Este nivel no necesita elecciones adicionales en el sistema implementado.</p>}
           {requirements.improvement&&<fieldset className="level-wizard-fieldset">
             <legend>Dote del nivel {target}</legend>
-            <FeatChoicePicker value={improvement} onChange={setImprovement} scores={assessment.preview?.before.sheet.abilityScores??input.assignedAbilities} classId="fighter"/>
+            <FeatChoicePicker value={improvement} onChange={setImprovement} scores={fighterScores} classId="fighter"/>
           </fieldset>}
           {requirements.mastery&&<fieldset className="level-wizard-fieldset"><legend>Nueva maestría de armas</legend>
             <label className="field"><span>Arma elegida</span><select value={mastery} onChange={e=>setMastery(e.target.value as WeaponId|'')}>
@@ -136,7 +139,9 @@ export default function LevelUpWizard({input,adventure,outOfSync,onClose,onConfi
             </details>
             <small>El nuevo estilo debe ser diferente del elegido en nivel 1.</small>
           </fieldset>}
-          {requirements.epicBoon&&<fieldset className="level-wizard-fieldset"><legend>Beneficio épico</legend>
+          {requirements.epicBoon&&<fieldset className="level-wizard-fieldset"><legend>Dote del nivel 19</legend>
+            <label className="field"><span>Tipo de elección</span><select value={level19Type} onChange={event=>setLevel19Type(event.target.value as 'epic'|'other')}><option value="epic">Beneficio épico</option><option value="other">Otra dote para la que cumplo los requisitos</option></select></label>
+            {level19Type==='other'?<FeatChoicePicker value={level19Feat} onChange={setLevel19Feat} scores={fighterScores} classId="fighter"/>:<>
             <label className="field"><span>Beneficio</span><select value={boon} onChange={e=>{const id=e.target.value as EpicBoonId|'';setBoon(id);if(id&&!epicBoonAbilities(id).includes(boonAbility))setBoonAbility(epicBoonAbilities(id)[0]);}}>
               <option value="">Selecciona un beneficio épico</option>
               {Object.entries(EPIC_BOONS).filter(([id])=>epicBoonAvailable(id as EpicBoonId,'fighter')).map(([id,label])=><option key={id} value={id}>{label}</option>)}
@@ -147,7 +152,7 @@ export default function LevelUpWizard({input,adventure,outOfSync,onClose,onConfi
             </details>
             <label className="field"><span>Característica que aumenta +1</span><select value={boonAbility} onChange={e=>setBoonAbility(e.target.value as Ability)}>
               {(boon?epicBoonAbilities(boon):ABILITIES).map(id=><option key={id} value={id}>{ABILITY_LABELS[id]}</option>)}
-            </select></label>
+            </select></label></>}
           </fieldset>}
           {assessment.error?<p className="level-wizard-error" role="alert">{assessment.error}</p>:<p className="level-wizard-ok">Elecciones válidas. Puedes revisar los resultados antes de confirmarlas.</p>}
         </div>}
@@ -173,7 +178,7 @@ export default function LevelUpWizard({input,adventure,outOfSync,onClose,onConfi
             </div>
             {requirements.mastery&&mastery&&<p className="level-wizard-choice-info"><strong>Nueva maestría: {WEAPONS[mastery].name} ({WEAPONS[mastery].mastery}).</strong> {MASTERY_EXPLANATIONS[WEAPONS[mastery].mastery]}</p>}
             {requirements.additionalStyle&&style&&<p className="level-wizard-choice-info"><strong>Estilo elegido: {FIGHTING_STYLES[style]}.</strong> {FIGHTING_STYLE_EXPLANATIONS[style]}</p>}
-            {requirements.epicBoon&&boon&&<p className="level-wizard-choice-info"><strong>Beneficio épico: {EPIC_BOONS[boon]}.</strong> {EPIC_BOON_EXPLANATIONS[boon]}</p>}
+            {requirements.epicBoon&&(level19Type==='other'?<p className="level-wizard-choice-info"><strong>Dote alternativa de nivel 19:</strong> {level19Feat.mode==='feat'?level19Feat.feat:'Mejora de característica'}.</p>:boon&&<p className="level-wizard-choice-info"><strong>Beneficio épico: {EPIC_BOONS[boon]}.</strong> {EPIC_BOON_EXPLANATIONS[boon]}</p>)}
             {Object.entries(RESOURCE_LABELS).some(([id])=>(before.resources[id as keyof typeof RESOURCE_LABELS]?.maximum??0)!==(after.resources[id as keyof typeof RESOURCE_LABELS]?.maximum??0))&&<div><h4>Recursos de clase</h4>
               <ul className="level-wizard-small-list">{Object.entries(RESOURCE_LABELS).filter(([id])=>(before.resources[id as keyof typeof RESOURCE_LABELS]?.maximum??0)!==(after.resources[id as keyof typeof RESOURCE_LABELS]?.maximum??0)).map(([id,label])=><li key={id}>{label}: {before.resources[id as keyof typeof RESOURCE_LABELS]?.maximum??0} → {after.resources[id as keyof typeof RESOURCE_LABELS]?.maximum??0} usos máximos</li>)}</ul>
             </div>}

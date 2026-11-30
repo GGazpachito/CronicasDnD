@@ -22,7 +22,7 @@ export function applyEpicBoon(scores:AbilityScores,choice:EpicBoonChoice,classId
   if(!choice||typeof choice!=='object'||Array.isArray(choice)||!Object.hasOwn(EPIC_BOONS,choice.id))
     throw new RangeError('Elige una dote de beneficio épico para nivel 19');
   if(!ABILITIES.includes(choice.ability))throw new RangeError('Característica de beneficio épico inválida');
-  if(!epicBoonAvailable(choice.id,classId))throw new RangeError('Este beneficio épico requiere el rasgo Lanzamiento de conjuros');
+  if(!epicBoonAvailable(choice.id,classId))throw new RangeError('Esta dote épica requiere el rasgo Lanzamiento de conjuros');
   if(!epicBoonAbilities(choice.id).includes(choice.ability))throw new RangeError(choice.id==='spell_recall'?'Recuperación de conjuros solo aumenta Inteligencia, Sabiduría o Carisma':'Ofensiva irresistible solo aumenta Fuerza o Destreza');
   if(scores[choice.ability]>=30)throw new RangeError('El beneficio épico no puede superar 30');
   return {...scores,[choice.ability]:scores[choice.ability]+1};

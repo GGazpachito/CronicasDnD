@@ -11,7 +11,7 @@ export type FighterLevel14Improvement=FighterAbilityImprovement;
 export type FighterLevel16Improvement=FighterAbilityImprovement;
 
 /** Valida y aplica una sola dote Mejora de característica, sin sobrepasar 20. */
-export function applyFighterAbilityImprovement(scores:AbilityScores,choice:FighterAbilityImprovement,level:4|6|8|12|14|16,context?:FeatContext):AbilityScores{
+export function applyFighterAbilityImprovement(scores:AbilityScores,choice:FighterAbilityImprovement,level:4|6|8|12|14|16|19,context?:FeatContext):AbilityScores{
   if(!choice||typeof choice!=='object'||Array.isArray(choice))throw new RangeError(`Elige la mejora de característica de nivel ${level}`);
   if(choice.mode==='feat'){
     if(!context)throw new RangeError('La dote alternativa requiere el contexto de la clase y las dotes anteriores');

@@ -41,6 +41,24 @@ function to19(boon:WizardEpicBoonChoice={id:'spell_recall',ability:'intelligence
 }
 
 describe('Actualización 62: Mago Evocador nivel 19 y Beneficio épico',()=>{
+ it('actualización 99: Mago puede elegir Presa a nivel 19 y la retira al volver a 18',()=>{
+  const eighteen=to18();
+  const nineteen=prepareWizardLevelUp(eighteen.input,eighteen.state,{newSpellIds:['true_polymorph','shapechange'],preparedIds:[...eighteen.input.preparedIds,'true_polymorph'],level19Feat:{mode:'feat',feat:'grappler',first:'dexterity'}});
+  const sheet=calculateGuidedWizard(nineteen.input);
+  expect(nineteen.input.epicBoon).toBeUndefined();
+  expect(sheet.abilityScores.dexterity).toBe(calculateGuidedWizard(eighteen.input).abilityScores.dexterity+1);
+  expect(collectWizardTraits(nineteen.input,sheet).traits.some(trait=>trait.id==='wizard:level19_feat')).toBe(true);
+  const restored=validateWizardCharacterSnapshot(makeWizardCharacterSnapshot(nineteen.input,nineteen.state));
+  expect(restored.input.level19Feat?.feat).toBe('grappler');
+  const down=previewWizardLevelDown(restored.input,restored.wizardState);
+  expect(down.snapshot.input.level19Feat).toBeUndefined();
+  expect(down.snapshot.input.epicBoon).toBeUndefined();
+  expect(calculateGuidedWizard(down.snapshot.input).abilityScores.dexterity).toBe(calculateGuidedWizard(eighteen.input).abilityScores.dexterity);
+ });
+ it('actualización 99: impide dos dotes de nivel 19 simultáneas',()=>{
+  const eighteen=to18();
+  expect(()=>prepareWizardLevelUp(eighteen.input,eighteen.state,{newSpellIds:['true_polymorph','shapechange'],preparedIds:[...eighteen.input.preparedIds,'true_polymorph'],epicBoon:{id:'truesight',ability:'intelligence'},level19Feat:{mode:'plus_two',first:'dexterity'}})).toThrow(/elige/i);
+ });
  it('18→19: 42 conjuros, 24 preparados, 2 Maestrías y segunda ranura de nivel 6 disponible',()=>{
   const eighteen=to18(),nineteen=to19(),sheet=calculateGuidedWizard(nineteen.input);
   expect(wizardLevelUpChoicesPreview(eighteen.input)?.nextLevel).toBe(19);
