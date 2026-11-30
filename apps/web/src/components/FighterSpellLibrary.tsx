@@ -1,4 +1,5 @@
 'use client';
+import {memo} from 'react';
 
 import type {GuidedFighterResult} from '../../../../packages/rules-engine/src/guided';
 import {collectCharacterSpellbook} from '../../../../packages/rules-engine/src/spellbook';
@@ -8,7 +9,7 @@ import type {D20Mode} from '../../../../packages/rules-engine/src/d20';
 import SpellLibraryPanel from './SpellLibraryPanel';
 
 /** Proyección de hechizos concedidos por origen, sin inventar ranuras de Guerrero. */
-export default function FighterSpellLibrary({result,error,mode,onEditOrigin}:{
+function FighterSpellLibrary({result,error,mode,onEditOrigin}:{
  result:GuidedFighterResult|null;error:string|null;mode:D20Mode;onEditOrigin:()=>void;
 }){
  if(!result)return <div role="alert"><p>{error??'Revisa el origen del Guerrero.'}</p><button onClick={onEditOrigin}>Editar origen</button></div>;
@@ -39,3 +40,5 @@ export default function FighterSpellLibrary({result,error,mode,onEditOrigin}:{
   </details>
  </>;
 }
+
+export default memo(FighterSpellLibrary);

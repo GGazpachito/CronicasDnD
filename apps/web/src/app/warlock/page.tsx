@@ -58,6 +58,7 @@ import {
 const ABILITY_NAMES:Record<Ability,string>={strength:'Fuerza',dexterity:'Destreza',constitution:'Constitución',intelligence:'Inteligencia',wisdom:'Sabiduría',charisma:'Carisma'};
 const SKILL_NAMES:Record<Skill,string>={acrobatics:'Acrobacias',animal_handling:'Trato con animales',arcana:'Arcanos',athletics:'Atletismo',deception:'Engaño',history:'Historia',insight:'Perspicacia',intimidation:'Intimidación',investigation:'Investigación',medicine:'Medicina',nature:'Naturaleza',perception:'Percepción',performance:'Interpretación',persuasion:'Persuasión',religion:'Religión',sleight_of_hand:'Juego de manos',stealth:'Sigilo',survival:'Supervivencia'};
 const signed=(n:number)=>n>=0?'+'+n:String(n);
+const readOnlySpellSelection=()=>{};
 const defaults:GuidedWarlockInput={
  classId:'warlock',level:1,name:'',profile:EMPTY_CHARACTER_PROFILE,background:'acolyte',species:'dwarf',
  assignedAbilities:{strength:8,dexterity:14,constitution:13,intelligence:10,wisdom:12,charisma:15},
@@ -271,17 +272,27 @@ export default function WarlockPage(){
  function restore(saved:ReturnType<typeof makeWarlockCharacterSnapshot>){
   setInput(saved.input);setState(saved.warlockState);setCreationConfirmed(true);editorBackup.current=null;setEditing(false);setLevelUpOpen(false);setLevelDownOpen(false);setTab('principal');setFeedback('');setLastLuckRoll(null);setLastHurlDamageDice(null);setProfileRevision(n=>n+1);
  }
- const tomeCantrips=hasTome&&state.tomePresent?(input.tomeCantripIds??[]).map(id=>warlockSpellRule(id)).filter(x=>x!==undefined):[];
- const tomeRituals=hasTome&&state.tomePresent?(input.tomeRitualIds??[]).map(id=>warlockSpellRule(id)).filter(x=>x!==undefined):[];
  const tomeActive=hasTome&&state.tomePresent;
- const spellRules=[...new Map([...SHARED_SPELL_RULES,...tomeCantrips,...tomeRituals].map(spell=>[spell.id,spell])).values()];
- const fiendSpellIds=input.level>=9&&input.subclassId==='fiend'?WARLOCK_FIEND_ALWAYS_PREPARED_IDS:input.level>=7&&input.subclassId==='fiend'?WARLOCK_FIEND_THROUGH_LEVEL_SEVEN_IDS:input.level>=5&&input.subclassId==='fiend'?WARLOCK_FIEND_THROUGH_LEVEL_FIVE_IDS:input.level>=3&&input.subclassId==='fiend'?WARLOCK_FIEND_LEVEL_THREE_IDS:[];
- const patronSpellIds=input.level>=9?['contact_other_plane']:[];
- const activeSpellIds=[...new Set([...input.cantripIds,...input.preparedIds,...fiendSpellIds,...patronSpellIds,...(input.mysticArcanum6Id?[input.mysticArcanum6Id]:[]),...(input.mysticArcanum7Id?[input.mysticArcanum7Id]:[]),...(input.mysticArcanum8Id?[input.mysticArcanum8Id]:[]),...(input.mysticArcanum9Id?[input.mysticArcanum9Id]:[]),...(tomeActive?input.tomeCantripIds??[]:[]),...(tomeActive?input.tomeRitualIds??[]:[])])];
- const cantripAdjustments=Object.fromEntries([...new Set([...input.cantripIds,...(tomeActive?input.tomeCantripIds??[]:[])])].map(id=>[
-  id,warlockCantripEffect(input,id,sheet?.abilityModifiers.charisma??0),
- ]));
- const availablePreparedIds=[...new Set([...input.preparedIds,...fiendSpellIds,...patronSpellIds,...(input.mysticArcanum6Id?[input.mysticArcanum6Id]:[]),...(input.mysticArcanum7Id?[input.mysticArcanum7Id]:[]),...(input.mysticArcanum8Id?[input.mysticArcanum8Id]:[]),...(input.mysticArcanum9Id?[input.mysticArcanum9Id]:[]),...(tomeActive?input.tomeRitualIds??[]:[])])];
+ const fiendSpellIds=useMemo(()=>input.level>=9&&input.subclassId==='fiend'?WARLOCK_FIEND_ALWAYS_PREPARED_IDS:input.level>=7&&input.subclassId==='fiend'?WARLOCK_FIEND_THROUGH_LEVEL_SEVEN_IDS:input.level>=5&&input.subclassId==='fiend'?WARLOCK_FIEND_THROUGH_LEVEL_FIVE_IDS:input.level>=3&&input.subclassId==='fiend'?WARLOCK_FIEND_LEVEL_THREE_IDS:[],[input.level,input.subclassId]);
+ // Las fichas de conjuros siguen montadas al ocultar la pestaña para conservar
+ // filtros y tiradas. Sus datos solo cambian cuando cambia el personaje, no
+ // cuando se abre otra pestaña o se modifica un recurso ajeno a la biblioteca.
+ const spellPanelData=useMemo(()=>{
+  const tomeCantrips=tomeActive?(input.tomeCantripIds??[]).map(id=>warlockSpellRule(id)).filter(x=>x!==undefined):[];
+  const tomeRituals=tomeActive?(input.tomeRitualIds??[]).map(id=>warlockSpellRule(id)).filter(x=>x!==undefined):[];
+  const rules=[...new Map([...SHARED_SPELL_RULES,...tomeCantrips,...tomeRituals].map(spell=>[spell.id,spell])).values()];
+  const patronSpellIds=input.level>=9?['contact_other_plane']:[];
+  const knownIds=[...new Set([...input.cantripIds,...input.preparedIds,...fiendSpellIds,...patronSpellIds,...(input.mysticArcanum6Id?[input.mysticArcanum6Id]:[]),...(input.mysticArcanum7Id?[input.mysticArcanum7Id]:[]),...(input.mysticArcanum8Id?[input.mysticArcanum8Id]:[]),...(input.mysticArcanum9Id?[input.mysticArcanum9Id]:[]),...(tomeActive?input.tomeCantripIds??[]:[]),...(tomeActive?input.tomeRitualIds??[]:[])])];
+  const preparedIds=[...new Set([...input.preparedIds,...fiendSpellIds,...patronSpellIds,...(input.mysticArcanum6Id?[input.mysticArcanum6Id]:[]),...(input.mysticArcanum7Id?[input.mysticArcanum7Id]:[]),...(input.mysticArcanum8Id?[input.mysticArcanum8Id]:[]),...(input.mysticArcanum9Id?[input.mysticArcanum9Id]:[]),...(tomeActive?input.tomeRitualIds??[]:[])])];
+  const adjustments=Object.fromEntries([...new Set([...input.cantripIds,...(tomeActive?input.tomeCantripIds??[]:[])])].map(id=>[id,warlockCantripEffect(input,id,sheet?.abilityModifiers.charisma??0)]));
+  return {
+   rules,
+   classLists:[...SHARED_CLASS_SPELL_LISTS,...(tomeActive?[{id:'tome',label:'Libro de las Sombras',spellIds:[...tomeCantrips,...tomeRituals].map(spell=>spell.id)}]:[])],
+   selection:{learnedIds:knownIds,preparedIds:knownIds},
+   limits:{cantrips:(input.level>=10?4:input.level>=4?3:2)+(tomeActive?3:0),learnedMinimum:2,prepared:preparedIds.length},
+   adjustments,
+  };
+ },[input,tomeActive,fiendSpellIds,sheet?.abilityModifiers.charisma]);
  const darkOnesBlessingAmount=sheet&&input.level>=3?Math.max(1,sheet.abilityModifiers.charisma+input.level):0;
  const luckMaximum=sheet?warlockDarkOnesOwnLuckMaximum(input):0;
  const luckPanel=luckMaximum>0?<WarlockLuckPanel maximum={luckMaximum} used={state.darkOnesOwnLuckUsed??0} lastRoll={lastLuckRoll} onUse={useDarkOnesOwnLuck}/>:null;
@@ -414,13 +425,12 @@ export default function WarlockPage(){
     <SharedSpellsLayout spellClass="Brujo" description="La biblioteca reutiliza las mismas fichas y filtros que Mago y Guerrero.">
      {tomeActive&&<RuleAdvisoryList advisories={tomeRuleAdvisories(input)}/>}
      <FeatSpellsPanel spells={sheet?.featSpells}/>
-     <SpellLibraryPanel rules={spellRules} classLists={[...SHARED_CLASS_SPELL_LISTS,...(tomeActive?[{id:'tome',label:'Libro de las Sombras',spellIds:[...tomeCantrips,...tomeRituals].map(spell=>spell.id)}]:[])]}
-      selection={{learnedIds:activeSpellIds,preparedIds:activeSpellIds}}
-      limits={{cantrips:(input.level>=10?4:input.level>=4?3:2)+(tomeActive?3:0),learnedMinimum:2,prepared:availablePreparedIds.length}}
-      characterLevel={input.level} spellAttackBonus={sheet?.spellAttackBonus??2} spellSaveDC={sheet?.spellSaveDC??10} mode={mode} spellAdjustments={cantripAdjustments}
+     <SpellLibraryPanel rules={spellPanelData.rules} classLists={spellPanelData.classLists}
+      selection={spellPanelData.selection} limits={spellPanelData.limits}
+      characterLevel={input.level} spellAttackBonus={sheet?.spellAttackBonus??2} spellSaveDC={sheet?.spellSaveDC??10} mode={mode} spellAdjustments={spellPanelData.adjustments}
       maxSlotLevel={pactSlotLevel} editable={false} knownLabel="Conocidos" preparedLabel="Disponibles"
       note={`Los trucos no consumen ranura. El Tomo añade tres trucos y dos rituales mientras se lleve. Los ${fiendSpellIds.length} conjuros del Patrón Infernal${input.level>=9?' y Contactar con otro plano por rasgo de clase':''} están siempre preparados y no ocupan las ${input.preparedIds.length} elecciones ordinarias. El Arcanum místico de nivel 6 ${input.mysticArcanum6Id?'está disponible mediante su propio uso 1/descanso largo, sin ranura de Pacto':'se desbloquea en nivel 11'}.${input.level>=13?' El Arcanum místico de nivel 7 dispone de otro uso independiente por descanso largo.':''}${input.level>=15?' El Arcanum místico de nivel 8 añade un tercer uso independiente por descanso largo.':''} Los descansos y gastos se marcan manualmente.`}
-      onLearned={()=>{}} onPrepared={()=>{}}/>
+      onLearned={readOnlySpellSelection} onPrepared={readOnlySpellSelection}/>
      <div className="divider"/><h3>Opciones específicas de Brujo · Magia de Pacto</h3>
      <SpellSlotDiamonds level={pactSlotLevel} spent={pactSlots} onToggle={togglePactSlot}/>
      <p className="muted-note">{pactSlots.length} ranura{pactSlots.length===1?'':'s'} de nivel {pactSlotLevel}. Se recuperan tras descansos cortos y largos; no se consumen al consultar un conjuro.</p>

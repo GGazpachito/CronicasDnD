@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import CharacterTabs,{type SheetTab} from '../../components/CharacterTabs';
@@ -93,6 +93,7 @@ export default function WizardPage(){
   try{return {sheet:calculateGuidedWizard(wizardInputForPreview(input)),error:''};}
   catch(e){return {sheet:null,error:e instanceof Error?e.message:'Elecciones inválidas'};}
  },[input]);
+ const updateSpellSelection=useCallback((selection:WizardSpellSelection)=>setInput(previous=>({...previous,spellSelection:selection})),[]);
  const actualSnapshot=useMemo(()=>{
   if(!computed.sheet)return null;
   try{return makeWizardCharacterSnapshot(input,state);}catch{return null;}
@@ -321,7 +322,7 @@ export default function WizardPage(){
     <p className="overview-panel-note">El Mago no tiene competencia con armaduras ni escudos. Equiparlos puede impedir lanzar conjuros hasta obtener la formación adecuada.</p>
    </section>
    <section id="sheet-panel-hechizos" role="tabpanel" aria-labelledby="sheet-tab-hechizos" hidden={tab!=='hechizos'} className="sheet-tab-panel"><SharedSpellsLayout spellClass="Mago" description="La magia y las ranuras específicas de clase se gestionan debajo de la biblioteca.">
-    {sheet&&<WizardSpellLibrary input={input} spellAttackBonus={sheet.spellAttackBonus} spellSaveDC={sheet.spellSaveDC} mode={mode} onChange={(selection:WizardSpellSelection)=>patch({spellSelection:selection})}/>}
+    {sheet&&<WizardSpellLibrary input={input} spellAttackBonus={sheet.spellAttackBonus} spellSaveDC={sheet.spellSaveDC} mode={mode} onChange={updateSpellSelection}/>}
     <FeatSpellsPanel spells={sheet?.featSpells}/>
     <div className="divider"/><h3>Opciones específicas de Mago</h3>
     <div className="wizard-attack-actions"><span>Bonificador de ataque mágico: <strong>{sheet?signed(sheet.spellAttackBonus):'—'}</strong></span><button type="button" disabled={!sheet} onClick={()=>{if(!sheet)return;try{const result=rollD20(sheet.spellAttackBonus,mode);setMagicAttackResult(`${result.dice.join(' / ')} ${signed(sheet.spellAttackBonus)} = ${result.total}`);}catch(e){setMagicAttackResult(e instanceof Error?e.message:'No se pudo tirar el dado');}}}>Tirar ataque mágico · d20</button>{magicAttackResult&&<output aria-live="polite">{magicAttackResult}</output>}</div>

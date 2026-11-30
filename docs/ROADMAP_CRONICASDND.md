@@ -57,6 +57,7 @@ Las fases 1 a 4 tienen **orden secuencial**. Una fase puede preparar contratos d
 - Paso 95 incorporado a `main`: elecciones alternativas compartidas en las tres clases presentes y ampliación de los beneficios épicos SRD.
 - Paso 96 incorporado a `main`: invocaciones repetibles parametrizadas por truco o dote, preservadas en progresión, guardados e historial; Pacto del Tomo ampliado a las listas SRD ya modeladas de Clérigo, Druida, Mago y Brujo.
 - Paso 97 preparado para validación local: cálculo de Descarga agonizante, Lanza sobrenatural y Descarga repelente sobre sus trucos elegidos en la biblioteca compartida; contrato de advertencias no bloqueantes aplicado al Pacto del Tomo y criterio de libertad del jugador registrado en la arquitectura.
+- Paso 98 preparado como paquete incremental **sobre el paso 97**: auditoría de rendimiento y corrección de las validaciones históricas redundantes del Brujo; bibliotecas de conjuros memoizadas al cambiar de pestaña; modo de pruebas rápidas opcional conservando la batería aislada habitual. Ver `docs/implementation/PASO_98_AUDITORIA_RENDIMIENTO.md`.
 - Después: revisar los restantes bloqueos SRD de creación/progresión para convertir restricciones representables en advertencias, sin debilitar la integridad de datos; incorporar las listas de las clases aún ausentes y completar las dotes de nivel 19.
 - Después: incorporar las clases SRD todavía ausentes. **Su orden interno se decidirá** según complejidad, dependencias reutilizables y cobertura de pruebas; no queda fijado aquí.
 

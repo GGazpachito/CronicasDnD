@@ -1,6 +1,6 @@
 'use client';
 
-import {useState} from 'react';
+import {memo,useState} from 'react';
 import type {WizardSpellRule} from '../../../../packages/rules-engine/src/wizard-spell-details';
 import type {WizardSpellSelection} from '../../../../packages/rules-engine/src/wizard-spell-library';
 import type {D20Mode} from '../../../../packages/rules-engine/src/d20';
@@ -30,7 +30,7 @@ type Props=Readonly<{
 }>;
 
 /** Las acciones son inyectadas por la clase: la vista nunca decide cómo preparar/guardar. */
-export default function SpellLibraryPanel({rules,classLists,selection,limits,characterLevel,spellAttackBonus,spellSaveDC,mode,onLearned,onPrepared,
+function SpellLibraryPanel({rules,classLists,selection,limits,characterLevel,spellAttackBonus,spellSaveDC,mode,onLearned,onPrepared,
  editable=true,editableForSpell=()=>true,learnedLabel='Aprendidos',preparedLabel='Preparados',knownLabel='En el libro',note,maxSlotLevel,statsAvailable=true,spellAdjustments}:Props){
  const [tab,setTab]=useState<Tab>('prepared');
  const [query,setQuery]=useState('');
@@ -66,6 +66,10 @@ export default function SpellLibraryPanel({rules,classLists,selection,limits,cha
   </div>
  </section>;
 }
+
+/** Mantiene filtros y resultados al alternar pestañas sin reconciliar de nuevo
+ * todas las fichas cuando sus entradas siguen siendo idénticas. */
+export default memo(SpellLibraryPanel);
 
 type SpellCardProps=Readonly<{
  spell:WizardSpellRule;tab:Tab;known:boolean;ready:boolean;editable:boolean;

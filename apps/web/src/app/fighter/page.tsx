@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {type EpicBoonId} from "../../../../../packages/rules-engine/src/epic-boons";
@@ -273,11 +273,11 @@ export default function Home(){
   function changePackage(id:StartingPackageId){setStarter(id);}
   function changeMastery(index:number,value:WeaponId){setMasteries(prev=>prev.map((old,i)=>i===index?value:old));}
   // El mismo diálogo sirve para crear y editar; ninguna pestaña muestra el formulario.
-  function openEditor(){
+  const openEditor=useCallback(()=>{
     if(!editorOpen)editorBackup.current={input,adventure};
     setEditorOpen(true);
     setActiveTab('principal');
-  }
+  },[editorOpen,input,adventure]);
   function cancelEditor(){
     if(!creationConfirmed){router.push('/create');return;}
     if(editorBackup.current){loadSavedInput(editorBackup.current.input);setAdventure(editorBackup.current.adventure);}

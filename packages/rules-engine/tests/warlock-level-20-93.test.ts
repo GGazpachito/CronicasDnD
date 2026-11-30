@@ -35,6 +35,13 @@ const choices20={invocations:l19.input.invocations,cantripIds:l19.input.cantripI
 };
 
 describe('Actualización 93: Brujo Infernal nivel 20 · SRD 5.2.1',()=>{
+ it('sigue validando los historiales intermedios sin recalcular recursivamente todas las ramas',()=>{
+  const {input}=advanceWarlockToLevelTwenty(l19.input,l19.state,choices20);
+  expect(calculateWarlockOne(input).level).toBe(20);
+  expect(()=>calculateWarlockOne({...input,level4History:{...input.level4History!,preparedIds:[]}})).toThrow();
+  expect(()=>calculateWarlockOne({...input,level5History:{...input.level5History!,invocations:[]}})).toThrow();
+  expect(()=>calculateWarlockOne({...input,level15History:{...input.level15History!,preparedIds:[]}})).toThrow();
+ },15000);
  it('mantiene los repertorios, el beneficio épico y recibe un último d8',()=>{
   const next=advanceWarlockToLevelTwenty(l19.input,l19.state,choices20);
   const sheet=calculateWarlockOne(next.input);

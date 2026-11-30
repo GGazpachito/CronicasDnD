@@ -1,4 +1,5 @@
 'use client';
+import {memo} from 'react';
 import {wizardProgression} from '../../../../packages/rules-engine/src/wizard';
 import {SHARED_SPELL_RULES,SHARED_CLASS_SPELL_LISTS,WIZARD_SPELL_IDS} from '../../../../packages/rules-engine/src/shared-spell-catalog';
 import {setWizardSpellLearned,setWizardSpellPrepared,wizardEditableSpellSelection,wizardSpellSelection,type WizardSpellSelection} from '../../../../packages/rules-engine/src/wizard-spell-library';
@@ -8,7 +9,7 @@ import SpellLibraryPanel from './SpellLibraryPanel';
 
 type Props=Readonly<{input:GuidedWizardInput;spellAttackBonus:number;spellSaveDC:number;mode:D20Mode;onChange:(selection:WizardSpellSelection)=>void}>;
 /** Adaptador de reglas de Mago al panel de biblioteca común a las clases lanzadoras. */
-export default function WizardSpellLibrary({input,spellAttackBonus,spellSaveDC,mode,onChange}:Props){
+function WizardSpellLibrary({input,spellAttackBonus,spellSaveDC,mode,onChange}:Props){
  // La vista incluye Maestría y firmas; las acciones escriben solo la base editable.
  const selection=wizardSpellSelection(input);
  const editable=wizardEditableSpellSelection(input);
@@ -25,3 +26,5 @@ export default function WizardSpellLibrary({input,spellAttackBonus,spellSaveDC,m
   onPrepared={(id,checked)=>{if(!mastered.has(id))onChange(setWizardSpellPrepared(editable,id,checked));}}
  />;
 }
+
+export default memo(WizardSpellLibrary);
