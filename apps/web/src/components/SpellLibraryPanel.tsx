@@ -1,13 +1,15 @@
 'use client';
 
-import {memo,useState} from 'react';
+import {memo,useMemo,useState} from 'react';
 import type {WizardSpellRule} from '../../../../packages/rules-engine/src/wizard-spell-details';
 import type {WizardSpellSelection} from '../../../../packages/rules-engine/src/wizard-spell-library';
 import type {D20Mode} from '../../../../packages/rules-engine/src/d20';
+import {SHARED_CLASS_SPELL_LISTS,SHARED_SPELL_RULES} from '../../../../packages/rules-engine/src/shared-spell-catalog';
 import WizardSpellDetails,{type SpellRollAdjustments} from './WizardSpellDetails';
 
 export type SpellListFilter=Readonly<{id:string;label:string;spellIds:readonly string[]}>;
 type Tab='prepared'|'learned'|'catalog';
+const CATALOG_PAGE_SIZE=24;
 type Props=Readonly<{
  rules:readonly WizardSpellRule[];
  classLists:readonly SpellListFilter[];
@@ -34,20 +36,25 @@ function SpellLibraryPanel({rules,classLists,selection,limits,characterLevel,spe
  editable=true,editableForSpell=()=>true,learnedLabel='Aprendidos',preparedLabel='Preparados',knownLabel='En el libro',note,maxSlotLevel,statsAvailable=true,spellAdjustments}:Props){
  const [tab,setTab]=useState<Tab>('prepared');
  const [query,setQuery]=useState('');
- const [selectedLists,setSelectedLists]=useState<string[]>(classLists.map(list=>list.id));
+ const [classFilter,setClassFilter]=useState('all');
  const [levels,setLevels]=useState<number[]>([0,1,2,3,4,5,6,7,8,9]);
+ const [displayLimit,setDisplayLimit]=useState(CATALOG_PAGE_SIZE);
+ // El catálogo es global incluso cuando la clase solo recibe sus conjuros.
+ // Los filtros particulares (p. ej. conjuros de origen) no alteran las fichas maestras.
+ const catalogLists=useMemo(()=>[...SHARED_CLASS_SPELL_LISTS,...classLists.filter(list=>!SHARED_CLASS_SPELL_LISTS.some(shared=>shared.id===list.id))],[classLists]);
  const learned=new Set(selection.learnedIds),prepared=new Set(selection.preparedIds);
  const knownLeveled=rules.filter(spell=>spell.level>0&&learned.has(spell.id)).length;
  const cantrips=rules.filter(spell=>spell.level===0&&learned.has(spell.id)).length;
  const preparedCount=rules.filter(spell=>spell.level>0&&prepared.has(spell.id)).length;
- const visible=rules.filter(spell=>{
+ const visible=(tab==='catalog'?SHARED_SPELL_RULES:rules).filter(spell=>{
   if(tab==='prepared'&&!prepared.has(spell.id))return false;
   if(tab==='learned'&&!learned.has(spell.id))return false;
-  if(tab==='catalog'&&(!levels.includes(spell.level)||!classLists.some(list=>selectedLists.includes(list.id)&&list.spellIds.includes(spell.id))))return false;
+  if(tab==='catalog'&&(!levels.includes(spell.level)||(classFilter!=='all'&&!catalogLists.find(list=>list.id===classFilter)?.spellIds.includes(spell.id))))return false;
   if(query.trim()&&!`${spell.name} ${spell.school} ${spell.description}`.toLocaleLowerCase('es').includes(query.trim().toLocaleLowerCase('es')))return false;
   return true;
  });
- const tabs:[Tab,string,string][]=[['prepared',preparedLabel,String(preparedCount)],['learned',learnedLabel,String(knownLeveled)],['catalog','Todos los conjuros',String(rules.length)]];
+ const tabs:[Tab,string,string][]=[['prepared',preparedLabel,String(preparedCount)],['learned',learnedLabel,String(knownLeveled)],['catalog','Todos los conjuros',String(SHARED_SPELL_RULES.length)]];
+ const shown=tab==='catalog'?visible.slice(0,displayLimit):visible;
  return <section className="wizard-spell-library" aria-label="Biblioteca de conjuros compartida">
   <div className="stat-cards wizard-magic-stats">
    <div className="stat-card"><span>CD DE SALVACIÓN</span><strong>{statsAvailable?spellSaveDC:'—'}</strong><small>8 + competencia + característica mágica</small></div>
@@ -56,13 +63,15 @@ function SpellLibraryPanel({rules,classLists,selection,limits,characterLevel,spe
   </div>
   <div className="wizard-spell-summary"><span>Trucos conocidos: <strong>{cantrips} / {limits.cantrips}</strong></span><span>{knownLabel}: <strong>{knownLeveled}{editable?` / ${limits.learnedMinimum} mínimo`:''}</strong></span><span>{preparedLabel}: <strong>{preparedCount} / {limits.prepared}</strong></span></div>
   <p className="muted-note">{note??(editable?'Los contadores son orientativos: puedes aprender y preparar tantos conjuros como desees. Las decisiones activas siguen bajo control del jugador.':'La selección se realiza en creación o subida de nivel. Consultar fichas o tirar dados no gasta ranuras ni lanza automáticamente conjuros.')}</p>
-  <div className="wizard-spell-tabbar" role="tablist" aria-label="Secciones de hechizos">{tabs.map(([id,label,count])=><button key={id} type="button" role="tab" aria-selected={tab===id} className={tab===id?'is-active':''} onClick={()=>{setTab(id);setQuery('');}}>{label} <small>{count}</small></button>)}</div>
-  <div className="wizard-spell-search"><label htmlFor="shared-spell-query">Buscar conjuro</label><input id="shared-spell-query" type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Nombre, escuela o efecto..."/></div>
-  {tab==='catalog'&&<div className="wizard-spell-filters"><fieldset><legend>Lista de clase</legend>{classLists.map(list=><label key={list.id}><input type="checkbox" checked={selectedLists.includes(list.id)} onChange={event=>setSelectedLists(prev=>event.target.checked?[...prev,list.id]:prev.filter(id=>id!==list.id))}/> {list.label} <small>({list.spellIds.length})</small></label>)}<small>Se incorporarán las listas de otras clases conforme se implementen.</small></fieldset>
-   <fieldset><legend>Nivel del conjuro</legend><div className="wizard-spell-level-filters">{Array.from({length:10},(_,n)=>n).map(level=><label key={level}><input type="checkbox" checked={levels.includes(level)} onChange={event=>setLevels(prev=>event.target.checked?[...prev,level]:prev.filter(n=>n!==level))}/> {level===0?'Trucos':`N. ${level}`}</label>)}</div></fieldset>
+  <div className="wizard-spell-tabbar" role="tablist" aria-label="Secciones de hechizos">{tabs.map(([id,label,count])=><button key={id} type="button" role="tab" aria-selected={tab===id} className={tab===id?'is-active':''} onClick={()=>{setTab(id);setQuery('');setDisplayLimit(CATALOG_PAGE_SIZE);}}>{label} <small>{count}</small></button>)}</div>
+  <div className="wizard-spell-search"><label htmlFor="shared-spell-query">Buscar conjuro</label><input id="shared-spell-query" type="search" value={query} onChange={event=>{setQuery(event.target.value);setDisplayLimit(CATALOG_PAGE_SIZE);}} placeholder="Nombre, escuela o efecto..."/></div>
+  {tab==='catalog'&&<div className="wizard-spell-filters"><fieldset><legend>Lista de clase · catálogo maestro</legend><label className="field"><span>Mostrar conjuros de</span><select value={classFilter} onChange={event=>{setClassFilter(event.target.value);setDisplayLimit(CATALOG_PAGE_SIZE);}}><option value="all">Todas las listas · {SHARED_SPELL_RULES.length} conjuros</option>{catalogLists.map(list=><option key={list.id} value={list.id}>{list.label} ({list.spellIds.length})</option>)}</select></label><small>La consulta no concede conjuros a ninguna clase. El Libro de conjuros del inicio muestra estas mismas fichas.</small></fieldset>
+   <fieldset><legend>Nivel del conjuro</legend><div className="wizard-spell-level-filters">{Array.from({length:10},(_,n)=>n).map(level=><label key={level}><input type="checkbox" checked={levels.includes(level)} onChange={event=>{setLevels(prev=>event.target.checked?[...prev,level]:prev.filter(n=>n!==level));setDisplayLimit(CATALOG_PAGE_SIZE);}}/> {level===0?'Trucos':`N. ${level}`}</label>)}</div></fieldset>
   </div>}
   <div role="tabpanel" className="wizard-spell-list">
-   {visible.length===0?<p className="spells-empty">No hay conjuros que coincidan con estos filtros.</p>:visible.map(spell=><SpellSelectionCard key={spell.id} spell={spell} tab={tab} known={learned.has(spell.id)} ready={prepared.has(spell.id)} editable={editable&&editableForSpell(spell.id)} onLearned={onLearned} onPrepared={onPrepared} characterLevel={characterLevel} spellAttackBonus={spellAttackBonus} mode={mode} maxSlotLevel={maxSlotLevel??Math.floor((characterLevel+1)/2)} adjustments={spellAdjustments?.[spell.id]}/>)}
+   {tab==='catalog'&&<p className="muted-note" role="status">{visible.length} conjuros coinciden con tus filtros. Mostrando {shown.length} del catálogo común.</p>}
+   {visible.length===0?<p className="spells-empty">No hay conjuros que coincidan con estos filtros.</p>:shown.map(spell=><SpellSelectionCard key={spell.id} spell={spell} tab={tab} known={learned.has(spell.id)} ready={prepared.has(spell.id)} editable={editable&&editableForSpell(spell.id)} onLearned={onLearned} onPrepared={onPrepared} characterLevel={characterLevel} spellAttackBonus={spellAttackBonus} mode={mode} maxSlotLevel={maxSlotLevel??Math.floor((characterLevel+1)/2)} adjustments={spellAdjustments?.[spell.id]}/>)}
+   {tab==='catalog'&&shown.length<visible.length&&<button type="button" className="equipment-secondary-button" onClick={()=>setDisplayLimit(current=>current+CATALOG_PAGE_SIZE)}>Mostrar otros {Math.min(CATALOG_PAGE_SIZE,visible.length-shown.length)} conjuros</button>}
   </div>
  </section>;
 }

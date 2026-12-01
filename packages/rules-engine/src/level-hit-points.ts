@@ -3,7 +3,7 @@
  * para el nivel índice + 2. Elegir el promedio registra el valor fijo del dado;
  * no se mezclan métodos globales ni se recalculan tiradas al recargar.
  */
-export const CLASS_HIT_DICE={fighter:{sides:10,average:6},wizard:{sides:6,average:4},warlock:{sides:8,average:5}} as const;
+export const CLASS_HIT_DICE={fighter:{sides:10,average:6},wizard:{sides:6,average:4},warlock:{sides:8,average:5},druid:{sides:8,average:5}} as const;
 export type HitDieClass=keyof typeof CLASS_HIT_DICE;
 
 export function validateLevelHitPointRolls(level:number,rolls:readonly number[]|undefined,sides:6|8|10):void{

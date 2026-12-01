@@ -32,7 +32,7 @@ const warlock:GuidedWarlockInput={
 
 describe('Paso 70: estructura de progresión compartida y dado de PG por nivel',()=>{
  it('d10/d6/d8 y promedios oficiales se configuran en un solo catálogo',()=>{
-  expect(CLASS_HIT_DICE).toEqual({fighter:{sides:10,average:6},wizard:{sides:6,average:4},warlock:{sides:8,average:5}});
+  expect(CLASS_HIT_DICE).toEqual({fighter:{sides:10,average:6},wizard:{sides:6,average:4},warlock:{sides:8,average:5},druid:{sides:8,average:5}});
   expect(appendLevelHitPointRoll(3,undefined,10,6,2)).toEqual([6,6,2]);
   expect(()=>validateLevelHitPointRolls(3,[6,11],10)).toThrow();
   expect(()=>validateLevelHitPointRolls(3,[6],10)).toThrow();
