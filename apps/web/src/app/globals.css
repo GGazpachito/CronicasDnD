@@ -1114,8 +1114,22 @@
 .druid-wild-rule-note{font-size:12px;line-height:1.6;border-top:1px solid #536576;padding-top:14px;margin:0}
 .druid-wild-preview{display:grid;gap:12px}
 .druid-wild-preview>.muted-note{margin:0;padding:13px 16px;border:1px solid #556c78;border-radius:10px;background:#213747;font-size:12px;line-height:1.55}
+.druid-half-cr-shortcuts{display:grid;gap:10px;padding:15px;border:1px solid #647766;border-radius:12px;background:#263f3d}
+.druid-half-cr-shortcuts>strong{font:700 15px Georgia,serif;color:#e9dcb6}
+.druid-half-cr-shortcuts>.muted-note{margin:0;line-height:1.5}
+.druid-half-cr-shortcuts .overview-quick-actions{display:flex;flex-wrap:wrap;gap:8px}
+.druid-half-cr-shortcuts button{font-size:12px;line-height:1.4;padding:8px 10px;max-width:100%;white-space:normal;text-align:left}
+.druid-half-cr-shortcuts button[aria-pressed=true]{border-color:#e8c986;color:#ffe1a0;background:#425241}
+.druid-wild-resurgence{display:grid;gap:13px;border-top:1px solid #526c6e;padding-top:20px}
+.druid-wild-resurgence h3{margin:0;color:#ecd6ac;font:700 21px Georgia,serif}
+.druid-wild-resurgence>.muted-note{margin:0;line-height:1.6}
+.druid-resurgence-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.druid-resurgence-actions>div{display:grid;gap:13px;align-content:space-between;min-width:0;padding:17px;border-radius:11px;background:#233846;border:1px solid #536a73}
+.druid-resurgence-actions .field{min-width:0}
+.druid-resurgence-actions button{border:1px solid #b49359;border-radius:9px;color:#f6e1bb;background:#364b4b;padding:12px;text-align:center;cursor:pointer}
+.druid-resurgence-actions button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:900px){.druid-wild-layout{grid-template-columns:1fr}}
-@media(max-width:600px){.druid-wild-resource-actions{grid-template-columns:1fr}.druid-wild-resources,.druid-wild-picker{padding:16px}}
+@media(max-width:600px){.druid-wild-resource-actions,.druid-resurgence-actions{grid-template-columns:1fr}.druid-wild-resources,.druid-wild-picker{padding:16px}}
 
 /* Opciones de conjuros compartidas por creación y subida de nivel. */
 .shared-choice-picker{display:grid;gap:12px;min-width:0}

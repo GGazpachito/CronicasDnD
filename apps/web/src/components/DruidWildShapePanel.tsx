@@ -4,20 +4,30 @@ import {druidBestiaryBeasts,druidShapeAdvice,wildShapeLimits,type DruidState,typ
 import CreatureStatBlock from './CreatureStatBlock';
 
 type Props=Readonly<{input:GuidedDruidInput;state:DruidState;onKnownForms:(ids:readonly string[])=>void;
- onTransform:(id:string)=>void;onEnd:()=>void;onShortRest:()=>void;onLongRest:()=>void;onAdjustUses:(delta:-1|1)=>void}>;
+ onTransform:(id:string)=>void;onEnd:()=>void;onShortRest:()=>void;onLongRest:()=>void;onAdjustUses:(delta:-1|1)=>void;
+ onResurgeShape?:(slotIndex:number)=>void;onResurgeSlot?:(slotIndex:number)=>void}>;
 
 /** Pestaña adicional del Druida; la criatura se consulta en Bestiario por ID.
  * Seleccionar una ficha NO gasta un uso. La transformación requiere pulsar.
  */
-export default function DruidWildShapePanel({input,state,onKnownForms,onTransform,onEnd,onShortRest,onLongRest,onAdjustUses}:Props){
+export default function DruidWildShapePanel({input,state,onKnownForms,onTransform,onEnd,onShortRest,onLongRest,onAdjustUses,onResurgeShape,onResurgeSlot}:Props){
  const beasts=druidBestiaryBeasts(),limits=wildShapeLimits(input.level);
  const known=input.knownForms??[];
  const [selectedId,setSelectedId]=useState(known[0]??beasts[0]?.id??'');
  const [replaceId,setReplaceId]=useState(known[0]??'');
  const [message,setMessage]=useState('');
+ const [selectedSpendSlot,setSelectedSpendSlot]=useState(0);
+ const [selectedRestoreSlot,setSelectedRestoreSlot]=useState(0);
  const selected=beasts.find(entry=>entry.id===selectedId)??beasts[0];
  const active=state.wildShape.activeShapeId?beasts.find(entry=>entry.id===state.wildShape.activeShapeId):undefined;
  const advice=selected?druidShapeAdvice(input.level,selected):[];
+ const halfBeasts=beasts.filter(entry=>entry.sheet.challengeRating==='1/2');
+ const ratings=[...new Set(beasts.map(entry=>entry.sheet.challengeRating))];
+ const spendable=state.spellSlotsSpent.flatMap((spent,index)=>spent?[]:[index]);
+ const recoverable=state.spellSlotsSpent.slice(0,4).flatMap((spent,index)=>spent?[index]:[]);
+ const spendSlot=spendable.includes(selectedSpendSlot)?selectedSpendSlot:spendable[0]??-1;
+ const restoreSlot=recoverable.includes(selectedRestoreSlot)?selectedRestoreSlot:recoverable[0]??-1;
+ const slotLabel=(index:number)=>`Nivel ${index<4?1:index<7?2:3} · ranura ${index<4?index+1:index<7?index-3:index-6}`;
  function run(action:()=>void,ok:string){try{action();setMessage(ok);}catch(e){setMessage(e instanceof Error?e.message:'No se pudo completar la acción');}}
  function replaceKnown(id:string){
   if(known.includes(id)){setMessage('Esta forma ya está entre las conocidas.');return;}
@@ -35,13 +45,19 @@ export default function DruidWildShapePanel({input,state,onKnownForms,onTransfor
     <div className="druid-wild-action-group"><span>Recuperación</span><button type="button" onClick={()=>run(onShortRest,'Has recuperado hasta un uso tras descanso corto.')}>Descanso corto</button><button type="button" onClick={()=>run(onLongRest,'Usos y ranuras restablecidos tras descanso largo.')}>Descanso largo</button></div>
    </div>
    <div className="druid-wild-active">{active?<><span role="status">Forma activa: <strong>{active.name}</strong> · PG temporales: {state.temporaryHitPoints}</span><button type="button" onClick={()=>run(onEnd,'Has recuperado tu forma natural.')}>Volver a forma natural</button></>:<span>Forma actual: <strong>Natural</strong></span>}</div>
+   {input.level>=5&&<section className="druid-wild-resurgence" aria-label="Resurgimiento salvaje"><h3>Resurgimiento salvaje · nivel 5</h3><p className="muted-note">Elige qué ranura gastas o recuperas y confirma cada intercambio. Una vez por turno, si te quedan cero usos de Forma salvaje, puedes gastar una ranura disponible para recuperar un uso. Una vez por descanso largo puedes gastar un uso de Forma salvaje para recuperar una ranura gastada de nivel 1.</p>
+    <div className="druid-resurgence-actions"><div><label className="field"><span>Ranura disponible que gastarás</span><select value={spendSlot} onChange={event=>setSelectedSpendSlot(Number(event.target.value))} disabled={!spendable.length}>{spendable.length?spendable.map(index=><option key={index} value={index}>{slotLabel(index)}</option>):<option value={-1}>No hay ranuras disponibles</option>}</select></label><button type="button" disabled={state.wildShape.remaining!==0||spendSlot<0||!onResurgeShape} onClick={()=>run(()=>onResurgeShape?.(spendSlot),'Intercambio confirmado: una ranura gastada y un uso de Forma salvaje recuperado.')}>Gastar ranura → recuperar Forma salvaje</button></div>
+     <div><label className="field"><span>Ranura de nivel 1 que recuperarás</span><select value={restoreSlot} onChange={event=>setSelectedRestoreSlot(Number(event.target.value))} disabled={!recoverable.length}>{recoverable.length?recoverable.map(index=><option key={index} value={index}>{slotLabel(index)}</option>):<option value={-1}>No hay ranuras de nivel 1 gastadas</option>}</select></label><button type="button" disabled={state.wildShape.remaining===0||Boolean(state.wildResurgenceSlotRestored)||restoreSlot<0||!onResurgeSlot} onClick={()=>run(()=>onResurgeSlot?.(restoreSlot),'Intercambio confirmado: una Forma salvaje gastada y una ranura de nivel 1 recuperada.')}>Gastar Forma salvaje → recuperar ranura 1</button></div>
+    </div><p className="muted-note">Recuperación diaria de ranura: <strong>{state.wildResurgenceSlotRestored?'usada · vuelve tras descanso largo':'disponible'}</strong>. Los intercambios no se ejecutan sin pulsar.</p>
+   </section>}
    {message&&<p role="status" className="druid-wild-message">{message}</p>}
   </section>
   <div className="bestiary-layout druid-wild-layout">
    <section className="panel bestiary-catalog druid-wild-picker">
     <div className="druid-wild-picker-title"><h3>Elegir animal</h3><span>{known.length} / {limits.known} conocidas</span></div>
     <p className="muted-note">★ Indica que conoces esa forma y puedes usarla. Máximo orientativo: VD {limits.maxChallengeRating}; {limits.fly?'vuelo permitido':'sin vuelo hasta nivel 8'}.</p>
-    <label className="field"><span>Forma que quieres consultar</span><select value={selected?.id??''} onChange={event=>setSelectedId(event.target.value)}>{beasts.map(entry=><option key={entry.id} value={entry.id}>{entry.name}{known.includes(entry.id)?' ★':''} · VD {entry.sheet.challengeRating}</option>)}</select></label>
+    {input.level>=4&&<div className="druid-half-cr-shortcuts"><strong>Bestias de VD 1/2 · desbloqueo del nivel 4</strong><p className="muted-note">Hay {halfBeasts.length} en el Bestiario. La avispa gigante tiene vuelo y se recomienda esperar a nivel 8; puedes consultar su ficha igualmente.</p><div className="overview-quick-actions">{halfBeasts.map(entry=><button type="button" key={entry.id} className="equipment-secondary-button" onClick={()=>setSelectedId(entry.id)} aria-pressed={selected?.id===entry.id}>{known.includes(entry.id)?'★ ':''}{entry.name}{/vuelo/i.test(entry.sheet.speed)?' · vuelo':''}</button>)}</div></div>}
+    <label className="field"><span>Forma que quieres consultar</span><select value={selected?.id??''} onChange={event=>setSelectedId(event.target.value)}>{ratings.map(rating=><optgroup key={rating} label={`VD ${rating}${rating==='1/2'?' · nivel 4':''}`}>{beasts.filter(entry=>entry.sheet.challengeRating===rating).map(entry=><option key={entry.id} value={entry.id}>{entry.name}{known.includes(entry.id)?' ★':''} · VD {entry.sheet.challengeRating}</option>)}</optgroup>)}</select></label>
     {selected&&<>
       <p className={`druid-wild-known-status${known.includes(selected.id)?' is-known':''}`}>{known.includes(selected.id)?'★ Forma conocida · Disponible para transformarse':'☆ Forma no conocida · Puedes consultar su ficha'}</p>
       {!known.includes(selected.id)&&<div className="druid-wild-replace"><label className="field" htmlFor="druid-replace-known"><span>Sustituir una forma conocida</span><select id="druid-replace-known" value={known.includes(replaceId)?replaceId:known[0]??''} onChange={event=>setReplaceId(event.target.value)}>{known.map(id=><option key={id} value={id}>{beasts.find(entry=>entry.id===id)?.name??id}</option>)}</select></label><button type="button" onClick={()=>replaceKnown(selected.id)}>Aprender {selected.name} en su lugar</button></div>}

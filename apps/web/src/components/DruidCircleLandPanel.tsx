@@ -3,7 +3,7 @@
 import {useState} from 'react';
 import {rollDie} from '../../../../packages/rules-engine/src/dice';
 import type {D20Mode} from '../../../../packages/rules-engine/src/d20';
-import {CIRCLE_LAND_SPELLS,DRUID_LANDS,type DruidLand} from '../../../../packages/rules-engine/src/druid-circle-land';
+import {CIRCLE_LAND_SPELLS,DRUID_LANDS,circleLandSpellIds,type DruidLand} from '../../../../packages/rules-engine/src/druid-circle-land';
 import {sharedSpellRule} from '../../../../packages/rules-engine/src/shared-spell-catalog';
 import WizardSpellDetails from './WizardSpellDetails';
 
@@ -18,11 +18,11 @@ export default function DruidCircleLandPanel({land,onLandChange,remaining,onSpen
  function useAid(){try{onSpendWildShape();setLastAid({damage:[rollDie(6),rollDie(6)],healing:[rollDie(6),rollDie(6)]});setError('');}
   catch(e){setError(e instanceof Error?e.message:'No se pudo gastar Forma salvaje');}}
  return <section className="druid-circle-panel" aria-label="Círculo de la Tierra">
-  <div className="shared-spells-origin"><h3>Círculo de la Tierra · nivel 3</h3><p className="muted-note">Tras cada descanso largo puedes escoger un terreno. Sus tres conjuros iniciales permanecen siempre preparados y no ocupan las seis elecciones ordinarias de Druida.</p>
+  <div className="shared-spells-origin"><h3>Círculo de la Tierra · nivel {characterLevel>=5?'5':'3'}</h3><p className="muted-note">Tras cada descanso largo puedes escoger un terreno. {characterLevel>=5?'Ahora tienes cuatro conjuros del terreno siempre preparados, incluido uno de nivel 3.':'Sus tres conjuros iniciales están siempre preparados.'} Ninguno ocupa tus {characterLevel>=5?'nueve':characterLevel===4?'siete':'seis'} elecciones ordinarias de Druida.</p>
    <label className="field"><span>Terreno vinculado</span><select value={land} onChange={event=>onLandChange(event.target.value as DruidLand)}>{DRUID_LANDS.map(id=><option key={id} value={id}>{CIRCLE_LAND_SPELLS[id].label}</option>)}</select></label>
    <p className="level-wizard-choice-info"><strong>{CIRCLE_LAND_SPELLS[land].label}</strong> {CIRCLE_LAND_SPELLS[land].description}</p>
    <p className="muted-note">Cambiar el terreno en la hoja es una elección manual: el SRD indica hacerlo al terminar un descanso largo. Este selector no ejecuta un descanso por su cuenta.</p>
-   <div className="druid-circle-spells">{CIRCLE_LAND_SPELLS[land].level3.map(id=>{const spell=sharedSpellRule(id);return spell&&<article className="wizard-spell-entry" key={id}><h4>{spell.name} <small>· {spell.level===0?'Truco':`Nivel ${spell.level}`}</small></h4><WizardSpellDetails spell={spell} characterLevel={characterLevel} spellAttackBonus={spellAttackBonus} mode={mode}/></article>;})}</div>
+   <div className="druid-circle-spells">{circleLandSpellIds(land,characterLevel).map(id=>{const spell=sharedSpellRule(id);return spell&&<article className="wizard-spell-entry" key={id}><h4>{spell.name} <small>· {spell.level===0?'Truco':`Nivel ${spell.level}`}</small></h4><WizardSpellDetails spell={spell} characterLevel={characterLevel} spellAttackBonus={spellAttackBonus} mode={mode}/></article>;})}</div>
   </div>
   <div className="shared-spells-origin"><h3>Auxilio de la Tierra</h3><p className="muted-note">Acción mágica: gasta una carga de Forma salvaje para crear una esfera de 10 pies de radio a un máximo de 60 pies. Criaturas elegidas hacen salvación de Constitución contra tu CD de conjuros: 2d6 necrótico si fallan, la mitad si superan. Una criatura de la zona recupera 2d6 PG.</p>
    <p className="level-wizard-choice-info"><strong>Forma salvaje disponible: {remaining}</strong> · No afecta a objetivos hasta que lo resuelvas con el director de juego.</p>

@@ -22,7 +22,7 @@ describe('Paso 103 · Druida 3 y Círculo de la Tierra (SRD 5.2.1)',()=>{
   for(const rule of DRUID_SECOND_LEVEL_NEW_RULES)expect(sharedSpellRule(rule.id)).toBe(rule);
   for(const land of DRUID_LANDS){
    expect(circleLandSpellIds(land)).toHaveLength(3);
-   expect(SHARED_CLASS_SPELL_LISTS.find(list=>list.id===`land_${land}`)?.spellIds).toEqual(circleLandSpellIds(land));
+   expect(SHARED_CLASS_SPELL_LISTS.find(list=>list.id===`land_${land}`)?.spellIds).toEqual(circleLandSpellIds(land,5));
    for(const id of circleLandSpellIds(land))expect(sharedSpellRule(id)).toBeDefined();
   }
  });

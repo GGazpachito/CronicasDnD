@@ -41,6 +41,8 @@ El Bestiario **siempre muestra las criaturas en orden ascendente de valor de des
 
 **22 formas** del selector del Brujo: siete especiales (`imp`, `pseudodragon`, `quasit`, `skeleton`, `sphinx_of_wonder`, `sprite`, `venomous_snake`) y quince comunes o históricas (`bat`, `cat`, `crab`, `frog`, `hawk`, `lizard`, `octopus`, `owl`, `poisonous_snake`, `fish`, `rat`, `raven`, `sea_horse`, `spider`, `weasel`). La forma `slaad_tadpole` se retira del catálogo base al no aparecer en la lista autorizada del Pacto de la Cadena del SRD 5.2.1.
 
+**Ampliación de Forma salvaje — paso 105:** `ape` (simio), `black_bear` (oso negro), `crocodile` (cocodrilo), `giant_goat` (cabra gigante), `giant_seahorse` (caballito de mar gigante), `giant_wasp` (avispa gigante), `reef_shark` (tiburón de arrecife) y `warhorse` (caballo de guerra) pertenecen al SRD 5.2.1, son Bestias de **VD 1/2** y se añaden al mismo catálogo. A nivel 4 el Druida tiene VD máximo 1/2 pero **no velocidad de vuelo**, por lo que siete cumplen ambas condiciones; la avispa se muestra con una advertencia no bloqueante hasta nivel 8. `challengeRatingValue('1/2')` es `0.5`; los grupos de VD de la pestaña Forma salvaje provienen de `BESTIARY_ENTRIES`, sin catálogo alternativo. Las bestias acuáticas pueden ser poco prácticas en tierra, pero pueden consultarse y seleccionarse: los requisitos de uso y la escena quedan a cargo de la mesa.
+
 La referencia habilitada para distribución en el programa base es el [SRD 5.2.1 bajo CC BY 4.0](https://www.dndbeyond.com/srd), incluidas las formas especiales de Pacto de la Cadena y las estadísticas de criaturas contenidas en ese documento. La existencia de un bloque en las *Basic Rules* o en un manual comercial **no** basta para incorporarlo al programa base. Los resúmenes están escritos en español y deben cotejarse con los valores del SRD antes de aprobar nuevas entradas.
 
 **Compatibilidad deliberada:**
@@ -59,6 +61,7 @@ El catálogo se añade como **datos versionados en código** en esta fase; el bo
 4. Mantener categorías de búsqueda y procedencia. Cuando se añadan animales o enemigos que no sean familiares, ampliar el tipo de ID/categoría del Bestiario sin hacer que todas las entradas pasen a ser elegibles para Encontrar familiar.
 5. Añadir pruebas de IDs únicos, bloques válidos, ataques, compatibilidad de guardados antiguos y aislamiento entre plantilla y personaje.
 6. Actualizar este documento, el registro del paso y `ESTRUCTURA_HOJA_COMUN.md` si cambian contratos visuales o de estado.
+7. **Regla para futuras progresiones del Druida y clases polimorfas:** cuando cambie el máximo VD, se permita volar/nadar o se habilite una familia nueva de formas, auditar las bestias presentes en la edición SRD contra el conjunto del Bestiario. Incluir **primero** todos los bloques SRD que falten en `CREATURES`, verificando los campos numéricos y su licencia; luego exponerlos en el selector por ID con avisos reglamentarios. Un límite mayor en `wildShapeLimits` sin contenido del mismo VD no completa el hito. Probar al menos una forma nueva y las exclusiones de movimiento (p. ej. vuelo) en ese nivel.
 
 ## Para el TFG
 

@@ -11,4 +11,7 @@ export const CIRCLE_LAND_SPELLS={
 export type DruidLand=keyof typeof CIRCLE_LAND_SPELLS;
 export const DRUID_LANDS=Object.keys(CIRCLE_LAND_SPELLS) as DruidLand[];
 export function isDruidLand(value:unknown):value is DruidLand{return typeof value==='string'&&Object.hasOwn(CIRCLE_LAND_SPELLS,value);}
-export function circleLandSpellIds(land:DruidLand):readonly string[]{return CIRCLE_LAND_SPELLS[land].level3;}
+/** Proyecta solo los conjuros del terreno desbloqueados por el nivel del personaje. */
+export function circleLandSpellIds(land:DruidLand,level:number=3):readonly string[]{
+ return [...CIRCLE_LAND_SPELLS[land].level3,...(level>=5?CIRCLE_LAND_SPELLS[land].later[5]:[])];
+}
