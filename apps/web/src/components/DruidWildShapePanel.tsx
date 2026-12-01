@@ -21,7 +21,6 @@ export default function DruidWildShapePanel({input,state,onKnownForms,onTransfor
  const selected=beasts.find(entry=>entry.id===selectedId)??beasts[0];
  const active=state.wildShape.activeShapeId?beasts.find(entry=>entry.id===state.wildShape.activeShapeId):undefined;
  const advice=selected?druidShapeAdvice(input.level,selected):[];
- const halfBeasts=beasts.filter(entry=>entry.sheet.challengeRating==='1/2');
  const ratings=[...new Set(beasts.map(entry=>entry.sheet.challengeRating))];
  const spendable=state.spellSlotsSpent.flatMap((spent,index)=>spent?[]:[index]);
  const recoverable=state.spellSlotsSpent.slice(0,4).flatMap((spent,index)=>spent?[index]:[]);
@@ -56,7 +55,6 @@ export default function DruidWildShapePanel({input,state,onKnownForms,onTransfor
    <section className="panel bestiary-catalog druid-wild-picker">
     <div className="druid-wild-picker-title"><h3>Elegir animal</h3><span>{known.length} / {limits.known} conocidas</span></div>
     <p className="muted-note">★ Indica que conoces esa forma y puedes usarla. Máximo orientativo: VD {limits.maxChallengeRating}; {limits.fly?'vuelo permitido':'sin vuelo hasta nivel 8'}.</p>
-    {input.level>=4&&<div className="druid-half-cr-shortcuts"><strong>Bestias de VD 1/2 · desbloqueo del nivel 4</strong><p className="muted-note">Hay {halfBeasts.length} en el Bestiario. La avispa gigante tiene vuelo y se recomienda esperar a nivel 8; puedes consultar su ficha igualmente.</p><div className="overview-quick-actions">{halfBeasts.map(entry=><button type="button" key={entry.id} className="equipment-secondary-button" onClick={()=>setSelectedId(entry.id)} aria-pressed={selected?.id===entry.id}>{known.includes(entry.id)?'★ ':''}{entry.name}{/vuelo/i.test(entry.sheet.speed)?' · vuelo':''}</button>)}</div></div>}
     <label className="field"><span>Forma que quieres consultar</span><select value={selected?.id??''} onChange={event=>setSelectedId(event.target.value)}>{ratings.map(rating=><optgroup key={rating} label={`VD ${rating}${rating==='1/2'?' · nivel 4':''}`}>{beasts.filter(entry=>entry.sheet.challengeRating===rating).map(entry=><option key={entry.id} value={entry.id}>{entry.name}{known.includes(entry.id)?' ★':''} · VD {entry.sheet.challengeRating}</option>)}</optgroup>)}</select></label>
     {selected&&<>
       <p className={`druid-wild-known-status${known.includes(selected.id)?' is-known':''}`}>{known.includes(selected.id)?'★ Forma conocida · Disponible para transformarse':'☆ Forma no conocida · Puedes consultar su ficha'}</p>

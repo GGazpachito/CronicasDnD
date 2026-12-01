@@ -1114,12 +1114,6 @@
 .druid-wild-rule-note{font-size:12px;line-height:1.6;border-top:1px solid #536576;padding-top:14px;margin:0}
 .druid-wild-preview{display:grid;gap:12px}
 .druid-wild-preview>.muted-note{margin:0;padding:13px 16px;border:1px solid #556c78;border-radius:10px;background:#213747;font-size:12px;line-height:1.55}
-.druid-half-cr-shortcuts{display:grid;gap:10px;padding:15px;border:1px solid #647766;border-radius:12px;background:#263f3d}
-.druid-half-cr-shortcuts>strong{font:700 15px Georgia,serif;color:#e9dcb6}
-.druid-half-cr-shortcuts>.muted-note{margin:0;line-height:1.5}
-.druid-half-cr-shortcuts .overview-quick-actions{display:flex;flex-wrap:wrap;gap:8px}
-.druid-half-cr-shortcuts button{font-size:12px;line-height:1.4;padding:8px 10px;max-width:100%;white-space:normal;text-align:left}
-.druid-half-cr-shortcuts button[aria-pressed=true]{border-color:#e8c986;color:#ffe1a0;background:#425241}
 .druid-wild-resurgence{display:grid;gap:13px;border-top:1px solid #526c6e;padding-top:20px}
 .druid-wild-resurgence h3{margin:0;color:#ecd6ac;font:700 21px Georgia,serif}
 .druid-wild-resurgence>.muted-note{margin:0;line-height:1.6}
@@ -1177,4 +1171,16 @@
 .druid-circle-aid-results span{font-size:12px;color:#b9c9d4}
 .druid-circle-aid-results strong{font-size:19px;color:#ffdfaa}
 .druid-circle-aid-results small{color:#b9c9d4}
+.druid-natural-recovery{border-color:#8e8562}
+.druid-natural-recovery-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.druid-natural-recovery-choice{display:grid;gap:12px;align-content:start;padding:17px;border-radius:11px;background:#233846;border:1px solid #536a73;min-width:0}
+.druid-natural-recovery-choice h4{margin:0;color:#f0d7b1;font-size:16px}
+.druid-natural-recovery-choice>.muted-note{margin:0;line-height:1.55}
+.druid-natural-recovery-choice .field{min-width:0}
+.druid-natural-recovery-choice .overview-roll-button{width:100%;margin-top:5px}
+.druid-natural-recovery-status{font-size:12px;color:#edcf98}
+.druid-natural-recovery-slots{display:flex;flex-direction:column;gap:9px;max-height:210px;overflow-y:auto;padding:10px 12px;border:1px solid #506573;border-radius:9px;background:#1a2e3b}
+.druid-natural-recovery-slots label{display:flex;align-items:center;gap:9px;font-size:13px;color:#d4e0e6;cursor:pointer}
+.druid-natural-recovery-slots input{accent-color:#e4bb70}
+@media(max-width:750px){.druid-natural-recovery-options{grid-template-columns:1fr}}
 @media(max-width:620px){.druid-land-choices,.druid-circle-aid-results{grid-template-columns:1fr}}
