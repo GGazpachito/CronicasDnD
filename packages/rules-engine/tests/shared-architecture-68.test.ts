@@ -17,7 +17,7 @@ describe('Paso 68: hoja común, biblioteca y compañeros',()=>{
   expect(ids.length).toBe(new Set(ids).size);
   for(const spell of WIZARD_SPELL_RULES)expect(ids).toContain(spell.id);
   for(const spell of [...WARLOCK_LEVEL_ONE_CANTRIPS,...WARLOCK_LEVEL_ONE_SPELLS,...WARLOCK_LEVEL_TWO_SPELLS,...WARLOCK_LEVEL_THREE_SPELLS,...WARLOCK_FIEND_LEVEL_THREE_SPELLS,...WARLOCK_FIEND_LEVEL_FIVE_SPELLS])expect(ids).toContain(spell.id);
-  expect(SHARED_CLASS_SPELL_LISTS.map(list=>list.id)).toEqual(['wizard','warlock','druid','fiend']);
+  expect(SHARED_CLASS_SPELL_LISTS.map(list=>list.id)).toEqual(['wizard','warlock','druid','fiend','land_arid','land_polar','land_temperate','land_tropical']);
   expect(WIZARD_SPELL_IDS.size).toBe(WIZARD_SPELL_RULES.length);
   expect(WARLOCK_SPELL_IDS.size).toBeGreaterThanOrEqual(39);
   expect(DRUID_SPELL_IDS.length).toBeGreaterThan(0);

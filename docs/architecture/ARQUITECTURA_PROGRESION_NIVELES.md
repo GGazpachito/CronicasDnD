@@ -8,6 +8,8 @@
 
 **Desde el paso 95 — obligación transversal para clases nuevas:** la dote de Mejora de característica y sus alternativas NO pertenecen a Guerrero, Mago o Brujo. El catálogo de reglas está en `packages/rules-engine/src/feats.ts` y `epic-boons.ts`, el reparto ordinario se valida con `progression.ts` y la elección visual usa `apps/web/src/components/FeatChoicePicker.tsx`. Cada clase nueva debe aportar sus niveles de elección, las dotes previas, los rasgos habilitadores (p. ej. Estilo de combate o Lanzamiento de conjuros), las puntuaciones antes de la dote y los bonos resultantes de sus competencias. Los hechos persistidos deben mantenerse en el historial de subida/bajada y en la ficha de rasgos; las decisiones activas no se ejecutan sin el jugador. Las dotes SRD de origen y Presa no deben ocultarse por la clase, solo por requisitos reales. Para el alcance y las limitaciones deliberadas, consultar [paso 95](../implementation/PASO_95_DOTES_TRANSVERSALES_SRD.md).
 
+**Druida 2→3, paso 103:** `DruidLevelUpWizard` usa el mismo marco de tres etapas que las demás clases. La confirmación siempre incluye `.level-wizard-stats`, `.level-wizard-stat`, `.level-wizard-small-list` y `.level-wizard-note`, tanto para nivel 2 como para 3. El nivel 3 exige d8 (promedio 5 o tirada), seis preparados ordinarios de niveles 1–2 y terreno del Círculo de la Tierra. La interfaz advierte si se sustituye más de un truco, pero mantiene la libertad de elección del jugador. Las tres fichas de terreno no ocupan preparados. Se guardan `circleLand`, `level3HitDieRoll`, `previousLevel2PreparedIds` y `previousLevel2CantripIds` en el mismo snapshot opcional de esquema 5; el descenso restaura exactamente las dos listas anteriores y elimina ranuras de nivel 2 sin regenerar las tres ranuras previas. En el siguiente nivel se reutiliza `FeatChoicePicker` para la Mejora de característica o dote alternativa.
+
 ## A. Subida de nivel: estructura exacta
 
 **Único marco visual y accesible:** `apps/web/src/components/LevelUpDialogFrame.tsx`.
@@ -60,6 +62,7 @@ Ejemplos: Mago aprende dos conjuros de libro por nivel y prepara conforme a prog
 | Guerrero | d10 | 6 | `levelHitPointRolls` (array de d10 naturales, uno por nivel 2..N) |
 | Mago | d6 | 4 | `levelHitPointRolls` (array de d6 naturales, uno por nivel 2..N) |
 | Brujo | d8 | 5 | `level2HitDieRoll` a `level20HitDieRoll` (hasta nivel 20), uno por nivel adicional |
+| Druida | d8 | 5 | `level2HitDieRoll` y `level3HitDieRoll` (niveles actualmente modelados) |
 
 El selector muestra «Promedio» o «Tirada 1dX». Al elegir la segunda opción se lanza el dado; es posible repetir hasta confirmar. Cuando se elige promedio se almacena el valor fijo equivalente. No guardar la cadena de modo visual como sustituto del resultado; en ambos casos se guarda el **número de dado elegido**. No aplicar el dado dos veces al confirmar. No modificar el valor al cambiar de pestaña ni al restaurar el guardado.
 

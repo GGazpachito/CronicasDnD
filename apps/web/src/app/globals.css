@@ -1141,3 +1141,26 @@
 .druid-level-shape-preview{min-width:0;max-height:470px;overflow:auto}
 .druid-level-shape-preview .bestiary-stat-block{min-width:0}
 @media(max-width:760px){.druid-level-shapes{grid-template-columns:1fr}.druid-ability-preview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Paso 103 · Círculo de la Tierra, ranuras por nivel y resumen unificado. */
+.druid-slot-groups{display:grid;gap:12px;min-width:0}
+.druid-land-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.druid-land-choices label{display:flex;align-items:flex-start;gap:10px;padding:13px;border:1px solid #576d7e;border-radius:10px;background:#1a2934;cursor:pointer}
+.druid-land-choices label.is-selected{border-color:#d3ad72;background:#293b3a}
+.druid-land-choices input{accent-color:#c49b62;margin-top:3px}
+.druid-land-choices span{display:grid;gap:5px}
+.druid-land-choices strong{color:#f3dab2}
+.druid-land-choices small{color:#bacad5;line-height:1.55}
+.druid-circle-panel{display:grid;gap:16px;margin:15px 0}
+.druid-circle-panel .shared-spells-origin{display:grid;gap:11px}
+.druid-circle-panel h3{margin:0}
+.druid-circle-spells{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.druid-circle-spells .wizard-spell-entry{padding:12px}
+.druid-circle-spells h4{margin:0;font-size:14px;color:#edcfa1}
+.druid-circle-spells h4 small{font-size:11px;color:#bac6d0}
+.druid-circle-aid-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.druid-circle-aid-results>div{display:grid;gap:8px;padding:14px;border:1px solid #b2945d;border-radius:10px;background:#253b42}
+.druid-circle-aid-results span{font-size:12px;color:#b9c9d4}
+.druid-circle-aid-results strong{font-size:19px;color:#ffdfaa}
+.druid-circle-aid-results small{color:#b9c9d4}
+@media(max-width:620px){.druid-land-choices,.druid-circle-aid-results{grid-template-columns:1fr}}
