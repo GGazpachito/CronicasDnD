@@ -22,7 +22,7 @@ export type ScoreImprovement=Readonly<{mode:'plus_two'|'two_ones';first:Ability;
 export type AbilityImprovementChoice=Readonly<{mode:'plus_two'|'two_ones'|'feat';first:Ability;second?:Ability;feat?:AlternativeFeatId;details?:HumanFeatDetails}>;
 export type FeatClass='fighter'|'wizard'|'warlock';
 export type FeatContext=Readonly<{
-  classId:FeatClass;
+  classId:FeatClass|'druid';
   backgroundFeat?:string;
   humanFeat?:string;
   humanMagicList?:SpellListId;

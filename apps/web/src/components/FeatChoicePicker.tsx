@@ -13,7 +13,7 @@ function featChoice(feat:AlternativeFeatId,first:Ability,scores:AbilityScores):F
  return {mode:'feat',feat,first:feat==='grappler'?(scores.strength>=13&&scores.strength<20?'strength':'dexterity'):first,
   ...(feat==='magic_initiate'?{details:{magicInitiate:DEFAULT_MAGIC}}:feat==='skilled'?{details:{skilledProficiencies:SKILLED_OPTIONS.slice(0,3)}}:{})};
 }
-export default function FeatChoicePicker({value,onChange,scores,classId}:{value:FighterAbilityImprovement;onChange:(value:FighterAbilityImprovement)=>void;scores:AbilityScores;classId:FeatClass}){
+export default function FeatChoicePicker({value,onChange,scores,classId}:{value:FighterAbilityImprovement;onChange:(value:FighterAbilityImprovement)=>void;scores:AbilityScores;classId:FeatClass|'druid'}){
  const isFeat=value.mode==='feat';
  const feat=value.feat??'grappler';
  const magic=value.details?.magicInitiate??DEFAULT_MAGIC;
