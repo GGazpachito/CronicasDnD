@@ -1,4 +1,4 @@
-/** Progresión del Druida SRD 5.2.1: niveles 1 a 6.
+/** Progresión del Druida SRD 5.2.1: niveles 1 a 7.
  * Forma salvaje consulta exclusivamente el Bestiario compartido. Las decisiones
  * de partida no se ejecutan sin la confirmación del jugador.
  */
@@ -21,9 +21,10 @@ import {validateHumanOriginFeat} from './origin-feats';
 import {ALTERNATIVE_FEATS} from './feats';
 
 export const DRUID_SKILL_OPTIONS:readonly Skill[]=['animal_handling','arcana','insight','medicine','nature','perception','religion','survival'];
+export type DruidElementalFury='potent_spellcasting'|'primal_strike';
 export type PrimalOrder='magician'|'warden';
 export type GuidedDruidInput=Readonly<{
- classId:'druid';level:1|2|3|4|5|6;name:string;background:BackgroundId;species:SpeciesId;
+ classId:'druid';level:1|2|3|4|5|6|7;name:string;background:BackgroundId;species:SpeciesId;
  assignedAbilities:AbilityScores;abilityGenerationMethod?:AbilityGenerationMethod;
  increaseMode:'two_plus_one'|'three_ones';plusTwoAbility:Ability;plusOneAbility:Ability;
  druidSkills:readonly Skill[];primalOrder:PrimalOrder;cantripIds:readonly string[];preparedIds:readonly string[];
@@ -40,6 +41,8 @@ export type GuidedDruidInput=Readonly<{
  level5HitDieRoll?:number;previousLevel4PreparedIds?:readonly string[];previousLevel4CantripIds?:readonly string[];previousLevel4KnownForms?:readonly string[];
  /** Nivel 6: Recuperación natural del Círculo de la Tierra y retorno exacto a nivel 5. */
  level6HitDieRoll?:number;previousLevel5PreparedIds?:readonly string[];previousLevel5CantripIds?:readonly string[];previousLevel5KnownForms?:readonly string[];
+ /** Nivel 7: elección permanente de Furia elemental e historial de nivel 6. */
+ elementalFury?:DruidElementalFury;level7HitDieRoll?:number;previousLevel6PreparedIds?:readonly string[];previousLevel6CantripIds?:readonly string[];previousLevel6KnownForms?:readonly string[];
  profile?:CharacterProfile;
  companions?:readonly CompanionSheet[];
  equipmentChoice?:DruidEquipmentChoice;backgroundEquipment?:BackgroundEquipmentChoice;inventoryActions?:readonly InventoryAction[];
@@ -53,7 +56,7 @@ export type DruidState=Readonly<{hitPointsCurrent:number;temporaryHitPoints:numb
  naturalRecoveryFreeCastUsed?:boolean;naturalRecoverySlotsUsed?:boolean}>;
 export type DruidSnapshot=Readonly<{schemaVersion:5;ruleset:'dnd-2024';input:GuidedDruidInput;druidState:DruidState}>;
 export type CalculatedDruid=Readonly<{
- level:1|2|3|4|5|6;abilityScores:AbilityScores;abilityModifiers:Record<Ability,number>;proficiencyBonus:number;
+ level:1|2|3|4|5|6|7;abilityScores:AbilityScores;abilityModifiers:Record<Ability,number>;proficiencyBonus:number;
  savingThrowBonuses:Record<Ability,number>;skillBonuses:Record<Skill,number>;trainedSkills:ReadonlySet<Skill>;trainedSaves:ReadonlySet<Ability>;
  maximumHitPoints:number;armorClass:number;initiative:number;spellSaveDC:number;spellAttackBonus:number;
  armorDescription:string;inventory:InventoryState;
@@ -86,11 +89,11 @@ export function druidShapeAdvice(level:number,entry:BestiaryEntry):readonly stri
  if(!limits.fly&&/vuelo/i.test(entry.sheet.speed))reasons.push('El vuelo se desbloquea en el nivel 8.');
  return reasons;
 }
-function uniqueSpells(ids:readonly string[],level:0|1|2|3){
+function uniqueSpells(ids:readonly string[],level:0|1|2|3|4){
  if(!Array.isArray(ids)||new Set(ids).size!==ids.length||ids.some(id=>{const spell=DRUID_SPELLS.get(id);return !spell||(level===0?spell.level!==0:spell.level<1||spell.level>level);}))throw new RangeError('Selección de conjuros del Druida no válida');
 }
 export function calculateDruid(input:GuidedDruidInput):CalculatedDruid{
- if(!input||input.classId!=='druid'||![1,2,3,4,5,6].includes(input.level))throw new RangeError('Solo se admite Druida de niveles 1 a 6 en este paquete');
+ if(!input||input.classId!=='druid'||![1,2,3,4,5,6,7].includes(input.level))throw new RangeError('Solo se admite Druida de niveles 1 a 7 en este paquete');
  if(typeof input.name!=='string'||input.name.trim().length<1||input.name.length>120)throw new RangeError('Introduce el nombre del Druida');
  validateGeneratedAbilities(input.assignedAbilities,input.abilityGenerationMethod??'standard_array');
  if(input.profile!==undefined)validateCharacterProfile(input.profile);
@@ -106,9 +109,9 @@ export function calculateDruid(input:GuidedDruidInput):CalculatedDruid{
  if(!Array.isArray(input.druidSkills)||input.druidSkills.length!==2||new Set(input.druidSkills).size!==2||input.druidSkills.some(skill=>!DRUID_SKILL_OPTIONS.includes(skill)||background.skills.includes(skill as never)))throw new RangeError('Selecciona dos habilidades distintas del Druida no concedidas por el trasfondo');
  if(input.companions!==undefined)validateCompanionSheets(input.companions);
  if(input.primalOrder!=='magician'&&input.primalOrder!=='warden')throw new RangeError('Selecciona la Orden Primordial');
- uniqueSpells(input.cantripIds,0);uniqueSpells(input.preparedIds,input.level>=5?3:input.level>=3?2:1);
+ uniqueSpells(input.cantripIds,0);uniqueSpells(input.preparedIds,input.level>=7?4:input.level>=5?3:input.level>=3?2:1);
  if(input.cantripIds.length!==(input.primalOrder==='magician'?3:2)+(input.level>=4?1:0))throw new RangeError('Selección de trucos: el Druida aprende un truco adicional en nivel 4; Mago de la naturaleza añade otro');
- const preparedMaximum=input.level===1?4:input.level===2?5:input.level===3?6:input.level===4?7:input.level===5?9:10;
+ const preparedMaximum=input.level===1?4:input.level===2?5:input.level===3?6:input.level===4?7:input.level===5?9:input.level===6?10:11;
  if(input.preparedIds.length!==preparedMaximum)throw new RangeError(`El Druida de nivel ${input.level} prepara ${preparedMaximum} conjuros ordinarios`);
  if(input.level===1&&(input.knownForms!==undefined||input.level2HitDieRoll!==undefined))throw new RangeError('Forma salvaje no está disponible en nivel 1');
  if(input.level>=2){
@@ -160,13 +163,21 @@ export function calculateDruid(input:GuidedDruidInput):CalculatedDruid{
   uniqueSpells(input.previousLevel5PreparedIds,3);uniqueSpells(input.previousLevel5CantripIds,0);
   if(new Set(input.previousLevel5KnownForms).size!==6||input.previousLevel5KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 5 inválido');
  }
+ if(input.level<7&&(input.elementalFury!==undefined||input.level7HitDieRoll!==undefined||input.previousLevel6PreparedIds!==undefined||input.previousLevel6CantripIds!==undefined||input.previousLevel6KnownForms!==undefined))throw new RangeError('Furia elemental se desbloquea en nivel 7');
+ if(input.level>=7){
+  if(input.elementalFury!=='potent_spellcasting'&&input.elementalFury!=='primal_strike')throw new RangeError('Elige Furia elemental de nivel 7');
+  if(input.level7HitDieRoll!==undefined&&(!Number.isInteger(input.level7HitDieRoll)||input.level7HitDieRoll<1||input.level7HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 7 inválido');
+  if(!input.previousLevel6PreparedIds||!input.previousLevel6CantripIds||!input.previousLevel6KnownForms||input.previousLevel6PreparedIds.length!==10||input.previousLevel6CantripIds.length!==input.cantripIds.length||input.previousLevel6KnownForms.length!==6)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 6');
+  uniqueSpells(input.previousLevel6PreparedIds,3);uniqueSpells(input.previousLevel6CantripIds,0);
+  if(new Set(input.previousLevel6KnownForms).size!==6||input.previousLevel6KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 6 inválido');
+ }
  const abilityMods=abilityModifiers(scores) as Record<Ability,number>;
  const pb=proficiencyBonus(input.level);
  const skillBonuses={...calculateSkillBonuses(scores,input.level,{skills:[...trainedSkills]})};
  if(input.primalOrder==='magician')for(const skill of ['arcana','nature'] as const)skillBonuses[skill]+=Math.max(1,abilityMods.wisdom);
  const trainedSaves=new Set<Ability>(['intelligence','wisdom']);
- const slotCount=input.level===1?2:input.level===2?3:input.level===3?6:input.level===4?7:input.level===5?9:10;
- const maximumHitPoints=8+abilityMods.constitution+(input.level>=2?(input.level2HitDieRoll??5)+abilityMods.constitution:0)+(input.level>=3?(input.level3HitDieRoll??5)+abilityMods.constitution:0)+(input.level>=4?(input.level4HitDieRoll??5)+abilityMods.constitution:0)+(input.level>=5?(input.level5HitDieRoll??5)+abilityMods.constitution:0)+(input.level>=6?(input.level6HitDieRoll??5)+abilityMods.constitution:0)+(input.species==='dwarf'?input.level:0);
+ const slotCount=input.level===1?2:input.level===2?3:input.level===3?6:input.level===4?7:input.level===5?9:input.level===6?10:11;
+ const maximumHitPoints=8+abilityMods.constitution+(input.level>=2?(input.level2HitDieRoll??5)+abilityMods.constitution:0)+(input.level>=3?(input.level3HitDieRoll??5)+abilityMods.constitution:0)+(input.level>=4?(input.level4HitDieRoll??5)+abilityMods.constitution:0)+(input.level>=5?(input.level5HitDieRoll??5)+abilityMods.constitution:0)+(input.level>=6?(input.level6HitDieRoll??5)+abilityMods.constitution:0)+(input.level>=7?(input.level7HitDieRoll??5)+abilityMods.constitution:0)+(input.species==='dwarf'?input.level:0);
  const inventory=druidInventory(input);
  const armor=equippedArmor(inventory);
  const armorClass=calculateArmorClass({strengthScore:scores.strength,dexterityScore:scores.dexterity,armor,
@@ -177,7 +188,7 @@ export function calculateDruid(input:GuidedDruidInput):CalculatedDruid{
   spellSaveDC:8+pb+abilityMods.wisdom,spellAttackBonus:pb+abilityMods.wisdom,
   cantripCount:input.cantripIds.length,preparedCount:input.preparedIds.length,slotCount,
   wildShapeMaximum:wildShapeLimits(input.level).maximum,
-  features:['Lanzamiento de conjuros','Druídico',`Orden Primordial: ${input.primalOrder==='magician'?'Mago de la naturaleza':'Guardián'}`,...(input.level>=2?['Forma salvaje','Compañero salvaje']:[]),...(input.level>=3?['Círculo de la Tierra','Conjuros del círculo','Auxilio de la Tierra']:[]),...(input.level>=4?['Mejora de característica',...(input.level4Improvement?.mode==='feat'?[`Dote: ${ALTERNATIVE_FEATS[input.level4Improvement.feat!]}`]:[])]:[]),...(input.level>=5?['Resurgimiento salvaje']:[]),...(input.level>=6?['Recuperación natural']:[])],
+  features:['Lanzamiento de conjuros','Druídico',`Orden Primordial: ${input.primalOrder==='magician'?'Mago de la naturaleza':'Guardián'}`,...(input.level>=2?['Forma salvaje','Compañero salvaje']:[]),...(input.level>=3?['Círculo de la Tierra','Conjuros del círculo','Auxilio de la Tierra']:[]),...(input.level>=4?['Mejora de característica',...(input.level4Improvement?.mode==='feat'?[`Dote: ${ALTERNATIVE_FEATS[input.level4Improvement.feat!]}`]:[])]:[]),...(input.level>=5?['Resurgimiento salvaje']:[]),...(input.level>=6?['Recuperación natural']:[]),...(input.level>=7?['Furia elemental']:[])],
   featIds:input.level4Improvement?.mode==='feat'?[input.level4Improvement.feat!]:[],featSpells,featToolIds,
  };
 }
@@ -208,7 +219,7 @@ export function validateDruidSnapshot(raw:unknown):DruidSnapshot{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError('Guardado de Druida inválido');
  const source=raw as Record<string,unknown>;
  if(source.schemaVersion!==5||source.ruleset!=='dnd-2024'||Object.keys(source).some(key=>!['schemaVersion','ruleset','input','druidState'].includes(key)))throw new RangeError('Versión o estructura de Druida incompatible');
- const allowed=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','druidSkills','primalOrder','cantripIds','preparedIds','knownForms','level2HitDieRoll','circleLand','level3HitDieRoll','previousLevel2PreparedIds','previousLevel2CantripIds','level4Improvement','level4HitDieRoll','previousLevel3PreparedIds','previousLevel3CantripIds','previousLevel3KnownForms','level5HitDieRoll','previousLevel4PreparedIds','previousLevel4CantripIds','previousLevel4KnownForms','level6HitDieRoll','previousLevel5PreparedIds','previousLevel5CantripIds','previousLevel5KnownForms','profile','companions','equipmentChoice','backgroundEquipment','inventoryActions'];
+ const allowed=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','druidSkills','primalOrder','cantripIds','preparedIds','knownForms','level2HitDieRoll','circleLand','level3HitDieRoll','previousLevel2PreparedIds','previousLevel2CantripIds','level4Improvement','level4HitDieRoll','previousLevel3PreparedIds','previousLevel3CantripIds','previousLevel3KnownForms','level5HitDieRoll','previousLevel4PreparedIds','previousLevel4CantripIds','previousLevel4KnownForms','level6HitDieRoll','previousLevel5PreparedIds','previousLevel5CantripIds','previousLevel5KnownForms','elementalFury','level7HitDieRoll','previousLevel6PreparedIds','previousLevel6CantripIds','previousLevel6KnownForms','profile','companions','equipmentChoice','backgroundEquipment','inventoryActions'];
  if(!source.input||typeof source.input!=='object'||Array.isArray(source.input)||Object.keys(source.input).some(key=>!allowed.includes(key)))throw new RangeError('Elecciones del Druida desconocidas');
  if(!source.druidState||typeof source.druidState!=='object'||Array.isArray(source.druidState)||Object.keys(source.druidState).some(key=>!['hitPointsCurrent','temporaryHitPoints','spellSlotsSpent','wildShape','heroicInspiration','manualDeathMarks','wildResurgenceSlotRestored','naturalRecoveryFreeCastUsed','naturalRecoverySlotsUsed'].includes(key)))throw new RangeError('Estado del Druida desconocido');
  const input=source.input as GuidedDruidInput,state=source.druidState as DruidState;
@@ -322,6 +333,26 @@ export function lowerDruidToLevelFive(input:GuidedDruidInput,state:DruidState){
   wildShape:{remaining:Math.max(0,state.wildShape.remaining-1),activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
+export function advanceDruidToLevelSeven(input:GuidedDruidInput,state:DruidState,choices:{elementalFury:DruidElementalFury;preparedIds:readonly string[];cantripIds?:readonly string[];level7HitDieRoll?:number}){
+ if(input.level!==6)throw new RangeError('La transición es exclusivamente del nivel 6 al 7');
+ validateDruidState(input,state);
+ const next:GuidedDruidInput={...input,level:7,elementalFury:choices.elementalFury,preparedIds:[...choices.preparedIds],cantripIds:[...(choices.cantripIds??input.cantripIds)],level7HitDieRoll:choices.level7HitDieRoll,
+  previousLevel6PreparedIds:[...input.preparedIds],previousLevel6CantripIds:[...input.cantripIds],previousLevel6KnownForms:[...(input.knownForms??[])]};
+ const sheet=calculateDruid(next),old=calculateDruid(input);
+ const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:[...state.spellSlotsSpent,false]};
+ validateDruidState(next,out);return {input:next,state:out};
+}
+export function lowerDruidToLevelSix(input:GuidedDruidInput,state:DruidState){
+ if(input.level!==7)throw new RangeError('Solo puedes descender del nivel 7 al 6');
+ validateDruidState(input,state);
+ const {elementalFury,level7HitDieRoll,previousLevel6PreparedIds,previousLevel6CantripIds,previousLevel6KnownForms,...rest}=input;
+ void elementalFury;void level7HitDieRoll;
+ const previous:GuidedDruidInput={...rest,level:6,preparedIds:[...(previousLevel6PreparedIds??[])],cantripIds:[...(previousLevel6CantripIds??[])],knownForms:[...(previousLevel6KnownForms??[])]};
+ const sheet=calculateDruid(previous),old=calculateDruid(input);
+ const active=state.wildShape.activeShapeId;
+ const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,10),wildShape:{...state.wildShape,activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+ validateDruidState(previous,out);return {input:previous,state:out};
+}
 /** Confirma un lanzamiento de conjuro preparado del terreno sin consumir ranura; 1/descanso largo. */
 export function druidNaturalRecoveryFreeCast(input:GuidedDruidInput,state:DruidState,spellId:string):DruidState{
  validateDruidState(input,state);
@@ -331,16 +362,30 @@ export function druidNaturalRecoveryFreeCast(input:GuidedDruidInput,state:DruidS
  if(!circleLandSpellIds(input.circleLand,input.level).includes(spellId)||!rule||rule.level<1)throw new RangeError('Elige un conjuro de nivel 1 o superior siempre preparado por tu terreno');
  return {...state,naturalRecoveryFreeCastUsed:true};
 }
-/** Tras un descanso corto: recupera una combinación de ranuras gastadas de nivel total <= 3. */
+/** Tras un descanso corto: recupera ranuras gastadas de nivel total <= ceil(nivel/2). */
 export function druidNaturalRecoveryRestoreSlots(input:GuidedDruidInput,state:DruidState,slotIndices:readonly number[]):DruidState{
  validateDruidState(input,state);
  if(input.level<6)throw new RangeError('Recuperación natural se desbloquea en el nivel 6 del Círculo de la Tierra');
  if(state.naturalRecoverySlotsUsed)throw new RangeError('Ya recuperaste ranuras con este rasgo durante este descanso largo');
  if(!Array.isArray(slotIndices)||slotIndices.length===0||new Set(slotIndices).size!==slotIndices.length)throw new RangeError('Selecciona ranuras gastadas distintas para recuperar');
- const slotLevel=(index:number)=>index<4?1:index<7?2:3;
+ const slotLevel=(index:number)=>druidSlotLevel(input.level,index);
  if(slotIndices.some(index=>!Number.isInteger(index)||index<0||index>=state.spellSlotsSpent.length||!state.spellSlotsSpent[index]))throw new RangeError('Solo puedes recuperar ranuras realmente gastadas');
- if(slotIndices.reduce((total,index)=>total+slotLevel(index),0)>Math.ceil(input.level/2))throw new RangeError('La suma de niveles de ranura no puede superar 3');
+ if(slotIndices.reduce((total,index)=>total+slotLevel(index),0)>Math.ceil(input.level/2))throw new RangeError(`La suma de niveles de ranura no puede superar ${Math.ceil(input.level/2)}`);
  return {...state,spellSlotsSpent:state.spellSlotsSpent.map((spent,index)=>slotIndices.includes(index)?false:spent),naturalRecoverySlotsUsed:true};
+}
+/** Nivel de una ranura en el vector persistido; conserva el orden de guardados anteriores. */
+export function druidSlotLevel(level:number,index:number):number{
+ const counts=[level===1?2:level===2?3:4,level>=4?3:level===3?2:0,level>=6?3:level===5?2:0,level>=7?1:0];
+ if(!Number.isInteger(index)||index<0)throw new RangeError('Índice de ranura inválido');
+ let offset=index;
+ for(let i=0;i<counts.length;i++){if(offset<counts[i]!)return i+1;offset-=counts[i]!;}
+ throw new RangeError('Índice de ranura inválido');
+}
+/** Furia elemental solo modifica el daño de trucos que el Druida tiene por su clase. */
+export function druidCantripDamageBonus(input:GuidedDruidInput,spellId:string,wisdomModifier:number):number{
+ if(input.level<7||input.elementalFury!=='potent_spellcasting')return 0;
+ const isClassCantrip=input.cantripIds.includes(spellId)||(input.circleLand!==undefined&&circleLandSpellIds(input.circleLand,input.level).includes(spellId));
+ return isClassCantrip&&sharedSpellRule(spellId)?.level===0?wisdomModifier:0;
 }
 /** Resurgimiento salvaje: consume una ranura disponible para recuperar un uso cuando quedan cero. */
 export function druidResurgeWildShapeFromSlot(input:GuidedDruidInput,state:DruidState,slotIndex:number):DruidState{

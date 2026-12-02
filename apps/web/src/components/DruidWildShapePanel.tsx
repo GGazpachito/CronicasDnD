@@ -1,6 +1,7 @@
 'use client';
 import {useState} from 'react';
-import {druidBestiaryBeasts,druidShapeAdvice,wildShapeLimits,type DruidState,type GuidedDruidInput} from '../../../../packages/rules-engine/src/druid';
+import {druidBestiaryBeasts,druidSlotLevel,druidShapeAdvice,wildShapeLimits,type DruidState,type GuidedDruidInput} from '../../../../packages/rules-engine/src/druid';
+import DruidPrimalStrikePanel from './DruidPrimalStrikePanel';
 import CreatureStatBlock from './CreatureStatBlock';
 
 type Props=Readonly<{input:GuidedDruidInput;state:DruidState;onKnownForms:(ids:readonly string[])=>void;
@@ -26,7 +27,7 @@ export default function DruidWildShapePanel({input,state,onKnownForms,onTransfor
  const recoverable=state.spellSlotsSpent.slice(0,4).flatMap((spent,index)=>spent?[index]:[]);
  const spendSlot=spendable.includes(selectedSpendSlot)?selectedSpendSlot:spendable[0]??-1;
  const restoreSlot=recoverable.includes(selectedRestoreSlot)?selectedRestoreSlot:recoverable[0]??-1;
- const slotLabel=(index:number)=>`Nivel ${index<4?1:index<7?2:3} · ranura ${index<4?index+1:index<7?index-3:index-6}`;
+ const slotLabel=(index:number)=>`Nivel ${druidSlotLevel(input.level,index)} · ranura ${index<4?index+1:index<7?index-3:index<10?index-6:index-9}`;
  function run(action:()=>void,ok:string){try{action();setMessage(ok);}catch(e){setMessage(e instanceof Error?e.message:'No se pudo completar la acción');}}
  function replaceKnown(id:string){
   if(known.includes(id)){setMessage('Esta forma ya está entre las conocidas.');return;}
@@ -65,7 +66,7 @@ export default function DruidWildShapePanel({input,state,onKnownForms,onTransfor
     <p className="muted-note druid-wild-rule-note">Las formas conocidas pueden revisarse después de un descanso largo, según las reglas y lo acordado con el director de juego.</p>
    </section>
    <section className="bestiary-details druid-wild-preview" aria-label="Ficha del animal seleccionado">
-    {selected&&<><p className="muted-note">Bloque original de {selected.name} tomado del mismo catálogo del Bestiario. En Forma salvaje conservas tus PG, INT/SAB/CAR, competencias y rasgos; obtienes PG temporales iguales a tu nivel de Druida.</p><CreatureStatBlock key={selected.id} sheet={selected.sheet} readOnly/></>}
+    {selected&&<><p className="muted-note">Bloque original de {selected.name} tomado del mismo catálogo del Bestiario. En Forma salvaje conservas tus PG, INT/SAB/CAR, competencias y rasgos; obtienes PG temporales iguales a tu nivel de Druida.</p><CreatureStatBlock key={selected.id} sheet={selected.sheet} readOnly/>{input.elementalFury==='primal_strike'&&active?.id===selected.id&&<DruidPrimalStrikePanel/>}</>}
    </section>
   </div>
  </section>;
