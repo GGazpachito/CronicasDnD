@@ -30,7 +30,7 @@ export default function DruidWildShapePanel({input,state,onKnownForms,onTransfor
  const recoverable=state.spellSlotsSpent.slice(0,4).flatMap((spent,index)=>spent?[index]:[]);
  const spendSlot=spendable.includes(selectedSpendSlot)?selectedSpendSlot:spendable[0]??-1;
  const restoreSlot=recoverable.includes(selectedRestoreSlot)?selectedRestoreSlot:recoverable[0]??-1;
- const slotLabel=(index:number)=>`Nivel ${druidSlotLevel(input.level,index)} · ranura ${index<4?index+1:index<7?index-3:index<10?index-6:index<13?index-9:index-12}`;
+ const slotLabel=(index:number)=>`Nivel ${druidSlotLevel(input.level,index)} · ranura ${index<4?index+1:index<7?index-3:index<10?index-6:index<13?index-9:index<15?index-12:index-14}`;
  function run(action:()=>void,ok:string){try{action();setMessage(ok);}catch(e){setMessage(e instanceof Error?e.message:'No se pudo completar la acción');}}
  function replaceKnown(id:string){
   if(known.includes(id)){setMessage('Esta forma ya está entre las conocidas.');return;}
