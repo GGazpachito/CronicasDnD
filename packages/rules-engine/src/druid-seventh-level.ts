@@ -1,0 +1,6 @@
+/** Resúmenes de consulta del SRD 5.2.1 (CC BY 4.0). Los efectos se resuelven en mesa. */
+import type {WizardSpellRule} from './wizard-spell-details';
+export const DRUID_SEVENTH_LEVEL_NEW_RULES:readonly WizardSpellRule[]=[
+ {id:'fire_storm',name:'Tormenta de fuego',level:7,school:'evocation',castingTime:'Acción',range:'150 pies',components:'V, S',duration:'Instantánea',description:'Hasta diez cubos de 10 pies conectados forman una tormenta de llamas. Cada criatura en el área realiza una salvación de Destreza: 7d10 de fuego si falla, la mitad si supera. Los objetos inflamables que nadie lleva ni viste se incendian.',attack:false,rolls:[{label:'Daño de fuego',formula:'7d10'}],cantripScales:false},
+ {id:'regenerate',name:'Regenerar',level:7,school:'transmutation',castingTime:'1 minuto',range:'Toque',components:'V, S, M (rueda de oración)',duration:'1 hora',description:'La criatura tocada recupera 4d8 + 15 PG de inmediato. Durante una hora recupera 1 PG al comenzar cada turno y las partes del cuerpo perdidas vuelven a crecer después de dos minutos. No suma el modificador mágico. El jugador gestiona la curación posterior.',attack:false,rolls:[{label:'Curación inicial',formula:'4d8+15'}],cantripScales:false},
+];
