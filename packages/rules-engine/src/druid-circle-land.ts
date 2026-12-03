@@ -14,3 +14,11 @@ export function isDruidLand(value:unknown):value is DruidLand{return typeof valu
 export function circleLandSpellIds(land:DruidLand,level:number=3):readonly string[]{
  return [...CIRCLE_LAND_SPELLS[land].level3,...(level>=5?CIRCLE_LAND_SPELLS[land].later[5]:[]),...(level>=7?CIRCLE_LAND_SPELLS[land].later[7]:[]),...(level>=9?CIRCLE_LAND_SPELLS[land].later[9]:[])];
 }
+
+/** Protección de la naturaleza: resistencia del terreno e inmunidad a Envenenado (no al daño de veneno). */
+export const LAND_DAMAGE_RESISTANCE={arid:'Fuego',polar:'Frío',temperate:'Relámpago',tropical:'Veneno'} as const satisfies Record<DruidLand,string>;
+export function druidNaturesWard(level:number,land?:DruidLand):Readonly<{damageResistances:readonly string[];conditionImmunities:readonly string[]}>{
+ return level>=10&&land?{damageResistances:[LAND_DAMAGE_RESISTANCE[land]],conditionImmunities:['Envenenado']}:{damageResistances:[],conditionImmunities:[]};
+}
+/** Número de d6 de daño y curación de Auxilio de la Tierra; cada tirada es independiente. */
+export function druidLandsAidDice(level:number):number{return level>=14?4:level>=10?3:level>=3?2:0;}

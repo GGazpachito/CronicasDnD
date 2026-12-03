@@ -3,6 +3,8 @@ import {useState} from 'react';
 import {druidBestiaryBeasts,druidSlotLevel,druidShapeAdvice,wildShapeLimits,type DruidState,type GuidedDruidInput} from '../../../../packages/rules-engine/src/druid';
 import DruidPrimalStrikePanel from './DruidPrimalStrikePanel';
 import CreatureStatBlock from './CreatureStatBlock';
+import SharedDefensesPanel from './SharedDefensesPanel';
+import {druidNaturesWard} from '../../../../packages/rules-engine/src/druid-circle-land';
 
 type Props=Readonly<{input:GuidedDruidInput;state:DruidState;onKnownForms:(ids:readonly string[])=>void;
  onTransform:(id:string)=>void;onEnd:()=>void;onShortRest:()=>void;onLongRest:()=>void;onAdjustUses:(delta:-1|1)=>void;
@@ -20,6 +22,7 @@ export default function DruidWildShapePanel({input,state,onKnownForms,onTransfor
  const [selectedSpendSlot,setSelectedSpendSlot]=useState(0);
  const [selectedRestoreSlot,setSelectedRestoreSlot]=useState(0);
  const selected=beasts.find(entry=>entry.id===selectedId)??beasts[0];
+ const ward=druidNaturesWard(input.level,input.circleLand);
  const active=state.wildShape.activeShapeId?beasts.find(entry=>entry.id===state.wildShape.activeShapeId):undefined;
  const advice=selected?druidShapeAdvice(input.level,selected):[];
  const ratings=[...new Set(beasts.map(entry=>entry.sheet.challengeRating))];
@@ -66,7 +69,7 @@ export default function DruidWildShapePanel({input,state,onKnownForms,onTransfor
     <p className="muted-note druid-wild-rule-note">Las formas conocidas pueden revisarse después de un descanso largo, según las reglas y lo acordado con el director de juego.</p>
    </section>
    <section className="bestiary-details druid-wild-preview" aria-label="Ficha del animal seleccionado">
-    {selected&&<><p className="muted-note">Bloque original de {selected.name} tomado del mismo catálogo del Bestiario. En Forma salvaje conservas tus PG, INT/SAB/CAR, competencias y rasgos; obtienes PG temporales iguales a tu nivel de Druida.</p><CreatureStatBlock key={selected.id} sheet={selected.sheet} readOnly/>{input.elementalFury==='primal_strike'&&active?.id===selected.id&&<DruidPrimalStrikePanel/>}</>}
+    {selected&&<><p className="muted-note">Bloque original de {selected.name} tomado del mismo catálogo del Bestiario. En Forma salvaje conservas tus PG, INT/SAB/CAR, competencias y rasgos; obtienes PG temporales iguales a tu nivel de Druida.</p><CreatureStatBlock key={selected.id} sheet={selected.sheet} readOnly/>{active?.id===selected.id&&<SharedDefensesPanel damageResistances={ward.damageResistances} conditionImmunities={ward.conditionImmunities} source="Rasgo del Druida conservado durante Forma salvaje · Protección de la naturaleza"/>}{input.elementalFury==='primal_strike'&&active?.id===selected.id&&<DruidPrimalStrikePanel/>}</>}
    </section>
   </div>
  </section>;
