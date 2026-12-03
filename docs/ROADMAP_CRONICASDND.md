@@ -232,3 +232,5 @@ Estados permitidos: **pendiente**, **en curso**, **en verificación**, **complet
 **Regla de revisión:** cambiar esta hoja de ruta únicamente cuando se modifique una prioridad, se complete un hito o se tome una decisión antes abierta. Anotar fecha y fundamento del cambio en el commit correspondiente.
 
 - **Paso 107:** Druida nivel 7, elección de Furia elemental, once preparados, 4+3+3+1 ranuras, quinto conjuro del terreno y Recuperación natural hasta cuatro niveles de ranuras. Cuatro fichas nuevas del nivel 4 se incorporan solo si falta su ID; el resto se reutiliza. Ver `docs/implementation/PASO_107_DRUIDA_7_FURIA_ELEMENTAL.md`.
+
+- **Paso 108 (03/12/2026):** Druida nivel 8, segunda mejora/dote compartida, doce preparados, ranuras 4/3/3/2 y ocho formas conocidas hasta VD 1 con vuelo. Se añaden 39 fichas de bestias del SRD al Bestiario, sin duplicar registros. Próximo hito: nivel 9 y conjuros de nivel 5. Ver `docs/implementation/PASO_108_DRUIDA_8_DOTES_FORMAS_VOLADORAS.md`.
