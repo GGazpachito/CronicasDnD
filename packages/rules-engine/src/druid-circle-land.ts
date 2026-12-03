@@ -1,6 +1,5 @@
 /** Círculo de la Tierra, SRD 5.2.1: elección del terreno tras descanso largo.
- * Solo se conceden en nivel 3 las tres fichas de su fila inicial.
- * Las de niveles posteriores quedan documentadas para progresión futura.
+ * Las concesiones se desbloquean en los niveles 3, 5, 7 y 9.
  */
 export const CIRCLE_LAND_SPELLS={
  arid:{label:'Árido',description:'Poder de regiones secas, calor y espejismos.',level3:['blur','burning_hands','fire_bolt'],later:{5:['fireball'],7:['blight'],9:['wall_of_stone']}},
@@ -13,5 +12,5 @@ export const DRUID_LANDS=Object.keys(CIRCLE_LAND_SPELLS) as DruidLand[];
 export function isDruidLand(value:unknown):value is DruidLand{return typeof value==='string'&&Object.hasOwn(CIRCLE_LAND_SPELLS,value);}
 /** Proyecta solo los conjuros del terreno desbloqueados por el nivel del personaje. */
 export function circleLandSpellIds(land:DruidLand,level:number=3):readonly string[]{
- return [...CIRCLE_LAND_SPELLS[land].level3,...(level>=5?CIRCLE_LAND_SPELLS[land].later[5]:[]),...(level>=7?CIRCLE_LAND_SPELLS[land].later[7]:[])];
+ return [...CIRCLE_LAND_SPELLS[land].level3,...(level>=5?CIRCLE_LAND_SPELLS[land].later[5]:[]),...(level>=7?CIRCLE_LAND_SPELLS[land].later[7]:[]),...(level>=9?CIRCLE_LAND_SPELLS[land].later[9]:[])];
 }

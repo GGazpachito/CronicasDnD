@@ -5,6 +5,7 @@
 import {WIZARD_SPELL_RULES} from './wizard-spell-details';
 import {DRUID_SRD_SPELL_IDS} from './druid-spell-list';
 import {DRUID_SECOND_LEVEL_NEW_RULES} from './druid-second-level';
+import {DRUID_FIFTH_LEVEL_NEW_RULES} from './druid-fifth-level';
 import {DRUID_FOURTH_LEVEL_NEW_RULES} from './druid-fourth-level';
 import {DRUID_THIRD_LEVEL_NEW_RULES} from './druid-third-level';
 import {CIRCLE_LAND_SPELLS,DRUID_LANDS,circleLandSpellIds} from './druid-circle-land';
@@ -12,7 +13,7 @@ import {WARLOCK_LEVEL_ONE_CANTRIPS,WARLOCK_LEVEL_ONE_SPELLS,WARLOCK_LEVEL_TWO_SP
 
 const warlockSpells=[...WARLOCK_LEVEL_ONE_CANTRIPS,...WARLOCK_LEVEL_ONE_SPELLS,...WARLOCK_LEVEL_TWO_SPELLS,...WARLOCK_LEVEL_THREE_SPELLS,...WARLOCK_LEVEL_FOUR_SPELLS,...WARLOCK_LEVEL_FIVE_SPELLS,...WARLOCK_LEVEL_SIX_SPELLS,...WARLOCK_LEVEL_SEVEN_SPELLS,...WARLOCK_LEVEL_EIGHT_SPELLS,...WARLOCK_LEVEL_NINE_SPELLS];
 const combined=new Map([...WIZARD_SPELL_RULES,...warlockSpells,...WARLOCK_FIEND_LEVEL_THREE_SPELLS,...WARLOCK_FIEND_LEVEL_FIVE_SPELLS,...WARLOCK_FIEND_LEVEL_SEVEN_SPELLS,...WARLOCK_FIEND_LEVEL_NINE_SPELLS,...TOME_EXTRA_SPELL_RULES,...DRUID_SECOND_LEVEL_NEW_RULES,...DRUID_THIRD_LEVEL_NEW_RULES].map(rule=>[rule.id,rule]));
-for(const rule of DRUID_FOURTH_LEVEL_NEW_RULES)if(!combined.has(rule.id))combined.set(rule.id,rule);
+for(const rule of [...DRUID_FOURTH_LEVEL_NEW_RULES,...DRUID_FIFTH_LEVEL_NEW_RULES])if(!combined.has(rule.id))combined.set(rule.id,rule);
 export const SHARED_SPELL_RULES=Object.freeze([...combined.values()].sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name,'es')));
 /** Índice único de fichas consultado tanto por las clases como por el libro público. */
 export const SHARED_SPELL_BY_ID:ReadonlyMap<string,(typeof SHARED_SPELL_RULES)[number]>=new Map(SHARED_SPELL_RULES.map(rule=>[rule.id,rule]));
@@ -25,7 +26,7 @@ export const SHARED_CLASS_SPELL_LISTS=Object.freeze([
  {id:'warlock',label:'Brujo',spellIds:[...new Set(warlockSpells.map(rule=>rule.id))]},
  {id:'druid',label:'Druida',spellIds:DRUID_SPELL_IDS},
  {id:'fiend',label:'Patrón Infernal',spellIds:[...WARLOCK_FIEND_LEVEL_THREE_SPELLS,...WARLOCK_FIEND_LEVEL_FIVE_SPELLS,...WARLOCK_FIEND_LEVEL_SEVEN_SPELLS,...WARLOCK_FIEND_LEVEL_NINE_SPELLS].map(rule=>rule.id)},
- ...DRUID_LANDS.map(land=>({id:`land_${land}`,label:`Círculo de la Tierra · ${CIRCLE_LAND_SPELLS[land].label}`,spellIds:[...circleLandSpellIds(land,7)]})),
+ ...DRUID_LANDS.map(land=>({id:`land_${land}`,label:`Círculo de la Tierra · ${CIRCLE_LAND_SPELLS[land].label}`,spellIds:[...circleLandSpellIds(land,9)]})),
 ]);
 export const WIZARD_SPELL_IDS=new Set(WIZARD_SPELL_RULES.map(rule=>rule.id));
 export const WARLOCK_SPELL_IDS=new Set(warlockSpells.map(rule=>rule.id));

@@ -45,7 +45,7 @@ describe('Paso 105 · Druida 5, Bestiario VD 1/2 y Resurgimiento salvaje',()=>{
    expect(circleLandSpellIds(land,5)).toHaveLength(4);
    expect(circleLandSpellIds(land,5)[3]).toBe(CIRCLE_LAND_SPELLS[land].later[5][0]);
    expect(sharedSpellRule(CIRCLE_LAND_SPELLS[land].later[5][0])?.level).toBe(3);
-   expect(SHARED_CLASS_SPELL_LISTS.find(list=>list.id===`land_${land}`)?.spellIds).toEqual(circleLandSpellIds(land,7));
+   expect(SHARED_CLASS_SPELL_LISTS.find(list=>list.id===`land_${land}`)?.spellIds).toEqual(circleLandSpellIds(land,9));
   }
   expect(SHARED_CLASS_SPELL_LISTS.find(list=>list.id==='druid')?.spellIds).toContain('call_lightning');
  });

@@ -11,18 +11,18 @@ function presentDuration(value:string){return value.replace(/Concentration/gi,'C
 /** Ajustes pasivos opcionales aportados por la clase o un módulo.
  * El componente compartido no necesita conocer qué clase concede el efecto.
  */
-export type SpellRollAdjustments=Readonly<{damageBonus?:number;damageBonusLabel?:string;rangeFeet?:number;notes?:readonly string[]}>;
+export type SpellRollAdjustments=Readonly<{damageBonus?:number;damageBonusLabel?:string;healingBonus?:number;healingBonusLabel?:string;rangeFeet?:number;notes?:readonly string[]}>;
 export type WizardSpellDetailsProps=Readonly<{spell:WizardSpellRule;characterLevel:number;spellAttackBonus:number;mode:D20Mode;showTitle?:boolean;readOnly?:boolean;adjustments?:SpellRollAdjustments}>;
 /** Un mismo desplegable con reglas y tiradas para el asistente y la pestaña Hechizos. */
 export default function WizardSpellDetails({spell,characterLevel,spellAttackBonus,mode,showTitle=false,readOnly=false,adjustments}:WizardSpellDetailsProps){
  const [result,setResult]=useState('');
  function rollAttack(){try{const r=rollD20(spellAttackBonus,mode);setResult(`Ataque mágico: ${r.dice.join(' / ')} ${spellAttackBonus>=0?'+':'−'} ${Math.abs(spellAttackBonus)} = ${r.total}`);}catch(e){setResult(e instanceof Error?e.message:'Error de tirada');}}
- function rollDice(formula:string,label:string,damageRoll:boolean){try{
-  const bonus=damageRoll?(adjustments?.damageBonus??0):0;
+ function rollDice(formula:string,label:string,damageRoll:boolean,healingRoll:boolean){try{
+  const bonus=damageRoll?(adjustments?.damageBonus??0):healingRoll?(adjustments?.healingBonus??0):0;
   const r=damageRoll?rollSpellDamage(formula,bonus):rollSpellDice(formula);
-  const total=r.total;
+  const total=healingRoll?Math.max(0,r.total+bonus):r.total;
   const base=r.modifier===0?'':r.modifier>0?` + ${r.modifier}`:` − ${-r.modifier}`;
-  const extra=bonus===0?'':bonus>0?` + ${bonus} (${adjustments?.damageBonusLabel??'Carisma'})`:` − ${-bonus} (${adjustments?.damageBonusLabel??'Carisma'})`;
+  const extra=bonus===0?'':bonus>0?` + ${bonus} (${(healingRoll?adjustments?.healingBonusLabel:adjustments?.damageBonusLabel)??'Carisma'})`:` − ${-bonus} (${(healingRoll?adjustments?.healingBonusLabel:adjustments?.damageBonusLabel)??'Carisma'})`;
   setResult(`${label}: [${r.dice.join(', ')}]${base}${extra} = ${total}`);
  }catch(e){setResult(e instanceof Error?e.message:'Error de tirada');}}
  return <details className="wizard-spell-details">
@@ -42,9 +42,10 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
     {spell.rolls.map((roll,index)=>{
       const formula=spellDiceForCharacter(roll.formula,spell.cantripScales&&roll.scales!==false,characterLevel);
       const isDamage=/^daño\b/i.test(roll.label);
-      const bonus=isDamage?(adjustments?.damageBonus??0):0;
+      const isHealing=/^curación\b/i.test(roll.label);
+      const bonus=isDamage?(adjustments?.damageBonus??0):isHealing?(adjustments?.healingBonus??0):0;
       const formattedBonus=bonus===0?'':bonus>0?` +${bonus}`:` ${bonus}`;
-      return <button type="button" key={`${spell.id}-${index}`} onClick={()=>rollDice(formula,roll.label,isDamage)}>{roll.label} · {formula}{formattedBonus}</button>;
+      return <button type="button" key={`${spell.id}-${index}`} onClick={()=>rollDice(formula,roll.label,isDamage,isHealing)}>{roll.label} · {formula}{formattedBonus}</button>;
     })}
    </div>}
    {adjustments?.notes&&adjustments.notes.length>0&&<div className="muted-note" aria-label="Reglas de los modificadores aplicados"><strong>Modificadores aplicados:</strong><ul>{adjustments.notes.map((note,index)=><li key={`${spell.id}-inv-${index}`}>{note}</li>)}</ul></div>}

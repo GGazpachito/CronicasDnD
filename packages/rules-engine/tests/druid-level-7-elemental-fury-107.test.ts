@@ -46,7 +46,7 @@ describe('Paso 107 · Druida 7 y Furia elemental',()=>{
    expect(circleLandSpellIds(land,6)).toHaveLength(4);
    expect(circleLandSpellIds(land,7)).toHaveLength(5);
    expect(sharedSpellRule(circleLandSpellIds(land,7)[4]!)?.level).toBe(4);
-   expect(SHARED_CLASS_SPELL_LISTS.find(list=>list.id===`land_${land}`)?.spellIds).toEqual(circleLandSpellIds(land,7));
+   expect(SHARED_CLASS_SPELL_LISTS.find(list=>list.id===`land_${land}`)?.spellIds).toEqual(circleLandSpellIds(land,9));
   }
  });
  it('Lanzamiento potente solo modifica trucos de clase, incluido el truco del terreno',()=>{
