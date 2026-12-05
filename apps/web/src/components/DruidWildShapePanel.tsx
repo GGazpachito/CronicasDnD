@@ -30,7 +30,7 @@ export default function DruidWildShapePanel({input,state,onKnownForms,onTransfor
  const recoverable=state.spellSlotsSpent.slice(0,4).flatMap((spent,index)=>spent?[index]:[]);
  const spendSlot=spendable.includes(selectedSpendSlot)?selectedSpendSlot:spendable[0]??-1;
  const restoreSlot=recoverable.includes(selectedRestoreSlot)?selectedRestoreSlot:recoverable[0]??-1;
- const slotLabel=(index:number)=>`Nivel ${druidSlotLevel(input.level,index)} · ranura ${index<4?index+1:index<7?index-3:index<10?index-6:index<13?index-9:index<15?index-12:index<16?index-14:index-15}`;
+ const slotLabel=(index:number)=>{const level=druidSlotLevel(input.level,index);const ordinal=state.spellSlotsSpent.slice(0,index+1).filter((_,i)=>druidSlotLevel(input.level,i)===level).length;return `Nivel ${level} · ranura ${ordinal}`;};
  function run(action:()=>void,ok:string){try{action();setMessage(ok);}catch(e){setMessage(e instanceof Error?e.message:'No se pudo completar la acción');}}
  function replaceKnown(id:string){
   if(known.includes(id)){setMessage('Esta forma ya está entre las conocidas.');return;}
@@ -69,7 +69,7 @@ export default function DruidWildShapePanel({input,state,onKnownForms,onTransfor
     <p className="muted-note druid-wild-rule-note">Las formas conocidas pueden revisarse después de un descanso largo, según las reglas y lo acordado con el director de juego.</p>
    </section>
    <section className="bestiary-details druid-wild-preview" aria-label="Ficha del animal seleccionado">
-    {selected&&<><p className="muted-note">Bloque original de {selected.name} tomado del mismo catálogo del Bestiario. En Forma salvaje conservas tus PG, INT/SAB/CAR, competencias y rasgos; obtienes PG temporales iguales a tu nivel de Druida.</p><CreatureStatBlock key={selected.id} sheet={selected.sheet} readOnly/>{active?.id===selected.id&&<SharedDefensesPanel damageResistances={ward.damageResistances} conditionImmunities={ward.conditionImmunities} source="Rasgo del Druida conservado durante Forma salvaje · Protección de la naturaleza"/>}{active?.id===selected.id&&input.level>=14&&state.sanctuary?.inside&&<p className="level-wizard-choice-info"><strong>Santuario activo · cobertura media:</strong> +2 a CA y salvaciones de Destreza de la forma activa, cuando corresponda. Los valores del Bestiario se muestran sin cambios.</p>}{input.elementalFury==='primal_strike'&&active?.id===selected.id&&<DruidPrimalStrikePanel/>}</>}
+    {selected&&<><p className="muted-note">Bloque original de {selected.name} tomado del mismo catálogo del Bestiario. En Forma salvaje conservas tus PG, INT/SAB/CAR, competencias y rasgos; obtienes PG temporales iguales a tu nivel de Druida.</p><CreatureStatBlock key={selected.id} sheet={selected.sheet} readOnly/>{active?.id===selected.id&&<SharedDefensesPanel damageResistances={ward.damageResistances} conditionImmunities={ward.conditionImmunities} source="Rasgo del Druida conservado durante Forma salvaje · Protección de la naturaleza"/>}{active?.id===selected.id&&input.level>=14&&state.sanctuary?.inside&&<p className="level-wizard-choice-info"><strong>Santuario activo · cobertura media:</strong> +2 a CA y salvaciones de Destreza de la forma activa, cuando corresponda. Los valores del Bestiario se muestran sin cambios.</p>}{input.elementalFury==='primal_strike'&&active?.id===selected.id&&<DruidPrimalStrikePanel key={input.level} level={input.level}/>}</>}
    </section>
   </div>
  </section>;

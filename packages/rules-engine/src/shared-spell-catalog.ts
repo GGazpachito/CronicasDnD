@@ -5,6 +5,7 @@
 import {WIZARD_SPELL_RULES} from './wizard-spell-details';
 import {DRUID_SRD_SPELL_IDS} from './druid-spell-list';
 import {DRUID_SECOND_LEVEL_NEW_RULES} from './druid-second-level';
+import {DRUID_EIGHTH_LEVEL_NEW_RULES} from './druid-eighth-level';
 import {DRUID_SEVENTH_LEVEL_NEW_RULES} from './druid-seventh-level';
 import {DRUID_SIXTH_LEVEL_NEW_RULES} from './druid-sixth-level';
 import {DRUID_FIFTH_LEVEL_NEW_RULES} from './druid-fifth-level';
@@ -15,7 +16,7 @@ import {WARLOCK_LEVEL_ONE_CANTRIPS,WARLOCK_LEVEL_ONE_SPELLS,WARLOCK_LEVEL_TWO_SP
 
 const warlockSpells=[...WARLOCK_LEVEL_ONE_CANTRIPS,...WARLOCK_LEVEL_ONE_SPELLS,...WARLOCK_LEVEL_TWO_SPELLS,...WARLOCK_LEVEL_THREE_SPELLS,...WARLOCK_LEVEL_FOUR_SPELLS,...WARLOCK_LEVEL_FIVE_SPELLS,...WARLOCK_LEVEL_SIX_SPELLS,...WARLOCK_LEVEL_SEVEN_SPELLS,...WARLOCK_LEVEL_EIGHT_SPELLS,...WARLOCK_LEVEL_NINE_SPELLS];
 const combined=new Map([...WIZARD_SPELL_RULES,...warlockSpells,...WARLOCK_FIEND_LEVEL_THREE_SPELLS,...WARLOCK_FIEND_LEVEL_FIVE_SPELLS,...WARLOCK_FIEND_LEVEL_SEVEN_SPELLS,...WARLOCK_FIEND_LEVEL_NINE_SPELLS,...TOME_EXTRA_SPELL_RULES,...DRUID_SECOND_LEVEL_NEW_RULES,...DRUID_THIRD_LEVEL_NEW_RULES].map(rule=>[rule.id,rule]));
-for(const rule of [...DRUID_FOURTH_LEVEL_NEW_RULES,...DRUID_FIFTH_LEVEL_NEW_RULES,...DRUID_SIXTH_LEVEL_NEW_RULES,...DRUID_SEVENTH_LEVEL_NEW_RULES])if(!combined.has(rule.id))combined.set(rule.id,rule);
+for(const rule of [...DRUID_FOURTH_LEVEL_NEW_RULES,...DRUID_FIFTH_LEVEL_NEW_RULES,...DRUID_SIXTH_LEVEL_NEW_RULES,...DRUID_SEVENTH_LEVEL_NEW_RULES,...DRUID_EIGHTH_LEVEL_NEW_RULES])if(!combined.has(rule.id))combined.set(rule.id,rule);
 export const SHARED_SPELL_RULES=Object.freeze([...combined.values()].sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name,'es')));
 /** Índice único de fichas consultado tanto por las clases como por el libro público. */
 export const SHARED_SPELL_BY_ID:ReadonlyMap<string,(typeof SHARED_SPELL_RULES)[number]>=new Map(SHARED_SPELL_RULES.map(rule=>[rule.id,rule]));

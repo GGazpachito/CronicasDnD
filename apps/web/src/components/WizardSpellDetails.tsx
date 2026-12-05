@@ -11,7 +11,7 @@ function presentDuration(value:string){return value.replace(/Concentration/gi,'C
 /** Ajustes pasivos opcionales aportados por la clase o un módulo.
  * El componente compartido no necesita conocer qué clase concede el efecto.
  */
-export type SpellRollAdjustments=Readonly<{damageBonus?:number;damageBonusLabel?:string;healingBonus?:number;healingBonusLabel?:string;rangeFeet?:number;notes?:readonly string[]}>;
+export type SpellRollAdjustments=Readonly<{damageBonus?:number;damageBonusLabel?:string;healingBonus?:number;healingBonusLabel?:string;rangeFeet?:number;rangeLabel?:string;notes?:readonly string[]}>;
 export type WizardSpellDetailsProps=Readonly<{spell:WizardSpellRule;characterLevel:number;spellAttackBonus:number;mode:D20Mode;showTitle?:boolean;readOnly?:boolean;adjustments?:SpellRollAdjustments}>;
 /** Un mismo desplegable con reglas y tiradas para el asistente y la pestaña Hechizos. */
 export default function WizardSpellDetails({spell,characterLevel,spellAttackBonus,mode,showTitle=false,readOnly=false,adjustments}:WizardSpellDetailsProps){
@@ -32,7 +32,7 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
    <div className="wizard-spell-facts">
     <span><strong>Escuela</strong>{SCHOOL_NAMES[spell.school]??spell.school}</span>
     {spell.castingTime&&<span><strong>Lanzamiento</strong>{presentCast(spell.castingTime)}</span>}
-    {spell.range&&<span><strong>Alcance</strong>{adjustments?.rangeFeet!==undefined?`${adjustments.rangeFeet} pies (invocación)`:presentRange(spell.range)}</span>}
+    {spell.range&&<span><strong>Alcance</strong>{adjustments?.rangeFeet!==undefined?`${adjustments.rangeFeet} pies (${adjustments.rangeLabel??'invocación'})`:presentRange(spell.range)}</span>}
     {spell.components&&<span><strong>Componentes</strong>{spell.components}</span>}
     {spell.duration&&<span><strong>Duración</strong>{presentDuration(spell.duration)}</span>}
     {spell.ritual&&<span><strong>Ritual</strong>Sí</span>}
