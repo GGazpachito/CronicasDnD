@@ -5,7 +5,9 @@ import {ABILITIES,abilityModifiers,type Ability} from './abilities';
 import {SKILLS,SKILL_ABILITIES,SKILL_NAMES,type Skill} from './proficiencies';
 import {findBestiaryCreature} from './bestiary';
 import type {CompanionSheet} from './companions';
-import {calculateDruid,druidSanctuaryCoverBonus,type DruidState,type GuidedDruidInput} from './druid';
+import {calculateDruid,druidSanctuaryCoverBonus,type DruidState,type GuidedDruidInput,type DruidEquipmentDisposition} from './druid';
+import {ARMORS,calculateArmorClass,type ArmorId} from './defense';
+import {equippedArmor,INVENTORY_NAMES} from './inventory';
 
 const SHORT:Record<Ability,string>={strength:'FUE',dexterity:'DES',constitution:'CON',intelligence:'INT',wisdom:'SAB',charisma:'CAR'};
 const signed=(n:number)=>`${n>=0?'+':''}${n}`;
@@ -17,7 +19,8 @@ function printedBonuses(text:string):Map<string,number>{
  }
  return result;
 }
-export type DruidEffectiveForm=Readonly<{sheet:CompanionSheet;initiative:number;skillBonuses:Readonly<Record<Skill,number>>;savingThrows:Readonly<Record<Ability,number>>;passivePerception:number}>;
+export type DruidFormEquipment=Readonly<{armorId:ArmorId|null;armorName:string;shieldAvailable:boolean;armor:DruidEquipmentDisposition;shield:DruidEquipmentDisposition;armorClass:number;warnings:readonly string[]}>;
+export type DruidEffectiveForm=Readonly<{equipment:DruidFormEquipment;sheet:CompanionSheet;initiative:number;skillBonuses:Readonly<Record<Skill,number>>;savingThrows:Readonly<Record<Ability,number>>;passivePerception:number}>;
 export function projectDruidActiveForm(input:GuidedDruidInput,state:DruidState):DruidEffectiveForm|undefined{
  const id=state.wildShape.activeShapeId;
  if(input.level<2||!id||!input.knownForms?.includes(id))return undefined;
@@ -44,14 +47,26 @@ export function projectDruidActiveForm(input:GuidedDruidInput,state:DruidState):
   const trainedAnimal=animal!==undefined&&animal>animalMods[ability];
   savingThrows[ability]=(trainedAnimal?Math.max(own,animal,mods[ability]+animal-animalMods[ability]):own)+(ability==='dexterity'?cover:0);
  }
+ const armorId=equippedArmor(character.inventory),shieldAvailable=character.inventory.equipped.shield;
+ const declaration=state.wildShape.equipment;
+ const armor:DruidEquipmentDisposition=armorId&&declaration?.armorId===armorId?declaration.armor:'merged';
+ const shield:DruidEquipmentDisposition=shieldAvailable?(declaration?.shield??'merged'):'merged';
+ const wornArmor=armor==='worn'?armorId:null;
+ const armorResult=wornArmor?calculateArmorClass({armor:wornArmor,strengthScore:scores.strength,dexterityScore:scores.dexterity}):undefined;
+ const warnings:string[]=[];
+ if(armorResult?.stealthDisadvantageFromArmor)warnings.push('La armadura llevada impone desventaja en Sigilo. Declárala al resolver la tirada.');
+ if(armorResult?.heavyArmorStrengthRequirementUnmet)warnings.push('La Fuerza de esta forma no cumple el requisito de la armadura pesada: velocidad reducida en 10 pies.');
+ if(wornArmor&&(ARMORS[wornArmor].type==='heavy'||ARMORS[wornArmor].type==='medium'&&input.primalOrder!=='warden'))warnings.push('No tienes entrenamiento con esta armadura: desventaja en pruebas, salvaciones y ataques de Fuerza o Destreza y no puedes lanzar conjuros. Resuelve estas restricciones en mesa.');
+ const armorClass=Math.max(beast.armorClass,armorResult?.base??beast.armorClass)+(shield==='worn'?2:0)+cover;
+ const equipment:DruidFormEquipment={armorId,armorName:armorId?INVENTORY_NAMES[armorId]:'Sin armadura equipada',shieldAvailable,armor,shield,armorClass,warnings};
  const passivePerception=10+skillBonuses.perception;
  const senses=/percepci[oó]n pasiva\s*\d+/i.test(beast.senses)?beast.senses.replace(/percepci[oó]n pasiva\s*\d+/i,`Percepción pasiva ${passivePerception}`):`${beast.senses}${beast.senses?'; ':''}Percepción pasiva ${passivePerception}`;
- return {initiative:character.initiative-character.abilityModifiers.dexterity+mods.dexterity,skillBonuses,savingThrows,passivePerception,
+ return {equipment,initiative:character.initiative-character.abilityModifiers.dexterity+mods.dexterity,skillBonuses,savingThrows,passivePerception,
   sheet:{...beast,id:`active:${id}`,name:`${beast.name} · forma activa`,creatureType:'Humanoide (forma de bestia)',
    abilities:scores,proficiencyBonus:character.proficiencyBonus,hitPoints:state.hitPointsCurrent,hitPointsMaximum:character.maximumHitPoints,
-   armorClass:beast.armorClass+cover,savingThrows:ABILITIES.map(a=>`${SHORT[a]} ${signed(savingThrows[a])}`).join(', '),
+   armorClass,savingThrows:ABILITIES.map(a=>`${SHORT[a]} ${signed(savingThrows[a])}`).join(', '),
    skills:SKILLS.map(skill=>`${SKILL_NAMES[skill]} ${signed(skillBonuses[skill])}`).join(', '),senses,
    languages:'Conservas tus idiomas y la capacidad de hablar.',
-   equipment:'El equipo llevado, caído o fusionado se adjudica en mesa. La CA mostrada es la del animal más cobertura confirmada.',
+   equipment:`Armadura: ${equipment.armorName} · ${armor==='worn'?'llevada':armor==='dropped'?'en el suelo':'fusionada/no aplicada'}. Escudo: ${!shieldAvailable?'no equipado':shield==='worn'?'llevado':shield==='dropped'?'en el suelo':'fusionado/no aplicado'}. Otros objetos, armas, magia y recuperación del equipo caído se resuelven en mesa.`,
    notes:'Los ataques conservan los modificadores de la bestia. Rasgos, dotes y protecciones del personaje siguen aplicándose cuando proceda; consulta Principal y Rasgos. No se modifican las plantillas.'}};
 }

@@ -11,7 +11,7 @@ import {BESTIARY_ENTRIES,challengeRatingValue,findBestiaryCreature,type Bestiary
 import {DRUID_SPELL_RULES,sharedSpellRule} from './shared-spell-catalog';
 import {circleLandSpellIds,isDruidLand,druidNaturesWard,type DruidLand} from './druid-circle-land';
 import {validateCharacterProfile,type CharacterProfile} from './character-profile';
-import {calculateArmorClass} from './defense';
+import {ARMORS,calculateArmorClass,type ArmorId} from './defense';
 import {equippedArmor,type InventoryAction,type InventoryState} from './inventory';
 import {druidInventory,type DruidEquipmentChoice} from './druid-inventory';
 import type {BackgroundEquipmentChoice} from './background-equipment';
@@ -73,7 +73,14 @@ export type GuidedDruidInput=Readonly<{
  companions?:readonly CompanionSheet[];
  equipmentChoice?:DruidEquipmentChoice;backgroundEquipment?:BackgroundEquipmentChoice;inventoryActions?:readonly InventoryAction[];
 }>;
-export type WildShapeState=Readonly<{remaining:number;activeShapeId:string|null}>;
+export type DruidEquipmentDisposition='merged'|'dropped'|'worn';
+export type DruidWildEquipment=Readonly<{armorId:ArmorId|null;armor:DruidEquipmentDisposition;shield:DruidEquipmentDisposition}>;
+export type WildShapeState=Readonly<{remaining:number;activeShapeId:string|null;equipment?:DruidWildEquipment}>;
+function validDruidEquipmentDisposition(value:unknown):value is DruidEquipmentDisposition{return value==='merged'||value==='dropped'||value==='worn';}
+/** Si la transformación deja de estar activa, descartar su declaración de equipo. */
+function wildShapeWithActiveForm(wild:WildShapeState,activeShapeId:string|null,remaining=wild.remaining):WildShapeState{
+ return activeShapeId?{...wild,remaining,activeShapeId}:{remaining,activeShapeId:null};
+}
 export type DruidDeathMarks=Readonly<{successes:readonly [boolean,boolean,boolean];failures:readonly [boolean,boolean,boolean]}>;
 export type DruidSanctuaryState=Readonly<{roundsRemaining:number;inside:boolean}>;
 export type DruidSanctuaryAction='activate'|'end'|'advanceRound'|'enter'|'leave';
@@ -382,6 +389,8 @@ export function validateDruidState(input:GuidedDruidInput,state:DruidState):void
  if(!Array.isArray(state.spellSlotsSpent)||state.spellSlotsSpent.length!==sheet.slotCount||state.spellSlotsSpent.some(x=>typeof x!=='boolean'))throw new RangeError('Ranuras mágicas del Druida inválidas');
  const wild=state.wildShape;
  if(!wild||!Number.isInteger(wild.remaining)||wild.remaining<0||wild.remaining>sheet.wildShapeMaximum||wild.activeShapeId!==null&&(!input.knownForms?.includes(wild.activeShapeId)||input.level<2))throw new RangeError('Recursos de Forma salvaje inválidos');
+ if(wild.equipment!==undefined){const gear=wild.equipment;if(!wild.activeShapeId||!gear||typeof gear!=='object'||Array.isArray(gear)||Object.keys(gear).some(key=>!['armorId','armor','shield'].includes(key))||!validDruidEquipmentDisposition(gear.armor)||!validDruidEquipmentDisposition(gear.shield)||!(gear.armorId===null||typeof gear.armorId==='string'&&Object.hasOwn(ARMORS,gear.armorId))||gear.armorId===null&&gear.armor!=='merged')throw new RangeError('Equipo de Forma salvaje inválido');}
+
  if(typeof state.heroicInspiration!=='boolean')throw new RangeError('Inspiración heroica inválida');
  if(state.wildResurgenceSlotRestored!==undefined&&(input.level<5||typeof state.wildResurgenceSlotRestored!=='boolean'))throw new RangeError('Estado de Resurgimiento salvaje inválido');
  if(state.wildResurgenceSlotSpent!==undefined&&(input.level<5||state.wildResurgenceSlotRestored!==true||typeof state.wildResurgenceSlotSpent!=='boolean'))throw new RangeError('Ranura adicional de Resurgimiento salvaje inválida');
@@ -414,7 +423,7 @@ export function validateDruidSnapshot(raw:unknown):DruidSnapshot{
  if(!source.druidState||typeof source.druidState!=='object'||Array.isArray(source.druidState)||Object.keys(source.druidState).some(key=>!['hitPointsCurrent','temporaryHitPoints','spellSlotsSpent','wildShape','heroicInspiration','manualDeathMarks','wildResurgenceSlotRestored','wildResurgenceSlotSpent','wildCompanion','naturalRecoveryFreeCastUsed','naturalRecoverySlotsUsed','sanctuary','nightSpiritDimLight','archdruidSlot'].includes(key)))throw new RangeError('Estado del Druida desconocido');
  const input=source.input as GuidedDruidInput,state=source.druidState as DruidState;
  makeDruidSnapshot(input,state);
- if(Object.keys(state.wildShape).some(key=>!['remaining','activeShapeId'].includes(key)))throw new RangeError('Datos extraños de Forma salvaje');
+ if(Object.keys(state.wildShape).some(key=>!['remaining','activeShapeId','equipment'].includes(key)))throw new RangeError('Datos extraños de Forma salvaje');
  return JSON.parse(JSON.stringify(source)) as DruidSnapshot;
 }
 export function advanceDruidToLevelTwo(input:GuidedDruidInput,state:DruidState,choices:{knownForms:readonly string[];preparedIds:readonly string[];level2HitDieRoll?:number}){
@@ -474,7 +483,7 @@ export function lowerDruidToLevelThree(input:GuidedDruidInput,state:DruidState){
  const sheet=calculateDruid(previous),old=calculateDruid(input);
  const active=state.wildShape.activeShapeId;
  const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,6),
-  wildShape:{...state.wildShape,activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+  wildShape:wildShapeWithActiveForm(state.wildShape,active&&previous.knownForms?.includes(active)?active:null)};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
 export function advanceDruidToLevelFive(input:GuidedDruidInput,state:DruidState,choices:{preparedIds:readonly string[];cantripIds?:readonly string[];level5HitDieRoll?:number}){
@@ -497,7 +506,7 @@ export function lowerDruidToLevelFour(input:GuidedDruidInput,state:DruidState){
  const {wildResurgenceSlotRestored,wildResurgenceSlotSpent,...stateWithoutResurgence}=state;
  void wildResurgenceSlotRestored;void wildResurgenceSlotSpent;
  const out:DruidState={...stateWithoutResurgence,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,7),
-  wildShape:{...state.wildShape,activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+  wildShape:wildShapeWithActiveForm(state.wildShape,active&&previous.knownForms?.includes(active)?active:null)};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
 export function advanceDruidToLevelSix(input:GuidedDruidInput,state:DruidState,choices:{preparedIds:readonly string[];cantripIds?:readonly string[];level6HitDieRoll?:number}){
@@ -521,7 +530,7 @@ export function lowerDruidToLevelFive(input:GuidedDruidInput,state:DruidState){
  void naturalRecoveryFreeCastUsed;void naturalRecoverySlotsUsed;
  const active=state.wildShape.activeShapeId;
  const out:DruidState={...stateWithoutNaturalRecovery,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,9),
-  wildShape:{remaining:Math.max(0,state.wildShape.remaining-1),activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+  wildShape:wildShapeWithActiveForm(state.wildShape,active&&previous.knownForms?.includes(active)?active:null,Math.max(0,state.wildShape.remaining-1))};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
 export function advanceDruidToLevelSeven(input:GuidedDruidInput,state:DruidState,choices:{elementalFury:DruidElementalFury;preparedIds:readonly string[];cantripIds?:readonly string[];level7HitDieRoll?:number}){
@@ -541,7 +550,7 @@ export function lowerDruidToLevelSix(input:GuidedDruidInput,state:DruidState){
  const previous:GuidedDruidInput={...rest,level:6,preparedIds:[...(previousLevel6PreparedIds??[])],cantripIds:[...(previousLevel6CantripIds??[])],knownForms:[...(previousLevel6KnownForms??[])]};
  const sheet=calculateDruid(previous),old=calculateDruid(input);
  const active=state.wildShape.activeShapeId;
- const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,10),wildShape:{...state.wildShape,activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+ const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,10),wildShape:wildShapeWithActiveForm(state.wildShape,active&&previous.knownForms?.includes(active)?active:null)};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
 export function advanceDruidToLevelEight(input:GuidedDruidInput,state:DruidState,choices:{improvement:FighterAbilityImprovement;knownForms:readonly string[];preparedIds:readonly string[];cantripIds?:readonly string[];level8HitDieRoll?:number}){
@@ -549,7 +558,7 @@ export function advanceDruidToLevelEight(input:GuidedDruidInput,state:DruidState
  validateDruidState(input,state);
  const next:GuidedDruidInput={...input,level:8,level8Improvement:choices.improvement,level8HitDieRoll:choices.level8HitDieRoll,knownForms:[...choices.knownForms],preparedIds:[...choices.preparedIds],cantripIds:[...(choices.cantripIds??input.cantripIds)],previousLevel7PreparedIds:[...input.preparedIds],previousLevel7CantripIds:[...input.cantripIds],previousLevel7KnownForms:[...(input.knownForms??[])]};
  const sheet=calculateDruid(next),old=calculateDruid(input),active=state.wildShape.activeShapeId;
- const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:[...state.spellSlotsSpent,false],wildShape:{...state.wildShape,activeShapeId:active&&next.knownForms?.includes(active)?active:null}};
+ const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:[...state.spellSlotsSpent,false],wildShape:wildShapeWithActiveForm(state.wildShape,active&&next.knownForms?.includes(active)?active:null)};
  validateDruidState(next,out);return {input:next,state:out};
 }
 export function lowerDruidToLevelSeven(input:GuidedDruidInput,state:DruidState){
@@ -559,7 +568,7 @@ export function lowerDruidToLevelSeven(input:GuidedDruidInput,state:DruidState){
  void level8Improvement;void level8HitDieRoll;
  const previous:GuidedDruidInput={...rest,level:7,preparedIds:[...(previousLevel7PreparedIds??[])],cantripIds:[...(previousLevel7CantripIds??[])],knownForms:[...(previousLevel7KnownForms??[])]};
  const sheet=calculateDruid(previous),old=calculateDruid(input),active=state.wildShape.activeShapeId;
- const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,11),wildShape:{...state.wildShape,activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+ const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,11),wildShape:wildShapeWithActiveForm(state.wildShape,active&&previous.knownForms?.includes(active)?active:null)};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
 export function advanceDruidToLevelNine(input:GuidedDruidInput,state:DruidState,choices:{preparedIds:readonly string[];cantripIds?:readonly string[];level9HitDieRoll?:number}){
@@ -577,7 +586,7 @@ export function lowerDruidToLevelEight(input:GuidedDruidInput,state:DruidState){
  void level9HitDieRoll;
  const previous:GuidedDruidInput={...rest,level:8,preparedIds:[...(previousLevel8PreparedIds??[])],cantripIds:[...(previousLevel8CantripIds??[])],knownForms:[...(previousLevel8KnownForms??[])]};
  const sheet=calculateDruid(previous),old=calculateDruid(input),active=state.wildShape.activeShapeId;
- const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,12),wildShape:{...state.wildShape,activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+ const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,12),wildShape:wildShapeWithActiveForm(state.wildShape,active&&previous.knownForms?.includes(active)?active:null)};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
 export function advanceDruidToLevelTen(input:GuidedDruidInput,state:DruidState,choices:{preparedIds:readonly string[];cantripIds:readonly string[];level10HitDieRoll?:number}){
@@ -595,7 +604,7 @@ export function lowerDruidToLevelNine(input:GuidedDruidInput,state:DruidState){
  void level10HitDieRoll;
  const previous:GuidedDruidInput={...rest,level:9,preparedIds:[...(previousLevel9PreparedIds??[])],cantripIds:[...(previousLevel9CantripIds??[])],knownForms:[...(previousLevel9KnownForms??[])]};
  const sheet=calculateDruid(previous),old=calculateDruid(input),active=state.wildShape.activeShapeId;
- const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,14),wildShape:{...state.wildShape,activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+ const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,14),wildShape:wildShapeWithActiveForm(state.wildShape,active&&previous.knownForms?.includes(active)?active:null)};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
 export function advanceDruidToLevelEleven(input:GuidedDruidInput,state:DruidState,choices:{preparedIds:readonly string[];cantripIds:readonly string[];level11HitDieRoll?:number}){
@@ -613,7 +622,7 @@ export function lowerDruidToLevelTen(input:GuidedDruidInput,state:DruidState){
  void level11HitDieRoll;
  const previous:GuidedDruidInput={...rest,level:10,preparedIds:[...(previousLevel10PreparedIds??[])],cantripIds:[...(previousLevel10CantripIds??[])],knownForms:[...(previousLevel10KnownForms??[])]};
  const sheet=calculateDruid(previous),old=calculateDruid(input),active=state.wildShape.activeShapeId;
- const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,15),wildShape:{...state.wildShape,activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+ const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,15),wildShape:wildShapeWithActiveForm(state.wildShape,active&&previous.knownForms?.includes(active)?active:null)};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
 export function advanceDruidToLevelTwelve(input:GuidedDruidInput,state:DruidState,choices:{improvement:FighterAbilityImprovement;preparedIds:readonly string[];cantripIds:readonly string[];level12HitDieRoll?:number}){
@@ -631,7 +640,7 @@ export function lowerDruidToLevelEleven(input:GuidedDruidInput,state:DruidState)
  void level12Improvement;void level12HitDieRoll;
  const previous:GuidedDruidInput={...rest,level:11,preparedIds:[...(previousLevel11PreparedIds??[])],cantripIds:[...(previousLevel11CantripIds??[])],knownForms:[...(previousLevel11KnownForms??[])]};
  const sheet=calculateDruid(previous),old=calculateDruid(input),active=state.wildShape.activeShapeId;
- const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:[...state.spellSlotsSpent],wildShape:{...state.wildShape,activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+ const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:[...state.spellSlotsSpent],wildShape:wildShapeWithActiveForm(state.wildShape,active&&previous.knownForms?.includes(active)?active:null)};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
 export function advanceDruidToLevelThirteen(input:GuidedDruidInput,state:DruidState,choices:{preparedIds:readonly string[];cantripIds:readonly string[];level13HitDieRoll?:number}){
@@ -649,7 +658,7 @@ export function lowerDruidToLevelTwelve(input:GuidedDruidInput,state:DruidState)
  void level13HitDieRoll;
  const previous:GuidedDruidInput={...rest,level:12,preparedIds:[...(previousLevel12PreparedIds??[])],cantripIds:[...(previousLevel12CantripIds??[])],knownForms:[...(previousLevel12KnownForms??[])]};
  const sheet=calculateDruid(previous),old=calculateDruid(input),active=state.wildShape.activeShapeId;
- const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,16),wildShape:{...state.wildShape,activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+ const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,16),wildShape:wildShapeWithActiveForm(state.wildShape,active&&previous.knownForms?.includes(active)?active:null)};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
 /** Nivel 14: conserva las 17 ranuras y preparados. La selección puede revisarse. */
@@ -668,7 +677,7 @@ export function lowerDruidToLevelThirteen(input:GuidedDruidInput,state:DruidStat
  void level14HitDieRoll;
  const previous:GuidedDruidInput={...rest,level:13,preparedIds:[...(previousLevel13PreparedIds??[])],cantripIds:[...(previousLevel13CantripIds??[])],knownForms:[...(previousLevel13KnownForms??[])]};
  const sheet=calculateDruid(previous),old=calculateDruid(input),active=state.wildShape.activeShapeId;
- const out:DruidState={...withoutDruidSanctuary(state),hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:[...state.spellSlotsSpent],wildShape:{...state.wildShape,activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+ const out:DruidState={...withoutDruidSanctuary(state),hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:[...state.spellSlotsSpent],wildShape:wildShapeWithActiveForm(state.wildShape,active&&previous.knownForms?.includes(active)?active:null)};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
 export function advanceDruidToLevelFifteen(input:GuidedDruidInput,state:DruidState,choices:{preparedIds:readonly string[];cantripIds:readonly string[];level15HitDieRoll?:number}){
@@ -686,7 +695,7 @@ export function lowerDruidToLevelFourteen(input:GuidedDruidInput,state:DruidStat
  void level15HitDieRoll;
  const previous:GuidedDruidInput={...rest,level:14,preparedIds:[...(previousLevel14PreparedIds??[])],cantripIds:[...(previousLevel14CantripIds??[])],knownForms:[...(previousLevel14KnownForms??[])]};
  const sheet=calculateDruid(previous),old=calculateDruid(input),active=state.wildShape.activeShapeId;
- const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,17),wildShape:{...state.wildShape,activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+ const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,17),wildShape:wildShapeWithActiveForm(state.wildShape,active&&previous.knownForms?.includes(active)?active:null)};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
 export function advanceDruidToLevelSixteen(input:GuidedDruidInput,state:DruidState,choices:{improvement:FighterAbilityImprovement;preparedIds:readonly string[];cantripIds:readonly string[];level16HitDieRoll?:number}){
@@ -704,7 +713,7 @@ export function lowerDruidToLevelFifteen(input:GuidedDruidInput,state:DruidState
  void level16Improvement;void level16HitDieRoll;
  const previous:GuidedDruidInput={...rest,level:15,preparedIds:[...(previousLevel15PreparedIds??[])],cantripIds:[...(previousLevel15CantripIds??[])],knownForms:[...(previousLevel15KnownForms??[])]};
  const sheet=calculateDruid(previous),old=calculateDruid(input),active=state.wildShape.activeShapeId;
- const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:[...state.spellSlotsSpent],wildShape:{...state.wildShape,activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+ const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:[...state.spellSlotsSpent],wildShape:wildShapeWithActiveForm(state.wildShape,active&&previous.knownForms?.includes(active)?active:null)};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
 export function advanceDruidToLevelSeventeen(input:GuidedDruidInput,state:DruidState,choices:{preparedIds:readonly string[];cantripIds:readonly string[];level17HitDieRoll?:number}){
@@ -722,7 +731,7 @@ export function lowerDruidToLevelSixteen(input:GuidedDruidInput,state:DruidState
  void level17HitDieRoll;
  const previous:GuidedDruidInput={...rest,level:16,preparedIds:[...(previousLevel16PreparedIds??[])],cantripIds:[...(previousLevel16CantripIds??[])],knownForms:[...(previousLevel16KnownForms??[])]};
  const sheet=calculateDruid(previous),old=calculateDruid(input),active=state.wildShape.activeShapeId;
- const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,18),wildShape:{...state.wildShape,remaining:Math.max(0,state.wildShape.remaining-1),activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+ const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,18),wildShape:wildShapeWithActiveForm(state.wildShape,active&&previous.knownForms?.includes(active)?active:null,Math.max(0,state.wildShape.remaining-1))};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
 export function advanceDruidToLevelEighteen(input:GuidedDruidInput,state:DruidState,choices:{preparedIds:readonly string[];cantripIds:readonly string[];level18HitDieRoll?:number}){
@@ -740,7 +749,7 @@ export function lowerDruidToLevelSeventeen(input:GuidedDruidInput,state:DruidSta
  void level18HitDieRoll;
  const previous:GuidedDruidInput={...rest,level:17,preparedIds:[...(previousLevel17PreparedIds??[])],cantripIds:[...(previousLevel17CantripIds??[])],knownForms:[...(previousLevel17KnownForms??[])]};
  const sheet=calculateDruid(previous),old=calculateDruid(input),active=state.wildShape.activeShapeId;
- const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:[...state.spellSlotsSpent.slice(0,15),...state.spellSlotsSpent.slice(16)],wildShape:{...state.wildShape,activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+ const out:DruidState={...state,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:[...state.spellSlotsSpent.slice(0,15),...state.spellSlotsSpent.slice(16)],wildShape:wildShapeWithActiveForm(state.wildShape,active&&previous.knownForms?.includes(active)?active:null)};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
 export function advanceDruidToLevelNineteen(input:GuidedDruidInput,state:DruidState,choices:Level19Choice&{preparedIds:readonly string[];cantripIds:readonly string[];level19HitDieRoll?:number}){
@@ -759,7 +768,7 @@ export function lowerDruidToLevelEighteen(input:GuidedDruidInput,state:DruidStat
  const previous:GuidedDruidInput={...rest,level:18,preparedIds:[...(previousLevel18PreparedIds??[])],cantripIds:[...(previousLevel18CantripIds??[])],knownForms:[...(previousLevel18KnownForms??[])]};
  const sheet=calculateDruid(previous),old=calculateDruid(input),active=state.wildShape.activeShapeId;
  const {nightSpiritDimLight,...remainingState}=state;void nightSpiritDimLight;
- const out:DruidState={...remainingState,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:[...state.spellSlotsSpent.slice(0,17),...state.spellSlotsSpent.slice(18)],wildShape:{...state.wildShape,activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+ const out:DruidState={...remainingState,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:[...state.spellSlotsSpent.slice(0,17),...state.spellSlotsSpent.slice(18)],wildShape:wildShapeWithActiveForm(state.wildShape,active&&previous.knownForms?.includes(active)?active:null)};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
 /** La cobertura no modifica las puntuaciones ni la CA base. Solo la proyección contextual. */
@@ -874,7 +883,15 @@ export function activateDruidWildShape(input:GuidedDruidInput,state:DruidState,f
  if(state.wildShape.remaining<1)throw new RangeError('No quedan usos de Forma salvaje; consulta al director de juego');
  return {...state,temporaryHitPoints:Math.max(state.temporaryHitPoints,input.level),wildShape:{remaining:state.wildShape.remaining-1,activeShapeId:formId}};
 }
-export function dismissDruidWildShape(state:DruidState):DruidState{return {...state,wildShape:{...state.wildShape,activeShapeId:null}};}
+export function dismissDruidWildShape(state:DruidState):DruidState{return {...state,wildShape:wildShapeWithActiveForm(state.wildShape,null)};}
+/** Declaración de mesa: el equipo natural no se modifica ni se redimensiona. */
+export function setDruidWildShapeEquipment(input:GuidedDruidInput,state:DruidState,choice:Pick<DruidWildEquipment,'armor'|'shield'>):DruidState{
+ validateDruidState(input,state);
+ if(!state.wildShape.activeShapeId||!choice||!validDruidEquipmentDisposition(choice.armor)||!validDruidEquipmentDisposition(choice.shield))throw new RangeError('Equipo de Forma salvaje inválido');
+ const inventory=calculateDruid(input).inventory,armorId=equippedArmor(inventory);
+ const equipment:DruidWildEquipment={armorId,armor:armorId?choice.armor:'merged',shield:inventory.equipped.shield?choice.shield:'merged'};
+ const result:DruidState={...state,wildShape:{...state.wildShape,equipment}};validateDruidState(input,result);return result;
+}
 /** Ajuste explícito para registrar gastos/recuperaciones acordados en la mesa. */
 export function adjustDruidWildShapeUses(input:GuidedDruidInput,state:DruidState,delta:-1|1):DruidState{
  validateDruidState(input,state);
@@ -913,7 +930,7 @@ export function lowerDruidToLevelNineteen(input:GuidedDruidInput,state:DruidStat
  const previous:GuidedDruidInput={...rest,level:19,preparedIds:[...(previousLevel19PreparedIds??[])],cantripIds:[...(previousLevel19CantripIds??[])],knownForms:[...(previousLevel19KnownForms??[])]};
  const sheet=calculateDruid(previous),old=calculateDruid(input),active=state.wildShape.activeShapeId;
  const {archdruidSlot,...remainingState}=state;void archdruidSlot;
- const out:DruidState={...remainingState,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:[...state.spellSlotsSpent.slice(0,19),...state.spellSlotsSpent.slice(20)],wildShape:{...state.wildShape,activeShapeId:active&&previous.knownForms?.includes(active)?active:null}};
+ const out:DruidState={...remainingState,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:[...state.spellSlotsSpent.slice(0,19),...state.spellSlotsSpent.slice(20)],wildShape:wildShapeWithActiveForm(state.wildShape,active&&previous.knownForms?.includes(active)?active:null)};
  validateDruidState(previous,out);return {input:previous,state:out};
 }
 /** Llamar únicamente tras una tirada de iniciativa real o su confirmación manual. */
