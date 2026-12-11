@@ -1,6 +1,6 @@
 'use client';
 import {useState} from 'react';
-import {druidBestiaryBeasts,druidSlotLevel,druidShapeAdvice,wildShapeLimits,type DruidState,type GuidedDruidInput} from '../../../../packages/rules-engine/src/druid';
+import {druidBestiaryBeasts,druidEffectiveDamageResistances,druidSlotLevel,druidShapeAdvice,wildShapeLimits,type DruidState,type GuidedDruidInput} from '../../../../packages/rules-engine/src/druid';
 import DruidPrimalStrikePanel from './DruidPrimalStrikePanel';
 import CreatureStatBlock from './CreatureStatBlock';
 import SharedDefensesPanel from './SharedDefensesPanel';
@@ -69,7 +69,7 @@ export default function DruidWildShapePanel({input,state,onKnownForms,onTransfor
     <p className="muted-note druid-wild-rule-note">Las formas conocidas pueden revisarse después de un descanso largo, según las reglas y lo acordado con el director de juego.</p>
    </section>
    <section className="bestiary-details druid-wild-preview" aria-label="Ficha del animal seleccionado">
-    {selected&&<><p className="muted-note">Bloque original de {selected.name} tomado del mismo catálogo del Bestiario. En Forma salvaje conservas tus PG, INT/SAB/CAR, competencias y rasgos; obtienes PG temporales iguales a tu nivel de Druida.</p><CreatureStatBlock key={selected.id} sheet={selected.sheet} readOnly/>{active?.id===selected.id&&<SharedDefensesPanel damageResistances={ward.damageResistances} conditionImmunities={ward.conditionImmunities} source="Rasgo del Druida conservado durante Forma salvaje · Protección de la naturaleza"/>}{active?.id===selected.id&&input.level>=14&&state.sanctuary?.inside&&<p className="level-wizard-choice-info"><strong>Santuario activo · cobertura media:</strong> +2 a CA y salvaciones de Destreza de la forma activa, cuando corresponda. Los valores del Bestiario se muestran sin cambios.</p>}{input.elementalFury==='primal_strike'&&active?.id===selected.id&&<DruidPrimalStrikePanel key={input.level} level={input.level}/>}</>}
+    {selected&&<><p className="muted-note">Bloque original de {selected.name} tomado del mismo catálogo del Bestiario. En Forma salvaje conservas tus PG, INT/SAB/CAR, competencias y rasgos; obtienes PG temporales iguales a tu nivel de Druida.</p><CreatureStatBlock key={selected.id} sheet={selected.sheet} readOnly/>{active?.id===selected.id&&<SharedDefensesPanel damageResistances={druidEffectiveDamageResistances(input,state)} conditionImmunities={ward.conditionImmunities} source="Protecciones del Druida conservadas durante Forma salvaje"/>}{active?.id===selected.id&&input.epicBoon?.id==='truesight'&&<p className="level-wizard-choice-info">Visión verdadera: 60 pies (beneficio épico).</p>}{active?.id===selected.id&&input.level>=14&&state.sanctuary?.inside&&<p className="level-wizard-choice-info"><strong>Santuario activo · cobertura media:</strong> +2 a CA y salvaciones de Destreza de la forma activa, cuando corresponda. Los valores del Bestiario se muestran sin cambios.</p>}{input.elementalFury==='primal_strike'&&active?.id===selected.id&&<DruidPrimalStrikePanel key={input.level} level={input.level}/>}</>}
    </section>
   </div>
  </section>;
