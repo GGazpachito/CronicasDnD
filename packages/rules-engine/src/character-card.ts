@@ -3,15 +3,16 @@ import type { CharacterSnapshot } from './persistence';
 import type { WizardCharacterSnapshot } from './wizard-creation';
 import type { WarlockCharacterSnapshot } from './warlock';
 import type {DruidSnapshot} from './druid';
+import type {MonkSnapshot} from './monk';
 
 /** Metadatos de la galería derivados de la misma fuente que se guarda en PostgreSQL. */
-export function getCharacterCardDetails(snapshot:CharacterSnapshot|WizardCharacterSnapshot|WarlockCharacterSnapshot|DruidSnapshot){
+export function getCharacterCardDetails(snapshot:CharacterSnapshot|WizardCharacterSnapshot|WarlockCharacterSnapshot|DruidSnapshot|MonkSnapshot){
  const {input}=snapshot;
  const species=SPECIES_NAMES[input.species]??String(input.species);
  const isWizard=snapshot.schemaVersion===3;
  return {
   species,
-   subclass:snapshot.schemaVersion===5?null:snapshot.schemaVersion===4?(input.level>=3?'Infernal':null):isWizard?(input.level>=3?'Evocación':null):(input.level>=3?'Campeón':null),
+   subclass:snapshot.schemaVersion===6?null:snapshot.schemaVersion===5?null:snapshot.schemaVersion===4?(input.level>=3?'Infernal':null):isWizard?(input.level>=3?'Evocación':null):(input.level>=3?'Campeón':null),
   portraitDataUrl:input.profile?.portraitDataUrl||undefined,
  };
 }

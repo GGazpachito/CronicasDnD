@@ -25,8 +25,9 @@ export type CatalogItemId =
   'book_prayers'|'holy_symbol'|'parchment'|'robe'|'dagger'|'thieves_tools'|
   'crowbar'|'pouch'|'travelers_clothes'|'quarterstaff'|'book_history'|
   'spear'|'shortbow'|'healers_kit'|'spellbook'|'scholars_pack'|'arcane_focus_orb'|'occult_book'|'leather'|'sickle'|
-  'shield'|'explorers_pack'|'herbalism_kit'|GamingSetId;
+  'shield'|'explorers_pack'|'herbalism_kit'|GamingSetId|ToolId;
 export const ITEM_NAMES: Readonly<Record<CatalogItemId, string>> = {
+  ...TOOL_NAMES,
   chain_mail:'Cota de malla',greatsword:'Espadón',flail:'Mayal',javelin:'Jabalina',
   dungeoneers_pack:'Equipo de exploración de mazmorras',studded_leather:'Cuero tachonado',
   scimitar:'Cimitarra',shortsword:'Espada corta',longbow:'Arco largo',arrow:'Flecha',quiver:'Carcaj',

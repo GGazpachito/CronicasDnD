@@ -1,4 +1,7 @@
 'use client';
+import {isSpellAttackEffect,spellHitDamage,rollSpellHitDamage,type SpellAttackEffectId} from '../../../../packages/rules-engine/src/spell-attack-effects';
+import {useSpellAttackEffects,SpellAttackEffectControl,SpellHitOptions,hitEffects} from './SpellAttackEffects';
+import {parseSpellDice} from '../../../../packages/rules-engine/src/spell-dice';
 import {useState} from 'react';
 import {rollD20,type D20Mode} from '../../../../packages/rules-engine/src/d20';
 import {rollSpellDice,rollSpellDamage} from '../../../../packages/rules-engine/src/spell-dice';
@@ -16,15 +19,30 @@ export type WizardSpellDetailsProps=Readonly<{spell:WizardSpellRule;characterLev
 /** Un mismo desplegable con reglas y tiradas para el asistente y la pestaña Hechizos. */
 export default function WizardSpellDetails({spell,characterLevel,spellAttackBonus,mode,showTitle=false,readOnly=false,adjustments}:WizardSpellDetailsProps){
  const [result,setResult]=useState('');
+ const controller=useSpellAttackEffects();const effects=controller?.effects??{};
+ const isEffect=isSpellAttackEffect(spell.id);
+ const [omitted,setOmitted]=useState<SpellAttackEffectId[]>([]);
+ const [critical,setCritical]=useState(false);
+ // Los conjuros mixtos requieren confirmar que la tirada concreta es el impacto, no la salvación o daño posterior.
+ const mixed=['ice_knife','melfs_acid_arrow','giant_insect','bigbys_hand'].includes(spell.id);
+ const [confirmHit,setConfirmHit]=useState(!mixed);
+ const hitEligible=spell.attack&&confirmHit;
+ const activeHitEffects=hitEffects(effects,omitted);
+ const hasRiders=spellHitDamage(effects,'spell').length>0;
  const scaledRange=spellRangeFeetForCharacter(spell,characterLevel);
  function rollAttack(){try{const r=rollD20(spellAttackBonus,mode);setResult(`Ataque mágico: ${r.dice.join(' / ')} ${spellAttackBonus>=0?'+':'−'} ${Math.abs(spellAttackBonus)} = ${r.total}`);}catch(e){setResult(e instanceof Error?e.message:'Error de tirada');}}
  function rollDice(formula:string,label:string,damageRoll:boolean,healingRoll:boolean){try{
   const bonus=damageRoll?(adjustments?.damageBonus??0):healingRoll?(adjustments?.healingBonus??0):0;
-  const r=damageRoll?rollSpellDamage(formula,bonus):rollSpellDice(formula);
+  const onHit=damageRoll&&hitEligible;
+  const parsed=onHit&&critical?parseSpellDice(formula):undefined;
+  const actualFormula=parsed?String(parsed.count*2)+'d'+parsed.sides+(parsed.modifier===0?'':parsed.modifier>0?'+'+parsed.modifier:String(parsed.modifier)):formula;
+  const r=damageRoll?rollSpellDamage(actualFormula,bonus):rollSpellDice(actualFormula);
   const total=healingRoll?Math.max(0,r.total+bonus):r.total;
   const base=r.modifier===0?'':r.modifier>0?` + ${r.modifier}`:` − ${-r.modifier}`;
   const extra=bonus===0?'':bonus>0?` + ${bonus} (${(healingRoll?adjustments?.healingBonusLabel:adjustments?.damageBonusLabel)??'Carisma'})`:` − ${-bonus} (${(healingRoll?adjustments?.healingBonusLabel:adjustments?.damageBonusLabel)??'Carisma'})`;
-  setResult(`${label}: [${r.dice.join(', ')}]${base}${extra} = ${total}`);
+  const riders=onHit?rollSpellHitDamage(activeHitEffects,'spell',critical):[];
+  const detail=riders.map(part=>part.label+' · '+part.type+': ['+part.dice.join(', ')+'] = '+part.total);
+  setResult([`${label}: [${r.dice.join(', ')}]${base}${extra} = ${total}`,...detail,...(riders.length?['Total antes de resistencias: '+(total+riders.reduce((sum,part)=>sum+part.total,0))]:[])].join(' · '));if(onHit)setOmitted([]);
  }catch(e){setResult(e instanceof Error?e.message:'Error de tirada');}}
  return <details className="wizard-spell-details">
   <summary>{showTitle?`${spell.name} · `:''}{readOnly?'Ver ficha del conjuro':'Ver reglas y tiradas'}</summary>
@@ -38,11 +56,13 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
     {spell.duration&&<span><strong>Duración</strong>{presentDuration(spell.duration)}</span>}
     {spell.ritual&&<span><strong>Ritual</strong>Sí</span>}
    </div>
-   {!readOnly&&(spell.attack||spell.rolls.length>0)&&<div className="wizard-spell-rolls" aria-label={`Tiradas de ${spell.name}`}>
+   {!readOnly&&isEffect&&<SpellAttackEffectControl spellId={spell.id}/>}
+   {!readOnly&&!isEffect&&spell.attack&&spell.rolls.length>0&&<>{(mixed||hasRiders)&&<label className="overview-panel-note"><input type="checkbox" checked={confirmHit} onChange={event=>setConfirmHit(event.target.checked)}/> La siguiente tirada corresponde a un impacto propio (no salvación, daño posterior o ataque de otra criatura)</label>}{hitEligible&&<><label className="overview-panel-note"><input type="checkbox" checked={critical} onChange={event=>setCritical(event.target.checked)}/> Impacto crítico</label>{hasRiders&&<SpellHitOptions kind="spell" omitted={omitted} onOmit={setOmitted}/>}</>}</>}
+   {!readOnly&&!isEffect&&(spell.attack||spell.rolls.length>0)&&<div className="wizard-spell-rolls" aria-label={`Tiradas de ${spell.name}`}>
     {spell.attack&&<button type="button" onClick={rollAttack}>Tirar ataque mágico · d20</button>}
     {spell.rolls.map((roll,index)=>{
       const formula=spellDiceForCharacter(roll.formula,spell.cantripScales&&roll.scales!==false,characterLevel);
-      const isDamage=/^daño\b/i.test(roll.label);
+      const isDamage=/^daño\b/i.test(roll.label)||spell.attack&&/^(puño|apretón)/i.test(roll.label);
       const isHealing=/^curación\b/i.test(roll.label);
       const bonus=isDamage?(adjustments?.damageBonus??0):isHealing?(adjustments?.healingBonus??0):0;
       const formattedBonus=bonus===0?'':bonus>0?` +${bonus}`:` ${bonus}`;

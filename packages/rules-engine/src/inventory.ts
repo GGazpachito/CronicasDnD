@@ -41,6 +41,9 @@ export const INVENTORY_NAMES: Readonly<Record<InventoryItemId,string>> = {
  * La munición flecha: 20 unidades por 1 po -> 5 pc cada flecha.
  */
 export const INVENTORY_PRICES_CP:Readonly<Partial<Record<InventoryItemId,number>>> = {
+  // Herramientas e instrumentos, SRD 5.2.1, pp. 93–94, en cobre.
+  alchemists_supplies:5000,brewers_supplies:2000,calligraphers_supplies:1000,carpenters_tools:800,cartographers_tools:1500,cobblers_tools:500,cooks_utensils:100,glassblowers_tools:3000,jewelers_tools:2500,leatherworkers_tools:500,masons_tools:1000,painters_supplies:1000,potters_tools:1000,smiths_tools:2000,tinkers_tools:5000,weavers_tools:100,woodcarvers_tools:100,
+  bagpipes:3000,drum:600,dulcimer:2500,flute:200,horn:300,lute:3500,lyre:3000,pan_flute:1200,shawm:200,viol:3000,
   padded:500,leather:1000,studded_leather:4500,hide:1000,chain_shirt:5000,
   scale_mail:5000,breastplate:40000,half_plate:75000,ring_mail:3000,
   chain_mail:7500,splint:20000,plate:150000,shield:1000,

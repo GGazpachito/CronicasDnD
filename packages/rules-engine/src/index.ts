@@ -51,3 +51,9 @@ export * from './wizard-traits';
 
 // Actualización 51: progresión transaccional de Mago, niveles 2 y 3.
 export * from './wizard-level-up';
+
+// Paso 126: quinto adaptador de clase; solo nivel 1 jugable.
+export * from './character-origin';
+export * from './monk';
+export * from './monk-inventory';
+export * from './monk-progression';

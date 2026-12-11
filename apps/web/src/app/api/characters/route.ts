@@ -1,5 +1,5 @@
 import { db } from '@/lib/prisma';
-import { errorResponse, localDevelopmentOnly, readSnapshot } from '@/lib/characters-api';
+import { errorResponse, localDevelopmentOnly, readSnapshot, storedCharacterClass } from '@/lib/characters-api';
 import type { Prisma } from '@/generated/prisma/client';
 import {validateStoredSnapshot} from '@/lib/characters-api';
 import {getCharacterCardDetails} from '../../../../../../packages/rules-engine/src/character-card';
@@ -28,7 +28,7 @@ export async function POST(request:Request){
     const snap=await readSnapshot(request);
     const row=await db().character.create({data:{
       name:snap.input.name.trim(),level:snap.input.level,ruleset:snap.ruleset,
-      characterClass:snap.schemaVersion===5?'druid':snap.schemaVersion===4?'warlock':snap.schemaVersion===3?'wizard':'fighter',
+      characterClass:storedCharacterClass(snap),
       schemaVersion:snap.schemaVersion,rulesVersion:'srd-5.2.1',
       selection:snap as unknown as Prisma.InputJsonValue,
     },select:{id:true,name:true,level:true,characterClass:true,revision:true,updatedAt:true}});

@@ -76,3 +76,7 @@ La auditoría de contenido está descrita en [`docs/implementation/PASO_84_AUDIT
 La auditoría del Druida (niveles 1–20 y Círculo de la Tierra) se documenta en los pasos 121–123. El [paso 123](docs/implementation/PASO_123_CIERRE_AUDITORIA_DRUIDA.md) reúne las correcciones finales dentro del alcance funcional actual; la aceptación de integración es requisito para pasar a otra clase. Los sistemas transversales pendientes se conservan en el roadmap.
 
 Los ajustes de aceptación del Druida y los contratos de descansos globales, repertorio flexible y rasgos integrados se recogen en el [paso 124](docs/implementation/PASO_124_AJUSTES_DRUIDA_DESCANSOS.md).
+
+El [paso 125](docs/implementation/PASO_125_EFECTOS_CONJUROS_ATAQUES.md) introduce efectos de ataque declarados por el jugador, reutilizados por las clases existentes y por las futuras clases. Su estado es de sesión; el inventario y los guardados conservan su estructura.
+
+Quinta clase en desarrollo: Monje, nivel 1, con hoja y guardado comunes. [Paso 126](docs/implementation/PASO_126_MONJE_NIVEL_1.md). La progresión hasta nivel 20 y Guerrero de la Mano Abierta se añadirán incrementalmente.

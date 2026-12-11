@@ -1,4 +1,5 @@
 "use client";
+import {SpellAttackEffectsProvider,useSpellAttackEffects} from '../../components/SpellAttackEffects';
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -47,7 +48,9 @@ const validSkills=(bg:BackgroundId)=>FIGHTER_SKILL_OPTIONS.filter(s=>!(BACKGROUN
 function initialForBackground(bg:BackgroundId):{plusTwoAbility:Ability;plusOneAbility:Ability;fighterSkills:Skill[]}{
 const b=BACKGROUNDS[bg];return {plusTwoAbility:b.abilities[0] as Ability,plusOneAbility:b.abilities[1] as Ability,fighterSkills:validSkills(bg).slice(0,2)};
 }
-export default function Home(){
+export default function Home(){return <SpellAttackEffectsProvider ability="wisdom"><HomeContent/></SpellAttackEffectsProvider>;}
+function HomeContent(){
+ const spellAttackEffects=useSpellAttackEffects();
   const router=useRouter();
   const routeMode=useCharacterRouteMode();
   const pendingSaveNavigation=useRef(false);
@@ -247,6 +250,7 @@ export default function Home(){
     setLevelMessage(`Has vuelto al nivel ${next.toLevel}. Se han ajustado los rasgos y recursos. Pulsa «Guardar cambios» para actualizar PostgreSQL.`);
   }
   function loadSavedSnapshot(snapshot:CharacterSnapshot){
+    spellAttackEffects?.clear();
     // Los personajes de la fase 4.9 almacenaban objetos mágicos en AdventureState.
     // Convertimos sus instancias al historial único una sola vez al cargarlos.
     const legacy=snapshot.adventure.magicWards??[];

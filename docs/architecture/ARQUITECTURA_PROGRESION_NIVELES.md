@@ -181,3 +181,6 @@ Los PG temporales de Forma salvaje no se acumulan: el usuario puede conservar lo
 ### Paso 124 — Repertorio libre del Druida
 
 El esquema 5 conserva compatibilidad con los guardados anteriores. learnedSpellIds es opcional; al faltar, los preparados ordinarios constituyen el repertorio aprendido inicial. Los preparados forman parte del repertorio aprendido y los trucos no requieren preparación. Los conjuros concedidos por rasgos se proyectan sin duplicar IDs y se pueden excluir mediante excepciones opcionales persistidas, sin modificar la fuente. No se restringe la cantidad, nivel o lista de conjuros actuales o históricos; el historial debe existir cuando corresponda y contener IDs válidos, únicos y de la categoría correcta. previousLevel1PreparedIds y previousLevel1CantripIds registran opcionalmente las elecciones previas a nivel 2; guardados viejos conservan el retorno histórico de los cuatro primeros preparados. Los límites de formas conocidas, recursos y otras validaciones estructurales no se cambian aquí. Las nuevas clases deben heredar este enfoque de avisos.
+
+### Paso 126 — Monje
+Nivel 1, d8 y Artes marciales d6. Progresión de referencia hasta 20; no se habilita subida hasta implementar el nivel 2. Mano Abierta se elige a nivel 3, con rasgos a 3, 6, 11 y 17.

@@ -31,3 +31,6 @@ export function basicEquippedWeaponProfiles(inventory:InventoryState,scores:Abil
    notes:[...(trained?[]:['Sin competencia: el ataque no incluye el bonificador de competencia.']),...(enchantment?[`Bonificador mágico +${enchantment} incluido en ataque y daño.`]:[])]};
  });
 }
+
+/** Perfil de ataque de hoja: admite golpes sin armas sin inventar objetos. */
+export type SheetAttackProfile=Readonly<Omit<BasicWeaponProfile,'weaponId'>&{weaponId:WeaponId|'unarmed';attackMode?:import('./d20').D20Mode}>;

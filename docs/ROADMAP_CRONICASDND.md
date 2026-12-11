@@ -274,3 +274,9 @@ Se agrupan interacciones y cierre en una entrega. Se corrigen CA y salvaciones c
 ### Paso 124 — Ajustes de aceptación del Druida y contratos transversales
 
 Se corrige la visibilidad de trucos, se permite aprender/olvidar/preparar/despreparar conjuros del catálogo sin límites reglamentarios bloqueantes, se preservan historiales flexibles, se agrupan intercambios de Resurgimiento por nivel, se integra Golpe primigenio en daño y se comparten cargas y descansos. Santuario queda en Rasgos. Se documenta el contrato para futuras clases: libertad de mesa, tiradas integradas, recursos únicos y descansos globales. Pendiente aceptación local (lint, test, build y revisión visual). La quinta clase sigue sin decidirse. Ver docs/implementation/PASO_124_AJUSTES_DRUIDA_DESCANSOS.md.
+
+### Paso 125 — Efectos de conjuros declarados
+Antes de comenzar la quinta clase, se incorpora un contrato compartido de efectos de ataque con Garrote mágico, Maleficio, Arma mágica, Conjurar elementales menores y Agrandar/reducir. El escalado de elementales menores se corrige al SRD 5.2.1. Se aplican por proyección en las hojas existentes; no hay nuevo sistema de combate ni multiclase. Pendiente aceptación de integración y revisión futura de otros conjuros situacionales e instantáneos, persistencia de efectos y fuentes múltiples. Ver docs/implementation/PASO_125_EFECTOS_CONJUROS_ATAQUES.md.
+
+### Paso 126 — Quinta clase
+Inicio del Monje, nivel 1 y guardado v6. Siguiente: nivel 2 (Concentración, movimiento sin armadura, Metabolismo extraordinario), después Mano Abierta en nivel 3. La integración pendiente del paso 125 se reconcilia con el commit publicado, sin alterar los cuatro archivos nuevos ya versionados. Ver docs/implementation/PASO_126_MONJE_NIVEL_1.md.

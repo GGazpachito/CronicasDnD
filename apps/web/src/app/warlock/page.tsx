@@ -1,4 +1,5 @@
 'use client';
+import {SpellAttackEffectsProvider,useSpellAttackEffects} from '../../components/SpellAttackEffects';
 
 import {useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
@@ -69,7 +70,9 @@ const defaults:GuidedWarlockInput={
  invocations:['pact_of_blade']
 };
 const picker=<T extends string>(choices:readonly T[],label:(v:T)=>string)=>choices.map(v=><option key={v} value={v}>{label(v)}</option>);
-export default function WarlockPage(){
+export default function WarlockPage(){return <SpellAttackEffectsProvider ability="charisma"><WarlockPageContent/></SpellAttackEffectsProvider>;}
+function WarlockPageContent(){
+ const spellAttackEffects=useSpellAttackEffects();
  const router=useRouter();
  const routeMode=useCharacterRouteMode();
  const [input,setInput]=useState<GuidedWarlockInput>(defaults);
@@ -271,6 +274,7 @@ export default function WarlockPage(){
   catch(error){setFeedback(error instanceof Error?error.message:'No se puede elegir Resistencia infernal');}
  }
  function restore(saved:ReturnType<typeof makeWarlockCharacterSnapshot>){
+  spellAttackEffects?.clear();
   setInput(saved.input);setState(saved.warlockState);setCreationConfirmed(true);editorBackup.current=null;setEditing(false);setLevelUpOpen(false);setLevelDownOpen(false);setTab('principal');setFeedback('');setLastLuckRoll(null);setLastHurlDamageDice(null);setProfileRevision(n=>n+1);
  }
  const tomeActive=hasTome&&state.tomePresent;
@@ -390,7 +394,7 @@ export default function WarlockPage(){
      initiative={sheet.initiative} armorClass={sheet.armorClass} armorDescription={sheet.armorDescription}
      hitDiceDescription={`Dados de golpe: ${input.level}d8 · Brujo nivel ${input.level}`} mode={mode} onModeChange={setMode}
      hpContent={<SharedHealthControls current={state.hitPointsCurrent} temporary={state.temporaryHitPoints} maximum={sheet.maximumHitPoints} onAdjust={adjustHp} onError={setFeedback}/>}
-     attacksContent={<><WarlockWeaponAttacks inventory={sheet.inventory} scores={sheet.abilityScores} proficiency={sheet.proficiencyBonus} mode={mode} pactWeaponId={input.pactWeaponId} invocations={input.invocations} pactSlotLevel={pactSlotLevel}/><WarlockEldritchBlast known={input.cantripIds.includes('eldritch_blast')} level={input.level} spellAttackBonus={sheet.spellAttackBonus} charismaModifier={sheet.abilityModifiers.charisma} invocations={input.invocations} invocationOptions={input.invocationOptions} mode={mode}/></>}
+     attacksContent={<><WarlockWeaponAttacks characterLevel={input.level} inventory={sheet.inventory} scores={sheet.abilityScores} proficiency={sheet.proficiencyBonus} mode={mode} pactWeaponId={input.pactWeaponId} invocations={input.invocations} pactSlotLevel={pactSlotLevel}/><WarlockEldritchBlast known={input.cantripIds.includes('eldritch_blast')} level={input.level} spellAttackBonus={sheet.spellAttackBonus} charismaModifier={sheet.abilityModifiers.charisma} invocations={input.invocations} invocationOptions={input.invocationOptions} mode={mode}/></>}
      resourcesContent={<section className="overview-panel panel"><div className="overview-panel-heading"><h3>Recursos</h3><span>Brujo nivel {input.level}</span></div>{input.invocations.map(id=><div key={id} className="overview-record"><span>Invocación sobrenatural</span><strong>{WARLOCK_INVOCATIONS[id].name}</strong></div>)}{input.level>=2&&<div className="overview-record"><span>Astucia mágica</span><strong>{state.magicalCunningUsed?'Usada · 0/1':'Disponible · 1/1'}</strong></div>}{input.level>=3&&<div className="overview-record"><span>Bendición del Oscuro · PG temporales</span><strong>{darkOnesBlessingAmount}</strong><button type="button" onClick={applyDarkOnesBlessing}>Aplicar al cumplirse la condición</button></div>}{luckPanel}{contactPatronPanel}{fiendishResiliencePanel}{mysticArcanumPanel}{mysticArcanum7Panel}{mysticArcanum8Panel}{mysticArcanum9Panel}{hurlThroughHellPanel}<p className="overview-panel-note">La decisión de activar un rasgo corresponde al jugador.</p></section>}
      spellSlotsContent={<section className="overview-panel panel"><div className="overview-panel-heading"><h3>Magia de Pacto</h3><span>Recuperación corta y larga</span></div><SpellSlotDiamonds level={pactSlotLevel} spent={pactSlots} onToggle={togglePactSlot}/><p className="overview-panel-note">{pactSlots.length} ranura{pactSlots.length===1?'':'s'} de nivel {pactSlotLevel}. Gastarlas no lanza automáticamente un conjuro.</p>{pactActions}</section>}
      footerContent={<><section className="overview-panel panel"><h3>Percepción pasiva</h3><strong className="overview-spotlight">{10+sheet.skillBonuses.perception}</strong><p className="overview-panel-note">10 + Percepción {signed(sheet.skillBonuses.perception)}</p></section><section className="overview-panel panel"><h3>Movimiento y origen</h3><strong className="overview-spotlight">{sheet.speedFeet} <small>pies</small></strong><p className="overview-panel-note">Tamaño {sheet.size==='medium'?'mediano':'pequeño'} · Brujo nivel {input.level}{input.invocations.includes('gift_of_the_depths')?` · Nado ${sheet.speedFeet} pies`:''}{sheet.truesightFeet>0?` · Visión verdadera ${sheet.truesightFeet} pies`:''}</p></section><SharedDeathSavePanel marks={state.manualDeathMarks} onToggle={toggleDeathMark}/><SharedInspirationPanel checked={state.heroicInspiration} onChange={checked=>patchState({heroicInspiration:checked})}/></>}

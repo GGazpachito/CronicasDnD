@@ -1,4 +1,5 @@
 'use client';
+import {SpellAttackEffectsProvider,useSpellAttackEffects} from '../../components/SpellAttackEffects';
 
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
@@ -63,7 +64,9 @@ const defaultInput:GuidedWizardInput={classId:'wizard',level:1,name:'',backgroun
  preparedIds:[...WIZARD_LEVEL_ONE_DEFAULTS.prepared],profile:EMPTY_CHARACTER_PROFILE};
 const options=<T extends string>(choices:readonly T[],label:(v:T)=>string)=>choices.map(x=><option key={x} value={x}>{label(x)}</option>);
 const signed=(n:number)=>n>=0?`+${n}`:String(n);
-export default function WizardPage(){
+export default function WizardPage(){return <SpellAttackEffectsProvider ability="intelligence"><WizardPageContent/></SpellAttackEffectsProvider>;}
+function WizardPageContent(){
+ const spellAttackEffects=useSpellAttackEffects();
  const router=useRouter();
  const routeMode=useCharacterRouteMode();
  const pendingSaveNavigation=useRef(false);
@@ -229,6 +232,7 @@ export default function WizardPage(){
   editorBackup.current=null;setCreationConfirmed(true);setEditing(false);setTab('principal');setError('');
  }
  function restore(snapshot:ReturnType<typeof validateWizardCharacterSnapshot>){
+  spellAttackEffects?.clear();
   setInput(snapshot.input);setState(snapshot.wizardState);setProfileRevision(n=>n+1);setCreationConfirmed(true);editorBackup.current=null;setEditing(false);setLevelUpOpen(false);setLevelDownOpen(false);setMasteryRestOpen(false);setOverchannelResult('');setOverchannelConfirmed(false);setSpellRecallResult('');setShortRestNotice('');setTab('principal');setError('');
  }
  return <main className="app-shell wizard-page">
@@ -300,7 +304,7 @@ export default function WizardPage(){
       initiative={sheet.initiative} mode={mode} onModeChange={setMode}
       hitDiceDescription={`Dados de golpe: ${input.level}d6 · Mago nivel ${input.level}`}
       hpContent={<SharedHealthControls current={state.hitPointsCurrent} temporary={state.temporaryHitPoints} maximum={sheet.maximumHitPoints} onAdjust={adjustHp} onError={setError}/>}
-      attacksContent={<BasicWeaponAttacks inventory={sheet.inventory} scores={sheet.abilityScores} proficiency={wizardProgression(input.level,input.level>=3?'evoker':undefined).proficiencyBonus} mode={mode}/>}
+      attacksContent={<BasicWeaponAttacks characterLevel={input.level} inventory={sheet.inventory} scores={sheet.abilityScores} proficiency={wizardProgression(input.level,input.level>=3?'evoker':undefined).proficiencyBonus} mode={mode}/>}
       resourcesContent={<section className="overview-panel panel"><div className="overview-panel-heading"><h3>Recursos</h3><span>Clase</span></div><div className="overview-record"><span>Recuperación arcana</span><strong>{state.magic.arcaneRecoveryUsed?'Gastada':'Disponible'}</strong></div><button className="overview-link" type="button" disabled={state.magic.arcaneRecoveryUsed||state.magic.slots.remaining.every((n,i)=>n===state.magic.slots.maximum[i])} onClick={()=>setTab('hechizos')}>Ver opciones de Recuperación arcana</button><p className="overview-panel-note">Después de un descanso corto, recupera ranuras gastadas hasta el límite de Recuperación arcana. Elige cuántas ranuras recuperar desde Hechizos.</p>{input.level>=14&&<><div className="overview-record"><span>Sobrecarga</span><strong>{state.magic.overchannelUses} usos</strong></div><button type="button" className="overview-link" onClick={()=>setTab('hechizos')}>Gestionar Sobrecarga en Hechizos</button></>}{input.level>=18&&<><div className="overview-record"><span>Maestría</span><strong>2 conjuros siempre preparados</strong></div><button type="button" className="overview-link" onClick={()=>setTab('hechizos')}>Consultar Maestría de conjuros</button></>}{input.level>=19&&input.epicBoon&&<><div className="overview-record"><span>Beneficio épico</span><strong>{WIZARD_EPIC_BOONS[input.epicBoon.id]}</strong></div>{input.epicBoon.id==='spell_recall'&&<button type="button" className="overview-link" onClick={()=>setTab('hechizos')}>Tirar Recuperación de conjuros</button>}{sheet.truesightFeet>0&&<div className="overview-record"><span>Visión verdadera</span><strong>{sheet.truesightFeet} pies</strong></div>}</>}</section>}
       spellSlotsContent={<section className="overview-panel panel" aria-label="Espacios de conjuro"><div className="overview-panel-heading"><h3>Espacios de conjuro</h3><span>Rasgo de lanzador</span></div>{[1,2,3,4,5,6,7,8,9].filter(l=>state.magic.slots.maximum[l-1]>0).map(l=><SpellSlotDiamonds key={l} level={l} spent={wizardSlotMarks(state,l)} onToggle={index=>toggleSlot(index,l)}/>)}<SharedRestButtons onShortRest={shortRest} onLongRest={rest}/><p className="overview-panel-note">Gastar una ranura no lanza el conjuro automáticamente.</p></section>}
       warningContent={error&&<div className="overview-action-message is-error" role="alert">{error}</div>}
