@@ -280,3 +280,8 @@ Antes de comenzar la quinta clase, se incorpora un contrato compartido de efecto
 
 ### Paso 126 — Quinta clase
 Inicio del Monje, nivel 1 y guardado v6. Siguiente: nivel 2 (Concentración, movimiento sin armadura, Metabolismo extraordinario), después Mano Abierta en nivel 3. La integración pendiente del paso 125 se reconcilia con el commit publicado, sin alterar los cuatro archivos nuevos ya versionados. Ver docs/implementation/PASO_126_MONJE_NIVEL_1.md.
+
+
+### Paso 127 — Monje nivel 2
+
+Concentración, movimiento sin armadura y Metabolismo extraordinario; progresión reversible 1↔2 con el asistente común. Ataques simplificados por perfil automático, sin opciones redundantes. Aceptación de integración pendiente. Siguiente: nivel 3, Guerrero de la Mano Abierta y Desviar ataques. Ver [PASO_127_MONJE_NIVEL_2.md](implementation/PASO_127_MONJE_NIVEL_2.md).

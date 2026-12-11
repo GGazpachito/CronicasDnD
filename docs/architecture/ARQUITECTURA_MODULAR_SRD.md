@@ -146,3 +146,8 @@ Los conjuros que cambian el perfil de arma o añaden daño a impactos se registr
 
 ### Paso 126 — Monje
 El adaptador character-origin calcula origen sin fabricar otra clase. El Monje usa el perfil de ataque compartido SheetAttackProfile, incluyendo ataques virtuales que no son inventario. La magia de origen usa la biblioteca y efectos de sesión comunes. Esquema 6, sin migración SQL. El nivel 1 es el único jugable; la tabla de 20 niveles es referencia, no una implementación de rasgos futuros.
+
+
+### Paso 127 — Simplificación de elecciones y presentación
+
+Las decisiones de cálculo que tengan una alternativa claramente favorable se resuelven por defecto en el perfil derivado (Monje: mayor FUE/DES y dado de mayor daño medio cuando corresponde Artes marciales). No se duplican selectores de reglas ni se incluyen instrucciones genéricas sobre la adjudicación de la mesa en cada módulo. Los avisos útiles expresan las condiciones concretas; las elecciones de equipo no se bloquean por falta de entrenamiento. Se mantienen las elecciones que cambian el efecto, las tiradas y los recursos que realmente necesita el jugador. Esta simplificación no introduce automatización de turnos, objetivos o concentración.

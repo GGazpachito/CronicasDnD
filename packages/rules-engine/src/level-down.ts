@@ -19,7 +19,7 @@ import {SKILLS,type Skill} from './proficiencies';
 
 export type LevelDownNotice=Readonly<{title:string;description:string}>;
 export type LevelDownSummary=Readonly<{
- className:'Guerrero'|'Mago'|'Brujo'|'Druida';fromLevel:number;toLevel:number;
+ className:'Guerrero'|'Mago'|'Brujo'|'Druida'|'Monje';fromLevel:number;toLevel:number;
  lost:readonly LevelDownNotice[];changes:readonly LevelDownNotice[];
  preserved:readonly string[];
 }>;

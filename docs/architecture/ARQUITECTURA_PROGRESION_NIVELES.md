@@ -184,3 +184,8 @@ El esquema 5 conserva compatibilidad con los guardados anteriores. learnedSpellI
 
 ### Paso 126 — Monje
 Nivel 1, d8 y Artes marciales d6. Progresión de referencia hasta 20; no se habilita subida hasta implementar el nivel 2. Mano Abierta se elige a nivel 3, con rasgos a 3, 6, 11 y 17.
+
+
+### Paso 127 — Monje nivel 2
+
+Nivel 2 desbloqueado mediante LevelUpDialogFrame y LevelUpHitPointsPicker (d8, promedio 5). `levelHitPointRolls` registra el dado natural; se recalcula CON y el bono de especie, con mínimo de 1 PG por nivel. `focusRemaining` y `uncannyMetabolismUsed` son exclusivos de niveles con concentración, obligatorios desde nivel 2 y ausentes en guardados de nivel 1. Ambos descansos recuperan todos los puntos; solo el largo recupera Metabolismo extraordinario. El descenso 2→1 elimina el dado de nivel 2 y sus recursos, conserva daño compatible (0 PG permanece 0), dados gastados hasta el nuevo máximo y demás datos. Se usa LevelDownDialog; no hay mutación hasta confirmar. Esquema 6 sin migración. Siguiente: nivel 3 y Mano Abierta.

@@ -9,7 +9,7 @@ export default function CreatePage(){
     <Link className="front-action-card" href="/wizard?new=1"><span className="front-action-symbol" aria-hidden="true">✧</span><h2>Mago</h2><p>Progresión hasta nivel 20, con tradición de Evocación, hechizos y guardado completo.</p><strong>Crear Mago</strong></Link>
     <Link className="front-action-card" href="/warlock?new=1"><span className="front-action-symbol" aria-hidden="true">✺</span><h2>Brujo</h2><p>Progresión disponible hasta nivel 20. Invocaciones, Magia de Pacto, Maestro sobrenatural y Patrón Infernal a partir del nivel 3.</p><strong>Crear Brujo</strong></Link>
     <Link className="front-action-card" href="/druid?new=1"><span className="front-action-symbol" aria-hidden="true">❧</span><h2>Druida</h2><p>Progresión hasta nivel 20, magia natural y Forma salvaje vinculada al Bestiario.</p><strong>Crear Druida</strong></Link>
-    <Link className="front-action-card" href="/monk?new=1"><span className="front-action-symbol" aria-hidden="true">✊</span><h2>Monje</h2><p>Nivel 1: Artes marciales, Defensa sin armadura y equipo. Progresión en desarrollo.</p><strong>Crear Monje</strong></Link>
+    <Link className="front-action-card" href="/monk?new=1"><span className="front-action-symbol" aria-hidden="true">✊</span><h2>Monje</h2><p>Niveles 1 y 2: Artes marciales, Defensa sin armadura y concentración. Progresión en desarrollo.</p><strong>Crear Monje</strong></Link>
    </div>
   </div>
  </main>;

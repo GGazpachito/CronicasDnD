@@ -168,3 +168,8 @@ SpellAttackEffectsProvider comparte efectos de sesión entre Hechizos, Ataques y
 
 ### Paso 126 — Ataques virtuales y Monje
 BasicWeaponAttacks admite perfiles inyectados y controles de clase dentro del mismo panel. Golpe sin armas no es un objeto y no admite Garrote mágico ni Arma mágica; sí admite efectos de impacto pertinentes. Artes marciales se proyecta según equipo y decisión de mesa. Se mantienen siete pestañas y descansos comunes.
+
+
+### Paso 127 — Ataques automáticos y Recursos de Monje
+
+El perfil virtual de golpe sin armas aparece siempre dentro de BasicWeaponAttacks. Se retiran los selectores de Artes marciales, atributo y dado: el perfil aplica las condiciones de equipo, mayor puntuación entre FUE/DES (empate DES) y mayor daño medio. Se mantienen los botones de ataque y daño, modo d20, críticos y efectos de conjuros compartidos. Concentración (diamantes), CD y Metabolismo extraordinario viven en Recursos de Monje junto a los descansos y dados de golpe. Ráfaga de golpes, Defensa paciente y Paso del viento se muestran en Rasgos y usan el contador general; no crean paneles individuales. Se priorizan textos reglamentarios breves y funcionales, sin reiterar que las decisiones corresponden a la mesa.
