@@ -7,8 +7,9 @@ CrónicasDnD es una aplicación web en desarrollo para crear, actualizar y gesti
 - Guerrero y subclase Campeón: progresión de niveles 1 a 20.
 - Mago y subclase Evocador: progresión de niveles 1 a 20.
 - Brujo y Patrón Infernal: progresión implementada de nivel 1 a 20 (Maestro sobrenatural, beneficio épico, quince preparados ordinarios, diez conjuros adicionales del patrón desde nivel 9, cuatro Arcanum místicos, cuatro ranuras de Pacto y diez invocaciones). Las dotes alternativas y algunas elecciones repetibles del SRD aún están limitadas.
+- Druida y Círculo de la Tierra: progresión de niveles 1 a 20 modelada; auditoría integral en curso.
 - Hoja de personaje compartida, equipo, conjuros, tiradas, recursos, guardado y carga de personajes.
-- Creación y edición inicial de las tres clases mediante un diálogo modal reutilizable. La hoja se muestra tras confirmar las elecciones; los cambios posteriores de nivel se realizan desde «Subir de nivel».
+- Creación y edición inicial de las cuatro clases mediante un diálogo modal reutilizable. La hoja se muestra tras confirmar las elecciones; los cambios posteriores de nivel se realizan desde «Subir de nivel».
 - Bestiario y fichas de compañeros con datos reutilizables.
 - Motor de reglas en TypeScript separado de la interfaz Next.js.
 - Persistencia local con PostgreSQL y Prisma.

@@ -1,36 +1,38 @@
 'use client';
 import {useState} from 'react';
-import {druidBestiaryBeasts,druidEffectiveDamageResistances,druidSlotLevel,druidResourceSlotLevel,druidShapeAdvice,wildShapeLimits,type DruidState,type GuidedDruidInput} from '../../../../packages/rules-engine/src/druid';
+import {druidBestiaryBeasts,druidEffectiveDamageResistances,druidResourceSlots,druidShapeAdvice,wildShapeLimits,type DruidState,type GuidedDruidInput} from '../../../../packages/rules-engine/src/druid';
 import DruidPrimalStrikePanel from './DruidPrimalStrikePanel';
+import {projectDruidActiveForm} from '../../../../packages/rules-engine/src/druid-active-form';
+import {ABILITIES} from '../../../../packages/rules-engine/src/abilities';
+import {SKILLS,SKILL_NAMES} from '../../../../packages/rules-engine/src/proficiencies';
 import CreatureStatBlock from './CreatureStatBlock';
 import SharedDefensesPanel from './SharedDefensesPanel';
 import {druidNaturesWard} from '../../../../packages/rules-engine/src/druid-circle-land';
 
 type Props=Readonly<{input:GuidedDruidInput;state:DruidState;onKnownForms:(ids:readonly string[])=>void;
  onTransform:(id:string)=>void;onEnd:()=>void;onShortRest:()=>void;onLongRest:()=>void;onAdjustUses:(delta:-1|1)=>void;
- onResurgeShape?:(slotIndex:number)=>void;onResurgeSlot?:(slotIndex:number)=>void}>;
+ onResurgeShape?:(slotIndex:number)=>void;onResurgeSlot?:()=>void;onInitiativeRolled?:()=>void}>;
 
 /** Pestaña adicional del Druida; la criatura se consulta en Bestiario por ID.
  * Seleccionar una ficha NO gasta un uso. La transformación requiere pulsar.
  */
-export default function DruidWildShapePanel({input,state,onKnownForms,onTransform,onEnd,onShortRest,onLongRest,onAdjustUses,onResurgeShape,onResurgeSlot}:Props){
+export default function DruidWildShapePanel({input,state,onKnownForms,onTransform,onEnd,onShortRest,onLongRest,onAdjustUses,onResurgeShape,onResurgeSlot,onInitiativeRolled}:Props){
  const beasts=druidBestiaryBeasts(),limits=wildShapeLimits(input.level);
  const known=input.knownForms??[];
  const [selectedId,setSelectedId]=useState(known[0]??beasts[0]?.id??'');
  const [replaceId,setReplaceId]=useState(known[0]??'');
  const [message,setMessage]=useState('');
  const [selectedSpendSlot,setSelectedSpendSlot]=useState(0);
- const [selectedRestoreSlot,setSelectedRestoreSlot]=useState(0);
  const selected=beasts.find(entry=>entry.id===selectedId)??beasts[0];
  const ward=druidNaturesWard(input.level,input.circleLand);
  const active=state.wildShape.activeShapeId?beasts.find(entry=>entry.id===state.wildShape.activeShapeId):undefined;
+ const effective=projectDruidActiveForm(input,state);
  const advice=selected?druidShapeAdvice(input.level,selected):[];
  const ratings=[...new Set(beasts.map(entry=>entry.sheet.challengeRating))];
- const spendable=[...state.spellSlotsSpent.flatMap((spent,index)=>spent?[]:[index]),...(input.level===20&&state.archdruidSlot&&!state.archdruidSlot.spent?[state.spellSlotsSpent.length]:[])];
- const recoverable=state.spellSlotsSpent.slice(0,4).flatMap((spent,index)=>spent?[index]:[]);
+ const resources=druidResourceSlots(input.level,state);
+ const spendable=resources.filter(slot=>!slot.spent).map(slot=>slot.index);
  const spendSlot=spendable.includes(selectedSpendSlot)?selectedSpendSlot:spendable[0]??-1;
- const restoreSlot=recoverable.includes(selectedRestoreSlot)?selectedRestoreSlot:recoverable[0]??-1;
- const slotLabel=(index:number)=>{const level=druidResourceSlotLevel(input.level,state,index);if(index===state.spellSlotsSpent.length)return `Nivel ${level} · adicional de Archidruida`;const ordinal=state.spellSlotsSpent.slice(0,index+1).filter((_,i)=>druidSlotLevel(input.level,i)===level).length;return `Nivel ${level} · ranura ${ordinal}`;};
+ const slotLabel=(index:number)=>{const slot=resources.find(item=>item.index===index)!;return slot.source==='ordinary'?`Nivel ${slot.level} · ranura ${resources.filter(item=>item.source==='ordinary'&&item.level===slot.level&&item.index<=index).length}`:`Nivel ${slot.level} · adicional de ${slot.source==='archdruid'?'Archidruida':'Resurgimiento salvaje'}`;};
  function run(action:()=>void,ok:string){try{action();setMessage(ok);}catch(e){setMessage(e instanceof Error?e.message:'No se pudo completar la acción');}}
  function replaceKnown(id:string){
   if(known.includes(id)){setMessage('Esta forma ya está entre las conocidas.');return;}
@@ -47,11 +49,11 @@ export default function DruidWildShapePanel({input,state,onKnownForms,onTransfor
    <div className="druid-wild-resource-actions"><div className="druid-wild-action-group"><span>Ajuste manual</span><button type="button" disabled={state.wildShape.remaining===0} onClick={()=>run(()=>onAdjustUses(-1),'Se ha gastado manualmente un uso.')}>− Gastar 1</button><button type="button" disabled={state.wildShape.remaining===limits.maximum} onClick={()=>run(()=>onAdjustUses(1),'Se ha recuperado manualmente un uso.')}>+ Recuperar 1</button></div>
     <div className="druid-wild-action-group"><span>Recuperación</span><button type="button" onClick={()=>run(onShortRest,'Has recuperado hasta un uso tras descanso corto.')}>Descanso corto</button><button type="button" onClick={()=>run(onLongRest,'Usos y ranuras restablecidos tras descanso largo.')}>Descanso largo</button></div>
    </div>
-   <div className="druid-wild-active">{active?<><span role="status">Forma activa: <strong>{active.name}</strong> · PG temporales: {state.temporaryHitPoints}</span><button type="button" onClick={()=>run(onEnd,'Has recuperado tu forma natural.')}>Volver a forma natural</button></>:<span>Forma actual: <strong>Natural</strong></span>}</div>
-   {input.level>=5&&<section className="druid-wild-resurgence" aria-label="Resurgimiento salvaje"><h3>Resurgimiento salvaje · nivel 5</h3><p className="muted-note">Elige qué ranura gastas o recuperas y confirma cada intercambio. Una vez por turno, si te quedan cero usos de Forma salvaje, puedes gastar una ranura disponible para recuperar un uso. Una vez por descanso largo puedes gastar un uso de Forma salvaje para recuperar una ranura gastada de nivel 1.</p>
+   <div className="druid-wild-active">{active?<><span role="status">Forma activa: <strong>{active.name}</strong> · PG temporales: {state.temporaryHitPoints}</span><button type="button" onClick={()=>setSelectedId(active.id)}>Ver ficha efectiva</button><button type="button" onClick={()=>run(onEnd,'Has recuperado tu forma natural.')}>Volver a forma natural</button></>:<span>Forma actual: <strong>Natural</strong></span>}</div>
+   {input.level>=5&&<section className="druid-wild-resurgence" aria-label="Resurgimiento salvaje"><h3>Resurgimiento salvaje · nivel 5</h3><p className="muted-note">Elige la ranura que gastas y confirma cada intercambio. Una vez por turno, si te quedan cero usos de Forma salvaje, puedes gastar una ranura disponible para recuperar un uso. Una vez por descanso largo puedes gastar un uso de Forma salvaje para crear una ranura adicional de nivel 1, aunque todas las ordinarias estén disponibles.</p>
     <div className="druid-resurgence-actions"><div><label className="field"><span>Ranura disponible que gastarás</span><select value={spendSlot} onChange={event=>setSelectedSpendSlot(Number(event.target.value))} disabled={!spendable.length}>{spendable.length?spendable.map(index=><option key={index} value={index}>{slotLabel(index)}</option>):<option value={-1}>No hay ranuras disponibles</option>}</select></label><button type="button" disabled={state.wildShape.remaining!==0||spendSlot<0||!onResurgeShape} onClick={()=>run(()=>onResurgeShape?.(spendSlot),'Intercambio confirmado: una ranura gastada y un uso de Forma salvaje recuperado.')}>Gastar ranura → recuperar Forma salvaje</button></div>
-     <div><label className="field"><span>Ranura de nivel 1 que recuperarás</span><select value={restoreSlot} onChange={event=>setSelectedRestoreSlot(Number(event.target.value))} disabled={!recoverable.length}>{recoverable.length?recoverable.map(index=><option key={index} value={index}>{slotLabel(index)}</option>):<option value={-1}>No hay ranuras de nivel 1 gastadas</option>}</select></label><button type="button" disabled={state.wildShape.remaining===0||Boolean(state.wildResurgenceSlotRestored)||restoreSlot<0||!onResurgeSlot} onClick={()=>run(()=>onResurgeSlot?.(restoreSlot),'Intercambio confirmado: una Forma salvaje gastada y una ranura de nivel 1 recuperada.')}>Gastar Forma salvaje → recuperar ranura 1</button></div>
-    </div><p className="muted-note">Recuperación diaria de ranura: <strong>{state.wildResurgenceSlotRestored?'usada · vuelve tras descanso largo':'disponible'}</strong>. Los intercambios no se ejecutan sin pulsar.</p>
+     <div><button type="button" disabled={state.wildShape.remaining===0||Boolean(state.wildResurgenceSlotRestored)||!onResurgeSlot} onClick={()=>run(()=>onResurgeSlot?.(),'Intercambio confirmado: una Forma salvaje gastada y una ranura adicional de nivel 1 creada.')}>Gastar Forma salvaje → crear ranura 1</button>{state.wildResurgenceSlotSpent!==undefined&&<p className="muted-note">Ranura adicional: {state.wildResurgenceSlotSpent?'gastada':'disponible'}. Gestiona su gasto en Hechizos.</p>}</div>
+    </div><p className="muted-note">Creación diaria de ranura: <strong>{state.wildResurgenceSlotRestored?'usada · vuelve tras descanso largo':'disponible'}</strong>. Los intercambios no se ejecutan sin pulsar.</p>
    </section>}
    {message&&<p role="status" className="druid-wild-message">{message}</p>}
   </section>
@@ -69,7 +71,7 @@ export default function DruidWildShapePanel({input,state,onKnownForms,onTransfor
     <p className="muted-note druid-wild-rule-note">Las formas conocidas pueden revisarse después de un descanso largo, según las reglas y lo acordado con el director de juego.</p>
    </section>
    <section className="bestiary-details druid-wild-preview" aria-label="Ficha del animal seleccionado">
-    {selected&&<><p className="muted-note">Bloque original de {selected.name} tomado del mismo catálogo del Bestiario. En Forma salvaje conservas tus PG, INT/SAB/CAR, competencias y rasgos; obtienes PG temporales iguales a tu nivel de Druida.</p><CreatureStatBlock key={selected.id} sheet={selected.sheet} readOnly/>{active?.id===selected.id&&<SharedDefensesPanel damageResistances={druidEffectiveDamageResistances(input,state)} conditionImmunities={ward.conditionImmunities} source="Protecciones del Druida conservadas durante Forma salvaje"/>}{active?.id===selected.id&&input.epicBoon?.id==='truesight'&&<p className="level-wizard-choice-info">Visión verdadera: 60 pies (beneficio épico).</p>}{active?.id===selected.id&&input.level>=14&&state.sanctuary?.inside&&<p className="level-wizard-choice-info"><strong>Santuario activo · cobertura media:</strong> +2 a CA y salvaciones de Destreza de la forma activa, cuando corresponda. Los valores del Bestiario se muestran sin cambios.</p>}{input.elementalFury==='primal_strike'&&active?.id===selected.id&&<DruidPrimalStrikePanel key={input.level} level={input.level}/>}</>}
+    {selected&&<><p className="muted-note">{effective&&active?.id===selected.id?`Valores derivados de la forma activa de ${input.name}.`:`Bloque original de ${selected.name} tomado del mismo catálogo del Bestiario.`} En Forma salvaje conservas tus PG, INT/SAB/CAR, competencias y rasgos; obtienes PG temporales iguales a tu nivel de Druida.</p>{effective&&active?.id===selected.id?<CreatureStatBlock key={`active:${selected.id}`} sheet={effective.sheet} readOnly referenceNote="Proyección de la forma activa; PG del Druida, CA de la bestia y cobertura confirmada. El equipo depende de la mesa." checks={{initiative:effective.initiative,savingThrows:ABILITIES.map(ability=>({label:ability,modifier:effective.savingThrows[ability]})),skills:SKILLS.map(skill=>({label:SKILL_NAMES[skill],modifier:effective.skillBonuses[skill]}))}} onInitiativeRolled={onInitiativeRolled}/>:<CreatureStatBlock key={selected.id} sheet={selected.sheet} readOnly/>}{active?.id===selected.id&&<SharedDefensesPanel damageResistances={druidEffectiveDamageResistances(input,state)} conditionImmunities={ward.conditionImmunities} source="Protecciones del Druida conservadas durante Forma salvaje"/>}{active?.id===selected.id&&input.epicBoon?.id==='truesight'&&<p className="level-wizard-choice-info">Visión verdadera: 60 pies (beneficio épico).</p>}{active?.id===selected.id&&input.level>=14&&state.sanctuary?.inside&&<p className="level-wizard-choice-info"><strong>Santuario activo · cobertura media:</strong> +2 a CA y salvaciones de Destreza de la forma activa, cuando corresponda. El ajuste se incluye en la proyección efectiva; no modifica el Bestiario.</p>}{input.elementalFury==='primal_strike'&&active?.id===selected.id&&<DruidPrimalStrikePanel key={input.level} level={input.level}/>}</>}
    </section>
   </div>
  </section>;

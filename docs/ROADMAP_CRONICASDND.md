@@ -260,3 +260,7 @@ Estados permitidos: **pendiente**, **en curso**, **en verificación**, **complet
 ### Paso 120 · Druida nivel 20 — Archidruida
 
 Progresión 1–20 modelada, incluida la subclase Círculo de la Tierra. 22 preparados ordinarios y 22 ranuras ordinarias. Archidruida recupera un uso de Forma salvaje al tirar iniciativa sin cargas, permite convertir cargas en una ranura adicional y registra Longevidad. El estado opcional de la ranura es independiente del vector de ranuras ordinarias; se mantiene el esquema 5. Validación aislada de cinco pruebas nuevas y cinco de regresión; aceptación local, Vitest completo, lint y build pendientes. Próximo hito: auditoría integral del Druida (reglas, catálogo, equipo, forma activa y persistencia) antes de cerrar la cuarta clase. Ver `docs/implementation/PASO_120_DRUIDA_20_ARCHIDRUIDA.md`.
+
+### Paso 121 — Auditoría Druida 1–20 (primera entrega)
+
+Contraste de tabla de progresión, lista de conjuros y Círculo de la Tierra con el SRD 5.2.1, pp. 41–46. Correcciones de creación de ranura por Resurgimiento salvaje y mínimo de PG por nivel; pruebas transversales propuestas. Incluye proyección efectiva de Forma salvaje, Compañero salvaje y avisos de Conjuros de bestia contrastados con las listas SRD. Pendientes ejecución local, efectos situacionales/equipo de la forma y revisión individual de bloques/componentes. No se declara cerrado el Druida ni se decide la siguiente clase. Ver `docs/implementation/PASO_121_AUDITORIA_DRUIDA.md`.

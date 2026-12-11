@@ -5,7 +5,7 @@ import {rollDie} from '../../../../packages/rules-engine/src/dice';
 import type {D20Mode} from '../../../../packages/rules-engine/src/d20';
 import {CIRCLE_LAND_SPELLS,DRUID_LANDS,circleLandSpellIds,druidLandsAidDice,druidNaturesWard,type DruidLand} from '../../../../packages/rules-engine/src/druid-circle-land';
 import {sharedSpellRule} from '../../../../packages/rules-engine/src/shared-spell-catalog';
-import {druidSlotLevel,druidResourceSlotLevel,type DruidState} from '../../../../packages/rules-engine/src/druid';
+import {druidResourceSlots,druidResourceSlotLevel,type DruidState} from '../../../../packages/rules-engine/src/druid';
 import WizardSpellDetails,{type SpellRollAdjustments} from './WizardSpellDetails';
 
 type Props=Readonly<{land:DruidLand;onLandChange:(land:DruidLand)=>void;remaining:number;onSpendWildShape:()=>void;
@@ -25,11 +25,11 @@ export default function DruidCircleLandPanel({land,onLandChange,remaining,onSpen
  const [naturalMessage,setNaturalMessage]=useState('');
  const circleSpells=circleLandSpellIds(land,characterLevel).filter(id=>(sharedSpellRule(id)?.level??0)>=1);
  const freeChoice=circleSpells.includes(freeSpellId)?freeSpellId:circleSpells[0]??'';
- const spentSlots=[...state.spellSlotsSpent.flatMap((spent,index)=>spent&&druidSlotLevel(characterLevel,index)<6?[index]:[]),...(characterLevel===20&&state.archdruidSlot?.spent&&state.archdruidSlot.level<6?[state.spellSlotsSpent.length]:[])];
+ const spentSlots=druidResourceSlots(characterLevel,state).filter(slot=>slot.spent&&slot.level<6).map(slot=>slot.index);
  const selectedSlots=selectedSlotIndices.filter(index=>spentSlots.includes(index));
  const slotLevel=(index:number)=>druidResourceSlotLevel(characterLevel,state,index);
  const recoveryLimit=Math.ceil(characterLevel/2);
- const slotName=(index:number)=>index===state.spellSlotsSpent.length?`Nivel ${slotLevel(index)} · adicional de Archidruida`:`Nivel ${slotLevel(index)} · ranura ${state.spellSlotsSpent.slice(0,index+1).filter((_,i)=>slotLevel(i)===slotLevel(index)).length}`;
+ const slotName=(index:number)=>index===state.spellSlotsSpent.length+1?`Nivel 1 · adicional de Resurgimiento salvaje`:index===state.spellSlotsSpent.length?`Nivel ${slotLevel(index)} · adicional de Archidruida`:`Nivel ${slotLevel(index)} · ranura ${state.spellSlotsSpent.slice(0,index+1).filter((_,i)=>slotLevel(i)===slotLevel(index)).length}`;
  const selectedTotal=selectedSlots.reduce((total,index)=>total+slotLevel(index),0);
  function useAid(){try{onSpendWildShape();setLastAid({damage:Array.from({length:aidDice},()=>rollDie(6)),healing:Array.from({length:aidDice},()=>rollDie(6))});setError('');}
   catch(e){setError(e instanceof Error?e.message:'No se pudo gastar Forma salvaje');}}

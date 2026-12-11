@@ -148,3 +148,7 @@ Selector único: `AbilityScoreMethodPicker.tsx`, motor `ability-generation.ts`.
 - [ ] Pruebas del motor, lint, compilación y comparación visual de las tres clases antes del empaquetado.
 
 **Para el TFG:** esta decisión minimiza deriva visual y duplicación, separa presentación (`components`), reglas (`rules-engine`) y estado persistente (`input`/`state`), y favorece pruebas regresivas por contrato.
+
+### Paso 121 — Resurgimiento salvaje
+
+El control de Forma salvaje crea una ranura adicional de nivel 1 sin seleccionar una ordinaria gastada. La gestión de gasto se muestra en Hechizos y en los grupos de ranuras compartidos que usa Principal, mediante SpellSlotDiamonds. Recuperación natural y el intercambio ranura → Forma salvaje consultan los recursos derivados del motor; no duplican el vector ordinario. La ranura se conserva durante las transiciones de nivel compatibles. Forma salvaje proyecta PG, características y tiradas sobre CreatureStatBlock, sin mutar el Bestiario; Principal avisa de que conserva la forma natural. Compañero salvaje se presenta como extensión de Compañeros, con plantilla feérica por ID, gasto confirmado, retirada manual y desaparición tras descanso largo.

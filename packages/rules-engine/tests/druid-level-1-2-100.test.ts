@@ -76,14 +76,24 @@ describe('Paso 100: Druida 1–2 y Forma salvaje sobre Bestiario compartido',()=
   expect(calculateDruid(down.input).maximumHitPoints-down.state.hitPointsCurrent).toBe(4);
   expect(validateDruidSnapshot(makeDruidSnapshot(down.input,down.state)).input.level).toBe(1);
  });
- it('no copia conjuros en otra base; usa solo reglas ya presentes en el catálogo compartido',()=>{
+ it('resuelve toda la lista de nivel 1 sin copiar fichas fuera del catálogo compartido',()=>{
   expect(SHARED_CLASS_SPELL_LISTS.some(list=>list.id==='druid')).toBe(true);
   expect(new Set(SHARED_SPELL_RULES.map(spell=>spell.id)).size).toBe(SHARED_SPELL_RULES.length);
   expect(DRUID_SPELL_IDS).toContain('druidcraft');
   expect(DRUID_SPELL_IDS).toContain('thunderwave');
   expect(DRUID_SPELL_IDS).toContain('speak_with_animals');
   expect(DRUID_SPELL_RULES.every(spell=>SHARED_SPELL_RULES.some(shared=>shared===spell))).toBe(true);
-  expect(DRUID_SPELLS_PENDING.length).toBeGreaterThan(0);
+  expect(DRUID_SPELLS_PENDING).toEqual([]);
+  expect(DRUID_SPELL_RULES.filter(spell=>spell.level===1)).toHaveLength(18);
+  const added=['animal_friendship','create_or_destroy_water','cure_wounds','entangle','faerie_fire','goodberry','healing_word'];
+  for(const id of added){
+   expect(DRUID_SPELL_RULES.find(rule=>rule.id===id)?.level).toBe(1);
+   expect(SHARED_SPELL_RULES.filter(rule=>rule.id===id)).toHaveLength(1);
+  }
+  expect(DRUID_SPELL_RULES.find(rule=>rule.id==='cure_wounds')?.rolls).toEqual([{label:'Curación',formula:'2d8'}]);
+  expect(DRUID_SPELL_RULES.find(rule=>rule.id==='healing_word')?.rolls).toEqual([{label:'Curación',formula:'2d4'}]);
+  expect(DRUID_SPELL_RULES.find(rule=>rule.id==='goodberry')?.rolls).toEqual([]);
+  expect(calculateDruid({...base,preparedIds:['cure_wounds','healing_word','entangle','goodberry']}).preparedCount).toBe(4);
  });
  it('rechaza estructuras de guardado y elecciones inválidas, sin mutar el input original',()=>{
   expect(()=>calculateDruid({...base,cantripIds:['druidcraft']})).toThrow(/trucos/);

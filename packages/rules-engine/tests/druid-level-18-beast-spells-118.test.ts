@@ -92,3 +92,13 @@ describe('Paso 118 · Druida 18',()=>{
   expect(()=>calculateDruid({...next.input,preparedIds:seventeen.input.preparedIds})).toThrow(/20/);
  });
 });
+
+describe('Paso 121 · componentes de magia druídica',()=>{
+ it('clasifica las fichas resumidas de las listas SRD verificadas y conserva la prudencia fuera de ellas',()=>{
+  expect(druidBeastSpellAdvice(18,true,{id:'entangle',components:'V, S, M'})?.status).toBe('allowed');
+  expect(druidBeastSpellAdvice(18,true,{id:'wall_of_stone'})?.status).toBe('allowed');
+  expect(druidBeastSpellAdvice(18,true,{id:'plane_shift'})?.status).toBe('restricted');
+  expect(druidBeastSpellAdvice(18,true,{id:'find_familiar'})?.status).toBe('restricted');
+  expect(druidBeastSpellAdvice(18,true,{id:'other',components:'V, S, M'})?.status).toBe('review');
+ });
+});

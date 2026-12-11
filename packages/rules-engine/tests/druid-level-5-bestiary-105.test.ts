@@ -81,11 +81,12 @@ describe('Paso 105 · Druida 5, Bestiario VD 1/2 y Resurgimiento salvaje',()=>{
   expect(recovered.spellSlotsSpent[7]).toBe(true);
   expect(()=>druidResurgeWildShapeFromSlot(five.input,recovered,8)).toThrow(/no te quedan usos/);
   expect(()=>druidResurgeWildShapeFromSlot(five.input,spent,0)).toThrow(/disponible/);
-  const slotRestored=druidResurgeLevelOneSlotFromWildShape(five.input,recovered,0);
-  expect(slotRestored.spellSlotsSpent[0]).toBe(false);
+  const slotRestored=druidResurgeLevelOneSlotFromWildShape(five.input,recovered);
+  expect(slotRestored.spellSlotsSpent).toEqual(recovered.spellSlotsSpent);
+  expect(slotRestored.wildResurgenceSlotSpent).toBe(false);
   expect(slotRestored.wildShape.remaining).toBe(0);
   expect(slotRestored.wildResurgenceSlotRestored).toBe(true);
-  expect(()=>druidResurgeLevelOneSlotFromWildShape(five.input,slotRestored,0)).toThrow(/descanso largo/);
+  expect(()=>druidResurgeLevelOneSlotFromWildShape(five.input,slotRestored)).toThrow(/descanso largo/);
   const rested=longRestDruid(five.input,slotRestored);
   expect(rested.wildResurgenceSlotRestored).toBe(false);
   expect(rested.wildShape.remaining).toBe(2);
