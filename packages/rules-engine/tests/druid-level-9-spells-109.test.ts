@@ -76,7 +76,7 @@ describe('Paso 109 · Druida 9',()=>{
   expect(combined.spellSlotsSpent[12]).toBe(false);
  });
  it('rechaza preparaciones insuficientes, duplicadas y dados fuera de rango',()=>{
-  expect(()=>advanceDruidToLevelNine(eight.input,eight.state,{...ninth,preparedIds:eight.input.preparedIds})).toThrow(/14 conjuros/);
+  expect(()=>advanceDruidToLevelNine(eight.input,eight.state,{...ninth,preparedIds:eight.input.preparedIds})).not.toThrow();
   expect(()=>advanceDruidToLevelNine(eight.input,eight.state,{...ninth,preparedIds:[...eight.input.preparedIds,'contagion','contagion']})).toThrow(/Selección de conjuros/);
   expect(()=>advanceDruidToLevelNine(eight.input,eight.state,{...ninth,level9HitDieRoll:9})).toThrow(/nivel 9/);
  });

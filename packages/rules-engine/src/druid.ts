@@ -8,7 +8,8 @@ import {BACKGROUNDS,SPECIES_NAMES,type BackgroundId,type SpeciesId} from './guid
 import {calculateSkillBonuses,calculateSavingThrows,type Skill} from './proficiencies';
 import {validateCompanionSheets,type CompanionSheet} from './companions';
 import {BESTIARY_ENTRIES,challengeRatingValue,findBestiaryCreature,type BestiaryEntry} from './bestiary';
-import {DRUID_SPELL_RULES,sharedSpellRule} from './shared-spell-catalog';
+import {sharedSpellRule} from './shared-spell-catalog';
+import {rollDie} from './dice';
 import {circleLandSpellIds,isDruidLand,druidNaturesWard,type DruidLand} from './druid-circle-land';
 import {validateCharacterProfile,type CharacterProfile} from './character-profile';
 import {ARMORS,calculateArmorClass,type ArmorId} from './defense';
@@ -34,6 +35,10 @@ export type GuidedDruidInput=Readonly<{
  assignedAbilities:AbilityScores;abilityGenerationMethod?:AbilityGenerationMethod;
  increaseMode:'two_plus_one'|'three_ones';plusTwoAbility:Ability;plusOneAbility:Ability;
  druidSkills:readonly Skill[];primalOrder:PrimalOrder;cantripIds:readonly string[];preparedIds:readonly string[];
+ /** Opcional para guardados previos; los preparados forman parte del repertorio aprendido. */
+ learnedSpellIds?:readonly string[];
+ excludedGrantedLearnedIds?:readonly string[];excludedGrantedPreparedIds?:readonly string[];
+ previousLevel1PreparedIds?:readonly string[];previousLevel1CantripIds?:readonly string[];
  /** Una forma es un ID del Bestiario, nunca un bloque de estadísticas copiado. */
  knownForms?:readonly string[];level2HitDieRoll?:number;
  /** Nivel 3: Círculo de la Tierra, terreno renovable tras descanso largo. */
@@ -121,7 +126,7 @@ export type CalculatedDruid=Readonly<{
  damageResistances:readonly string[];conditionImmunities:readonly string[];truesightFeet:number;
  featIds:readonly string[];featSpells:readonly SpellGrant[];featToolIds:readonly string[];
 }>;
-const DRUID_SPELLS=new Map(DRUID_SPELL_RULES.map(spell=>[spell.id,spell]));
+
 export const DRUID_DEFAULT_FORMS=['rat','riding_horse','spider','wolf'] as const;
 export const DRUID_DEFAULT_CANTRIPS=['druidcraft','produce_flame'] as const;
 export const DRUID_DEFAULT_PREPARED=['charm_person','detect_magic','jump','thunderwave'] as const;
@@ -148,7 +153,7 @@ export function druidShapeAdvice(level:number,entry:BestiaryEntry):readonly stri
  return reasons;
 }
 function uniqueSpells(ids:readonly string[],level:0|1|2|3|4|5|6|7|8|9){
- if(!Array.isArray(ids)||new Set(ids).size!==ids.length||ids.some(id=>{const spell=DRUID_SPELLS.get(id);return !spell||(level===0?spell.level!==0:spell.level<1||spell.level>level);}))throw new RangeError('Selección de conjuros del Druida no válida');
+ if(!Array.isArray(ids)||new Set(ids).size!==ids.length||ids.some(id=>{const spell=sharedSpellRule(id);return !spell||(level===0?spell.level!==0:spell.level<1);}))throw new RangeError('Selección de conjuros del Druida no válida');
 }
 export function calculateDruid(input:GuidedDruidInput):CalculatedDruid{
  if(!input||input.classId!=='druid'||![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].includes(input.level))throw new RangeError('Solo se admite Druida de niveles 1 a 20 en este paquete');
@@ -167,10 +172,14 @@ export function calculateDruid(input:GuidedDruidInput):CalculatedDruid{
  if(!Array.isArray(input.druidSkills)||input.druidSkills.length!==2||new Set(input.druidSkills).size!==2||input.druidSkills.some(skill=>!DRUID_SKILL_OPTIONS.includes(skill)||background.skills.includes(skill as never)))throw new RangeError('Selecciona dos habilidades distintas del Druida no concedidas por el trasfondo');
  if(input.companions!==undefined)validateCompanionSheets(input.companions);
  if(input.primalOrder!=='magician'&&input.primalOrder!=='warden')throw new RangeError('Selecciona la Orden Primordial');
- uniqueSpells(input.cantripIds,0);uniqueSpells(input.preparedIds,input.level>=17?9:input.level>=15?8:input.level>=13?7:input.level>=11?6:input.level>=9?5:input.level>=7?4:input.level>=5?3:input.level>=3?2:1);
- if(input.cantripIds.length!==(input.primalOrder==='magician'?3:2)+(input.level>=4?1:0)+(input.level>=10?1:0))throw new RangeError('Selección de trucos: el Druida aprende un truco adicional en niveles 4 y 10; Mago de la naturaleza añade otro');
- const preparedMaximum=input.level===1?4:input.level===2?5:input.level===3?6:input.level===4?7:input.level===5?9:input.level===6?10:input.level===7?11:input.level===8?12:input.level===9?14:input.level===10?15:input.level>=20?22:input.level>=19?21:input.level>=18?20:input.level>=17?19:input.level>=15?18:input.level>=13?17:16;
- if(input.preparedIds.length!==preparedMaximum)throw new RangeError(`El Druida de nivel ${input.level} prepara ${preparedMaximum} conjuros ordinarios`);
+ uniqueSpells(input.cantripIds,0);uniqueSpells(input.preparedIds,9);
+ if(input.learnedSpellIds!==undefined)uniqueSpells(input.learnedSpellIds,9);
+ for(const ids of [input.excludedGrantedLearnedIds,input.excludedGrantedPreparedIds])if(ids!==undefined&&(!Array.isArray(ids)||new Set(ids).size!==ids.length||ids.some(id=>!sharedSpellRule(id))))throw new RangeError('Excepciones de concesiones de conjuros inválidas');
+ if(input.previousLevel1PreparedIds!==undefined||input.previousLevel1CantripIds!==undefined){
+  if(input.level<2||!input.previousLevel1PreparedIds||!input.previousLevel1CantripIds)throw new RangeError('Historial de conjuros de nivel 1 inválido');
+  uniqueSpells(input.previousLevel1PreparedIds,9);uniqueSpells(input.previousLevel1CantripIds,0);
+ }
+ // Cantidades y lista de clase: RuleAdvisory, no validación bloqueante.
  if(input.level===1&&(input.knownForms!==undefined||input.level2HitDieRoll!==undefined))throw new RangeError('Forma salvaje no está disponible en nivel 1');
  if(input.level>=2){
   if(input.knownForms===undefined||input.knownForms.length!==wildShapeLimits(input.level).known||new Set(input.knownForms).size!==input.knownForms.length||input.knownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError(`El Druida debe registrar ${input.level>=8?'ocho':input.level>=4?'seis':'cuatro'} formas distintas del bestiario`);
@@ -180,7 +189,7 @@ export function calculateDruid(input:GuidedDruidInput):CalculatedDruid{
  if(input.level>=3){
   if(!isDruidLand(input.circleLand))throw new RangeError('Elige un terreno del Círculo de la Tierra');
   if(input.level3HitDieRoll!==undefined&&(!Number.isInteger(input.level3HitDieRoll)||input.level3HitDieRoll<1||input.level3HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 3 inválido');
-  if(!input.previousLevel2PreparedIds||!input.previousLevel2CantripIds||input.previousLevel2PreparedIds.length!==5||input.previousLevel2CantripIds.length!==(input.primalOrder==='magician'?3:2))throw new RangeError('Faltan las elecciones anteriores del Druida');
+  if(!input.previousLevel2PreparedIds||!input.previousLevel2CantripIds)throw new RangeError('Faltan las elecciones anteriores del Druida');
   uniqueSpells(input.previousLevel2PreparedIds,1);uniqueSpells(input.previousLevel2CantripIds,0);
  }
  if(input.level<4&&(input.level4Improvement!==undefined||input.level4HitDieRoll!==undefined||input.previousLevel3PreparedIds!==undefined||input.previousLevel3CantripIds!==undefined||input.previousLevel3KnownForms!==undefined))throw new RangeError('La mejora de nivel 4 aún no está disponible');
@@ -189,7 +198,7 @@ export function calculateDruid(input:GuidedDruidInput):CalculatedDruid{
  const trainedSkills=new Set<Skill>([...background.skills,...input.druidSkills]);
  if(input.level>=4){
   if(input.level4HitDieRoll!==undefined&&(!Number.isInteger(input.level4HitDieRoll)||input.level4HitDieRoll<1||input.level4HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 4 inválido');
-  if(!input.previousLevel3PreparedIds||!input.previousLevel3CantripIds||!input.previousLevel3KnownForms||input.previousLevel3PreparedIds.length!==6||input.previousLevel3CantripIds.length!==(input.primalOrder==='magician'?3:2)||input.previousLevel3KnownForms.length!==4)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 3');
+  if(!input.previousLevel3PreparedIds||!input.previousLevel3CantripIds||!input.previousLevel3KnownForms||input.previousLevel3KnownForms.length!==4)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 3');
   uniqueSpells(input.previousLevel3PreparedIds,2);uniqueSpells(input.previousLevel3CantripIds,0);
   if(new Set(input.previousLevel3KnownForms).size!==4||input.previousLevel3KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje inválido');
   const improved=applyFighterAbilityImprovement(scores,input.level4Improvement!,4,{classId:'druid',backgroundFeat:background.feat});
@@ -210,14 +219,14 @@ export function calculateDruid(input:GuidedDruidInput):CalculatedDruid{
  if(input.level<5&&(input.level5HitDieRoll!==undefined||input.previousLevel4PreparedIds!==undefined||input.previousLevel4CantripIds!==undefined||input.previousLevel4KnownForms!==undefined))throw new RangeError('Resurgimiento salvaje y los registros de nivel 5 aún no están disponibles');
  if(input.level>=5){
   if(input.level5HitDieRoll!==undefined&&(!Number.isInteger(input.level5HitDieRoll)||input.level5HitDieRoll<1||input.level5HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 5 inválido');
-  if(!input.previousLevel4PreparedIds||!input.previousLevel4CantripIds||!input.previousLevel4KnownForms||input.previousLevel4PreparedIds.length!==7||input.previousLevel4CantripIds.length!==(input.primalOrder==='magician'?4:3)||input.previousLevel4KnownForms.length!==6)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 4');
+  if(!input.previousLevel4PreparedIds||!input.previousLevel4CantripIds||!input.previousLevel4KnownForms||input.previousLevel4KnownForms.length!==6)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 4');
   uniqueSpells(input.previousLevel4PreparedIds,2);uniqueSpells(input.previousLevel4CantripIds,0);
   if(new Set(input.previousLevel4KnownForms).size!==6||input.previousLevel4KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 4 inválido');
  }
  if(input.level<6&&(input.level6HitDieRoll!==undefined||input.previousLevel5PreparedIds!==undefined||input.previousLevel5CantripIds!==undefined||input.previousLevel5KnownForms!==undefined))throw new RangeError('La Recuperación natural y el historial de nivel 6 aún no están disponibles');
  if(input.level>=6){
   if(input.level6HitDieRoll!==undefined&&(!Number.isInteger(input.level6HitDieRoll)||input.level6HitDieRoll<1||input.level6HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 6 inválido');
-  if(!input.previousLevel5PreparedIds||!input.previousLevel5CantripIds||!input.previousLevel5KnownForms||input.previousLevel5PreparedIds.length!==9||input.previousLevel5CantripIds.length!==(input.primalOrder==='magician'?4:3)||input.previousLevel5KnownForms.length!==6)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 5');
+  if(!input.previousLevel5PreparedIds||!input.previousLevel5CantripIds||!input.previousLevel5KnownForms||input.previousLevel5KnownForms.length!==6)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 5');
   uniqueSpells(input.previousLevel5PreparedIds,3);uniqueSpells(input.previousLevel5CantripIds,0);
   if(new Set(input.previousLevel5KnownForms).size!==6||input.previousLevel5KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 5 inválido');
  }
@@ -225,14 +234,14 @@ export function calculateDruid(input:GuidedDruidInput):CalculatedDruid{
  if(input.level>=7){
   if(input.elementalFury!=='potent_spellcasting'&&input.elementalFury!=='primal_strike')throw new RangeError('Elige Furia elemental de nivel 7');
   if(input.level7HitDieRoll!==undefined&&(!Number.isInteger(input.level7HitDieRoll)||input.level7HitDieRoll<1||input.level7HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 7 inválido');
-  if(!input.previousLevel6PreparedIds||!input.previousLevel6CantripIds||!input.previousLevel6KnownForms||input.previousLevel6PreparedIds.length!==10||input.previousLevel6CantripIds.length!==(input.primalOrder==='magician'?4:3)||input.previousLevel6KnownForms.length!==6)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 6');
+  if(!input.previousLevel6PreparedIds||!input.previousLevel6CantripIds||!input.previousLevel6KnownForms||input.previousLevel6KnownForms.length!==6)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 6');
   uniqueSpells(input.previousLevel6PreparedIds,3);uniqueSpells(input.previousLevel6CantripIds,0);
   if(new Set(input.previousLevel6KnownForms).size!==6||input.previousLevel6KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 6 inválido');
  }
  if(input.level<8&&(input.level8Improvement!==undefined||input.level8HitDieRoll!==undefined||input.previousLevel7PreparedIds!==undefined||input.previousLevel7CantripIds!==undefined||input.previousLevel7KnownForms!==undefined))throw new RangeError('La mejora de nivel 8 aún no está disponible');
  if(input.level>=8){
   if(input.level8HitDieRoll!==undefined&&(!Number.isInteger(input.level8HitDieRoll)||input.level8HitDieRoll<1||input.level8HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 8 inválido');
-  if(!input.previousLevel7PreparedIds||!input.previousLevel7CantripIds||!input.previousLevel7KnownForms||input.previousLevel7PreparedIds.length!==11||input.previousLevel7CantripIds.length!==(input.primalOrder==='magician'?4:3)||input.previousLevel7KnownForms.length!==6)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 7');
+  if(!input.previousLevel7PreparedIds||!input.previousLevel7CantripIds||!input.previousLevel7KnownForms||input.previousLevel7KnownForms.length!==6)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 7');
   uniqueSpells(input.previousLevel7PreparedIds,4);uniqueSpells(input.previousLevel7CantripIds,0);
   if(new Set(input.previousLevel7KnownForms).size!==6||input.previousLevel7KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 7 inválido');
   const feat=input.level8Improvement;
@@ -251,28 +260,28 @@ export function calculateDruid(input:GuidedDruidInput):CalculatedDruid{
  if(input.level<9&&(input.level9HitDieRoll!==undefined||input.previousLevel8PreparedIds!==undefined||input.previousLevel8CantripIds!==undefined||input.previousLevel8KnownForms!==undefined))throw new RangeError('El historial de nivel 9 aún no está disponible');
  if(input.level>=9){
   if(input.level9HitDieRoll!==undefined&&(!Number.isInteger(input.level9HitDieRoll)||input.level9HitDieRoll<1||input.level9HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 9 inválido');
-  if(!input.previousLevel8PreparedIds||!input.previousLevel8CantripIds||!input.previousLevel8KnownForms||input.previousLevel8PreparedIds.length!==12||input.previousLevel8CantripIds.length!==(input.primalOrder==='magician'?4:3)||input.previousLevel8KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 8');
+  if(!input.previousLevel8PreparedIds||!input.previousLevel8CantripIds||!input.previousLevel8KnownForms||input.previousLevel8KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 8');
   uniqueSpells(input.previousLevel8PreparedIds,4);uniqueSpells(input.previousLevel8CantripIds,0);
   if(new Set(input.previousLevel8KnownForms).size!==8||input.previousLevel8KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 8 inválido');
  }
  if(input.level<10&&(input.level10HitDieRoll!==undefined||input.previousLevel9PreparedIds!==undefined||input.previousLevel9CantripIds!==undefined||input.previousLevel9KnownForms!==undefined))throw new RangeError('El historial de nivel 10 aún no está disponible');
  if(input.level>=10){
   if(input.level10HitDieRoll!==undefined&&(!Number.isInteger(input.level10HitDieRoll)||input.level10HitDieRoll<1||input.level10HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 10 inválido');
-  if(!input.previousLevel9PreparedIds||!input.previousLevel9CantripIds||!input.previousLevel9KnownForms||input.previousLevel9PreparedIds.length!==14||input.previousLevel9CantripIds.length!==(input.primalOrder==='magician'?4:3)||input.previousLevel9KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 9');
+  if(!input.previousLevel9PreparedIds||!input.previousLevel9CantripIds||!input.previousLevel9KnownForms||input.previousLevel9KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 9');
   uniqueSpells(input.previousLevel9PreparedIds,5);uniqueSpells(input.previousLevel9CantripIds,0);
   if(new Set(input.previousLevel9KnownForms).size!==8||input.previousLevel9KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 9 inválido');
  }
  if(input.level<11&&(input.level11HitDieRoll!==undefined||input.previousLevel10PreparedIds!==undefined||input.previousLevel10CantripIds!==undefined||input.previousLevel10KnownForms!==undefined))throw new RangeError('El historial de nivel 11 aún no está disponible');
  if(input.level>=11){
   if(input.level11HitDieRoll!==undefined&&(!Number.isInteger(input.level11HitDieRoll)||input.level11HitDieRoll<1||input.level11HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 11 inválido');
-  if(!input.previousLevel10PreparedIds||!input.previousLevel10CantripIds||!input.previousLevel10KnownForms||input.previousLevel10PreparedIds.length!==15||input.previousLevel10CantripIds.length!==(input.primalOrder==='magician'?5:4)||input.previousLevel10KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 10');
+  if(!input.previousLevel10PreparedIds||!input.previousLevel10CantripIds||!input.previousLevel10KnownForms||input.previousLevel10KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 10');
   uniqueSpells(input.previousLevel10PreparedIds,5);uniqueSpells(input.previousLevel10CantripIds,0);
   if(new Set(input.previousLevel10KnownForms).size!==8||input.previousLevel10KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 10 inválido');
  }
  if(input.level<12&&(input.level12Improvement!==undefined||input.level12HitDieRoll!==undefined||input.previousLevel11PreparedIds!==undefined||input.previousLevel11CantripIds!==undefined||input.previousLevel11KnownForms!==undefined))throw new RangeError('La mejora de nivel 12 aún no está disponible');
  if(input.level>=12){
   if(input.level12HitDieRoll!==undefined&&(!Number.isInteger(input.level12HitDieRoll)||input.level12HitDieRoll<1||input.level12HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 12 inválido');
-  if(!input.previousLevel11PreparedIds||!input.previousLevel11CantripIds||!input.previousLevel11KnownForms||input.previousLevel11PreparedIds.length!==16||input.previousLevel11CantripIds.length!==(input.primalOrder==='magician'?5:4)||input.previousLevel11KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 11');
+  if(!input.previousLevel11PreparedIds||!input.previousLevel11CantripIds||!input.previousLevel11KnownForms||input.previousLevel11KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 11');
   uniqueSpells(input.previousLevel11PreparedIds,6);uniqueSpells(input.previousLevel11CantripIds,0);
   if(new Set(input.previousLevel11KnownForms).size!==8||input.previousLevel11KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 11 inválido');
   const feat=input.level12Improvement;
@@ -291,28 +300,28 @@ export function calculateDruid(input:GuidedDruidInput):CalculatedDruid{
  if(input.level<13&&(input.level13HitDieRoll!==undefined||input.previousLevel12PreparedIds!==undefined||input.previousLevel12CantripIds!==undefined||input.previousLevel12KnownForms!==undefined))throw new RangeError('El historial de nivel 13 aún no está disponible');
  if(input.level>=13){
   if(input.level13HitDieRoll!==undefined&&(!Number.isInteger(input.level13HitDieRoll)||input.level13HitDieRoll<1||input.level13HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 13 inválido');
-  if(!input.previousLevel12PreparedIds||!input.previousLevel12CantripIds||!input.previousLevel12KnownForms||input.previousLevel12PreparedIds.length!==16||input.previousLevel12CantripIds.length!==(input.primalOrder==='magician'?5:4)||input.previousLevel12KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 12');
+  if(!input.previousLevel12PreparedIds||!input.previousLevel12CantripIds||!input.previousLevel12KnownForms||input.previousLevel12KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 12');
   uniqueSpells(input.previousLevel12PreparedIds,6);uniqueSpells(input.previousLevel12CantripIds,0);
   if(new Set(input.previousLevel12KnownForms).size!==8||input.previousLevel12KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 12 inválido');
  }
  if(input.level<14&&(input.level14HitDieRoll!==undefined||input.previousLevel13PreparedIds!==undefined||input.previousLevel13CantripIds!==undefined||input.previousLevel13KnownForms!==undefined))throw new RangeError('El historial de nivel 14 aún no está disponible');
  if(input.level>=14){
   if(input.level14HitDieRoll!==undefined&&(!Number.isInteger(input.level14HitDieRoll)||input.level14HitDieRoll<1||input.level14HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 14 inválido');
-  if(!input.previousLevel13PreparedIds||!input.previousLevel13CantripIds||!input.previousLevel13KnownForms||input.previousLevel13PreparedIds.length!==17||input.previousLevel13CantripIds.length!==(input.primalOrder==='magician'?5:4)||input.previousLevel13KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 13');
+  if(!input.previousLevel13PreparedIds||!input.previousLevel13CantripIds||!input.previousLevel13KnownForms||input.previousLevel13KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 13');
   uniqueSpells(input.previousLevel13PreparedIds,7);uniqueSpells(input.previousLevel13CantripIds,0);
   if(new Set(input.previousLevel13KnownForms).size!==8||input.previousLevel13KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 13 inválido');
  }
  if(input.level<15&&(input.level15HitDieRoll!==undefined||input.previousLevel14PreparedIds!==undefined||input.previousLevel14CantripIds!==undefined||input.previousLevel14KnownForms!==undefined))throw new RangeError('El historial de nivel 15 aún no está disponible');
  if(input.level>=15){
   if(input.level15HitDieRoll!==undefined&&(!Number.isInteger(input.level15HitDieRoll)||input.level15HitDieRoll<1||input.level15HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 15 inválido');
-  if(!input.previousLevel14PreparedIds||!input.previousLevel14CantripIds||!input.previousLevel14KnownForms||input.previousLevel14PreparedIds.length!==17||input.previousLevel14CantripIds.length!==(input.primalOrder==='magician'?5:4)||input.previousLevel14KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 14');
+  if(!input.previousLevel14PreparedIds||!input.previousLevel14CantripIds||!input.previousLevel14KnownForms||input.previousLevel14KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 14');
   uniqueSpells(input.previousLevel14PreparedIds,7);uniqueSpells(input.previousLevel14CantripIds,0);
   if(new Set(input.previousLevel14KnownForms).size!==8||input.previousLevel14KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 14 inválido');
  }
  if(input.level<16&&(input.level16Improvement!==undefined||input.level16HitDieRoll!==undefined||input.previousLevel15PreparedIds!==undefined||input.previousLevel15CantripIds!==undefined||input.previousLevel15KnownForms!==undefined))throw new RangeError('La mejora de nivel 16 aún no está disponible');
  if(input.level>=16){
   if(input.level16HitDieRoll!==undefined&&(!Number.isInteger(input.level16HitDieRoll)||input.level16HitDieRoll<1||input.level16HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 16 inválido');
-  if(!input.previousLevel15PreparedIds||!input.previousLevel15CantripIds||!input.previousLevel15KnownForms||input.previousLevel15PreparedIds.length!==18||input.previousLevel15CantripIds.length!==(input.primalOrder==='magician'?5:4)||input.previousLevel15KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 15');
+  if(!input.previousLevel15PreparedIds||!input.previousLevel15CantripIds||!input.previousLevel15KnownForms||input.previousLevel15KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 15');
   uniqueSpells(input.previousLevel15PreparedIds,8);uniqueSpells(input.previousLevel15CantripIds,0);
   if(new Set(input.previousLevel15KnownForms).size!==8||input.previousLevel15KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 15 inválido');
   const feat=input.level16Improvement;
@@ -331,21 +340,21 @@ export function calculateDruid(input:GuidedDruidInput):CalculatedDruid{
  if(input.level<17&&(input.level17HitDieRoll!==undefined||input.previousLevel16PreparedIds!==undefined||input.previousLevel16CantripIds!==undefined||input.previousLevel16KnownForms!==undefined))throw new RangeError('El historial de nivel 17 aún no está disponible');
  if(input.level>=17){
   if(input.level17HitDieRoll!==undefined&&(!Number.isInteger(input.level17HitDieRoll)||input.level17HitDieRoll<1||input.level17HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 17 inválido');
-  if(!input.previousLevel16PreparedIds||!input.previousLevel16CantripIds||!input.previousLevel16KnownForms||input.previousLevel16PreparedIds.length!==18||input.previousLevel16CantripIds.length!==(input.primalOrder==='magician'?5:4)||input.previousLevel16KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 16');
+  if(!input.previousLevel16PreparedIds||!input.previousLevel16CantripIds||!input.previousLevel16KnownForms||input.previousLevel16KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 16');
   uniqueSpells(input.previousLevel16PreparedIds,8);uniqueSpells(input.previousLevel16CantripIds,0);
   if(new Set(input.previousLevel16KnownForms).size!==8||input.previousLevel16KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 16 inválido');
  }
  if(input.level<18&&(input.level18HitDieRoll!==undefined||input.previousLevel17PreparedIds!==undefined||input.previousLevel17CantripIds!==undefined||input.previousLevel17KnownForms!==undefined))throw new RangeError('El historial de nivel 18 aún no está disponible');
  if(input.level>=18){
   if(input.level18HitDieRoll!==undefined&&(!Number.isInteger(input.level18HitDieRoll)||input.level18HitDieRoll<1||input.level18HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 18 inválido');
-  if(!input.previousLevel17PreparedIds||!input.previousLevel17CantripIds||!input.previousLevel17KnownForms||input.previousLevel17PreparedIds.length!==19||input.previousLevel17CantripIds.length!==(input.primalOrder==='magician'?5:4)||input.previousLevel17KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 17');
+  if(!input.previousLevel17PreparedIds||!input.previousLevel17CantripIds||!input.previousLevel17KnownForms||input.previousLevel17KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 17');
   uniqueSpells(input.previousLevel17PreparedIds,9);uniqueSpells(input.previousLevel17CantripIds,0);
   if(new Set(input.previousLevel17KnownForms).size!==8||input.previousLevel17KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 17 inválido');
  }
  if(input.level<19&&(input.epicBoon!==undefined||input.level19Feat!==undefined||input.level19HitDieRoll!==undefined||input.previousLevel18PreparedIds!==undefined||input.previousLevel18CantripIds!==undefined||input.previousLevel18KnownForms!==undefined))throw new RangeError('La mejora de nivel 19 aún no está disponible');
  if(input.level>=19){
   if(input.level19HitDieRoll!==undefined&&(!Number.isInteger(input.level19HitDieRoll)||input.level19HitDieRoll<1||input.level19HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 19 inválido');
-  if(!input.previousLevel18PreparedIds||!input.previousLevel18CantripIds||!input.previousLevel18KnownForms||input.previousLevel18PreparedIds.length!==20||input.previousLevel18CantripIds.length!==(input.primalOrder==='magician'?5:4)||input.previousLevel18KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 18');
+  if(!input.previousLevel18PreparedIds||!input.previousLevel18CantripIds||!input.previousLevel18KnownForms||input.previousLevel18KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 18');
   uniqueSpells(input.previousLevel18PreparedIds,9);uniqueSpells(input.previousLevel18CantripIds,0);
   if(new Set(input.previousLevel18KnownForms).size!==8||input.previousLevel18KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 18 inválido');
   const feat=input.level19Feat;
@@ -363,7 +372,7 @@ export function calculateDruid(input:GuidedDruidInput):CalculatedDruid{
  if(input.level<20&&(input.level20HitDieRoll!==undefined||input.previousLevel19PreparedIds!==undefined||input.previousLevel19CantripIds!==undefined||input.previousLevel19KnownForms!==undefined))throw new RangeError('Archidruida aún no disponible');
  if(input.level===20){
   if(input.level20HitDieRoll!==undefined&&(!Number.isInteger(input.level20HitDieRoll)||input.level20HitDieRoll<1||input.level20HitDieRoll>8))throw new RangeError('Dado de golpe de nivel 20 inválido');
-  if(!input.previousLevel19PreparedIds||!input.previousLevel19CantripIds||!input.previousLevel19KnownForms||input.previousLevel19PreparedIds.length!==21||input.previousLevel19CantripIds.length!==(input.primalOrder==='magician'?5:4)||input.previousLevel19KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 19');
+  if(!input.previousLevel19PreparedIds||!input.previousLevel19CantripIds||!input.previousLevel19KnownForms||input.previousLevel19KnownForms.length!==8)throw new RangeError('Faltan las elecciones anteriores del Druida de nivel 19');
   uniqueSpells(input.previousLevel19PreparedIds,9);uniqueSpells(input.previousLevel19CantripIds,0);
   if(new Set(input.previousLevel19KnownForms).size!==8||input.previousLevel19KnownForms.some(id=>!druidBestiaryBeasts().some(entry=>entry.id===id)))throw new RangeError('Historial de Forma salvaje de nivel 19 inválido');
  }
@@ -434,7 +443,7 @@ export function validateDruidSnapshot(raw:unknown):DruidSnapshot{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError('Guardado de Druida inválido');
  const source=raw as Record<string,unknown>;
  if(source.schemaVersion!==5||source.ruleset!=='dnd-2024'||Object.keys(source).some(key=>!['schemaVersion','ruleset','input','druidState'].includes(key)))throw new RangeError('Versión o estructura de Druida incompatible');
- const allowed=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','druidSkills','primalOrder','cantripIds','preparedIds','knownForms','level2HitDieRoll','circleLand','level3HitDieRoll','previousLevel2PreparedIds','previousLevel2CantripIds','level4Improvement','level4HitDieRoll','previousLevel3PreparedIds','previousLevel3CantripIds','previousLevel3KnownForms','level5HitDieRoll','previousLevel4PreparedIds','previousLevel4CantripIds','previousLevel4KnownForms','level6HitDieRoll','previousLevel5PreparedIds','previousLevel5CantripIds','previousLevel5KnownForms','elementalFury','level7HitDieRoll','previousLevel6PreparedIds','previousLevel6CantripIds','previousLevel6KnownForms','level8Improvement','level8HitDieRoll','previousLevel7PreparedIds','previousLevel7CantripIds','previousLevel7KnownForms','level9HitDieRoll','previousLevel8PreparedIds','previousLevel8CantripIds','previousLevel8KnownForms','level10HitDieRoll','previousLevel9PreparedIds','previousLevel9CantripIds','previousLevel9KnownForms','level11HitDieRoll','previousLevel10PreparedIds','previousLevel10CantripIds','previousLevel10KnownForms','level12Improvement','level12HitDieRoll','previousLevel11PreparedIds','previousLevel11CantripIds','previousLevel11KnownForms','level13HitDieRoll','previousLevel12PreparedIds','previousLevel12CantripIds','previousLevel12KnownForms','level14HitDieRoll','previousLevel13PreparedIds','previousLevel13CantripIds','previousLevel13KnownForms','level15HitDieRoll','previousLevel14PreparedIds','previousLevel14CantripIds','previousLevel14KnownForms','level16Improvement','level16HitDieRoll','previousLevel15PreparedIds','previousLevel15CantripIds','previousLevel15KnownForms','level17HitDieRoll','previousLevel16PreparedIds','previousLevel16CantripIds','previousLevel16KnownForms','level18HitDieRoll','previousLevel17PreparedIds','previousLevel17CantripIds','previousLevel17KnownForms','epicBoon','level19Feat','level19HitDieRoll','previousLevel18PreparedIds','previousLevel18CantripIds','previousLevel18KnownForms','level20HitDieRoll','previousLevel19PreparedIds','previousLevel19CantripIds','previousLevel19KnownForms','profile','companions','equipmentChoice','backgroundEquipment','inventoryActions'];
+ const allowed=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','druidSkills','primalOrder','cantripIds','preparedIds','learnedSpellIds','excludedGrantedLearnedIds','excludedGrantedPreparedIds','previousLevel1PreparedIds','previousLevel1CantripIds','knownForms','level2HitDieRoll','circleLand','level3HitDieRoll','previousLevel2PreparedIds','previousLevel2CantripIds','level4Improvement','level4HitDieRoll','previousLevel3PreparedIds','previousLevel3CantripIds','previousLevel3KnownForms','level5HitDieRoll','previousLevel4PreparedIds','previousLevel4CantripIds','previousLevel4KnownForms','level6HitDieRoll','previousLevel5PreparedIds','previousLevel5CantripIds','previousLevel5KnownForms','elementalFury','level7HitDieRoll','previousLevel6PreparedIds','previousLevel6CantripIds','previousLevel6KnownForms','level8Improvement','level8HitDieRoll','previousLevel7PreparedIds','previousLevel7CantripIds','previousLevel7KnownForms','level9HitDieRoll','previousLevel8PreparedIds','previousLevel8CantripIds','previousLevel8KnownForms','level10HitDieRoll','previousLevel9PreparedIds','previousLevel9CantripIds','previousLevel9KnownForms','level11HitDieRoll','previousLevel10PreparedIds','previousLevel10CantripIds','previousLevel10KnownForms','level12Improvement','level12HitDieRoll','previousLevel11PreparedIds','previousLevel11CantripIds','previousLevel11KnownForms','level13HitDieRoll','previousLevel12PreparedIds','previousLevel12CantripIds','previousLevel12KnownForms','level14HitDieRoll','previousLevel13PreparedIds','previousLevel13CantripIds','previousLevel13KnownForms','level15HitDieRoll','previousLevel14PreparedIds','previousLevel14CantripIds','previousLevel14KnownForms','level16Improvement','level16HitDieRoll','previousLevel15PreparedIds','previousLevel15CantripIds','previousLevel15KnownForms','level17HitDieRoll','previousLevel16PreparedIds','previousLevel16CantripIds','previousLevel16KnownForms','level18HitDieRoll','previousLevel17PreparedIds','previousLevel17CantripIds','previousLevel17KnownForms','epicBoon','level19Feat','level19HitDieRoll','previousLevel18PreparedIds','previousLevel18CantripIds','previousLevel18KnownForms','level20HitDieRoll','previousLevel19PreparedIds','previousLevel19CantripIds','previousLevel19KnownForms','profile','companions','equipmentChoice','backgroundEquipment','inventoryActions'];
  if(!source.input||typeof source.input!=='object'||Array.isArray(source.input)||Object.keys(source.input).some(key=>!allowed.includes(key)))throw new RangeError('Elecciones del Druida desconocidas');
  if(!source.druidState||typeof source.druidState!=='object'||Array.isArray(source.druidState)||Object.keys(source.druidState).some(key=>!['hitPointsCurrent','temporaryHitPoints','spellSlotsSpent','wildShape','heroicInspiration','manualDeathMarks','wildResurgenceSlotRestored','wildResurgenceSlotSpent','wildCompanion','naturalRecoveryFreeCastUsed','naturalRecoverySlotsUsed','sanctuary','nightSpiritDimLight','archdruidSlot'].includes(key)))throw new RangeError('Estado del Druida desconocido');
  const input=source.input as GuidedDruidInput,state=source.druidState as DruidState;
@@ -442,10 +451,10 @@ export function validateDruidSnapshot(raw:unknown):DruidSnapshot{
  if(Object.keys(state.wildShape).some(key=>!['remaining','activeShapeId','equipment'].includes(key)))throw new RangeError('Datos extraños de Forma salvaje');
  return JSON.parse(JSON.stringify(source)) as DruidSnapshot;
 }
-export function advanceDruidToLevelTwo(input:GuidedDruidInput,state:DruidState,choices:{knownForms:readonly string[];preparedIds:readonly string[];level2HitDieRoll?:number}){
+export function advanceDruidToLevelTwo(input:GuidedDruidInput,state:DruidState,choices:{knownForms:readonly string[];preparedIds:readonly string[];cantripIds?:readonly string[];level2HitDieRoll?:number}){
  if(input.level!==1)throw new RangeError('La transición es exclusivamente de nivel 1 a 2');
  validateDruidState(input,state);
- const next:GuidedDruidInput={...input,level:2,knownForms:[...choices.knownForms],preparedIds:[...choices.preparedIds],level2HitDieRoll:choices.level2HitDieRoll};
+ const next:GuidedDruidInput={...input,level:2,knownForms:[...choices.knownForms],preparedIds:[...choices.preparedIds],cantripIds:[...(choices.cantripIds??input.cantripIds)],previousLevel1PreparedIds:[...input.preparedIds],previousLevel1CantripIds:[...input.cantripIds],level2HitDieRoll:choices.level2HitDieRoll};
  const sheet=calculateDruid(next),old=calculateDruid(input);
  const out:DruidState={...state,hitPointsCurrent:Math.max(0,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent)),spellSlotsSpent:[...state.spellSlotsSpent,false],wildShape:{remaining:2,activeShapeId:null}};
  validateDruidState(next,out);return {input:next,state:out};
@@ -453,8 +462,8 @@ export function advanceDruidToLevelTwo(input:GuidedDruidInput,state:DruidState,c
 export function lowerDruidToLevelOne(input:GuidedDruidInput,state:DruidState){
  if(input.level!==2)throw new RangeError('Solo puedes descender del nivel 2 al 1');
  validateDruidState(input,state);
- const {knownForms,level2HitDieRoll,...rest}=input;void knownForms;void level2HitDieRoll;
- const previous:GuidedDruidInput={...rest,level:1,preparedIds:input.preparedIds.slice(0,4)};
+ const {knownForms,level2HitDieRoll,previousLevel1PreparedIds,previousLevel1CantripIds,...rest}=input;void knownForms;void level2HitDieRoll;
+ const previous:GuidedDruidInput={...rest,level:1,preparedIds:[...(previousLevel1PreparedIds??input.preparedIds.slice(0,4))],cantripIds:[...(previousLevel1CantripIds??input.cantripIds)]};
  const sheet=calculateDruid(previous),old=calculateDruid(input);
  const {wildCompanion,...remainingState}=state;void wildCompanion;
  const out:DruidState={...remainingState,hitPointsCurrent:Math.max(0,Math.min(sheet.maximumHitPoints,sheet.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))),spellSlotsSpent:state.spellSlotsSpent.slice(0,2),wildShape:{remaining:0,activeShapeId:null}};
@@ -791,7 +800,7 @@ export function lowerDruidToLevelEighteen(input:GuidedDruidInput,state:DruidStat
 export function druidSanctuaryCoverBonus(input:GuidedDruidInput,state:DruidState):number{
  return input.level>=14&&input.circleLand&&state.sanctuary?.inside&&state.sanctuary.roundsRemaining>0?2:0;
 }
-function withoutDruidSanctuary(state:DruidState):DruidState{const {sanctuary,...rest}=state;void sanctuary;return rest;}
+export function withoutDruidSanctuary(state:DruidState):DruidState{const {sanctuary,...rest}=state;void sanctuary;return rest;}
 /** Las rondas, la presencia y el fin por incapacitación o muerte son confirmaciones del jugador. */
 export function updateDruidSanctuary(input:GuidedDruidInput,state:DruidState,action:DruidSanctuaryAction):DruidState{
  validateDruidState(input,state);
@@ -880,6 +889,15 @@ export function druidResurgeWildShapeFromSlot(input:GuidedDruidInput,state:Druid
  if(!Number.isInteger(slotIndex)||slotIndex<0||slotIndex>=state.spellSlotsSpent.length||state.spellSlotsSpent[slotIndex])throw new RangeError('Elige una ranura disponible para gastar');
  return {...state,spellSlotsSpent:state.spellSlotsSpent.map((spent,index)=>index===slotIndex?true:spent),wildShape:{...state.wildShape,remaining:1}};
 }
+/** Selector por nivel: las posiciones son un detalle interno. Incluye recursos adicionales. */
+export function druidResurgeWildShapeFromLevel(input:GuidedDruidInput,state:DruidState,level:number,draw:(sides:number)=>number=rollDie):DruidState{
+ if(!Number.isInteger(level)||level<1||level>9)throw new RangeError('Nivel de ranura inválido');
+ const slots=druidResourceSlots(input.level,state).filter(slot=>slot.level===level&&!slot.spent);
+ if(!slots.length)throw new RangeError('No hay ranuras disponibles de ese nivel');
+ const chosen=slots.length===1?1:draw(slots.length);
+ if(!Number.isInteger(chosen)||chosen<1||chosen>slots.length)throw new RangeError('Selección de ranura inválida');
+ return druidResurgeWildShapeFromSlot(input,state,slots[chosen-1]!.index);
+}
 /** Resurgimiento salvaje crea una ranura adicional de nivel 1, 1/descanso largo. */
 export function druidResurgeLevelOneSlotFromWildShape(input:GuidedDruidInput,state:DruidState):DruidState{
  validateDruidState(input,state);
@@ -923,8 +941,8 @@ export function shortRestDruid(input:GuidedDruidInput,state:DruidState):DruidSta
 }
 export function longRestDruid(input:GuidedDruidInput,state:DruidState):DruidState{
  validateDruidState(input,state);
- const {archdruidSlot,wildResurgenceSlotSpent,wildCompanion,...rest}=state;void archdruidSlot;void wildResurgenceSlotSpent;void wildCompanion;
- return {...withoutDruidSanctuary(rest),hitPointsCurrent:calculateDruid(input).maximumHitPoints,temporaryHitPoints:0,spellSlotsSpent:state.spellSlotsSpent.map(()=>false),wildShape:{remaining:wildShapeLimits(input.level).maximum,activeShapeId:null},...(input.level>=5?{wildResurgenceSlotRestored:false}:{}),...(input.level>=6?{naturalRecoveryFreeCastUsed:false,naturalRecoverySlotsUsed:false}:{})};
+ const {archdruidSlot,wildResurgenceSlotSpent,wildCompanion,manualDeathMarks,...rest}=state;void archdruidSlot;void wildResurgenceSlotSpent;void wildCompanion;void manualDeathMarks;
+ return {...withoutDruidSanctuary(rest),hitPointsCurrent:calculateDruid(input).maximumHitPoints,temporaryHitPoints:0,heroicInspiration:input.species==='human'?true:state.heroicInspiration,spellSlotsSpent:state.spellSlotsSpent.map(()=>false),wildShape:{remaining:wildShapeLimits(input.level).maximum,activeShapeId:null},...(input.level>=5?{wildResurgenceSlotRestored:false}:{}),...(input.level>=6?{naturalRecoveryFreeCastUsed:false,naturalRecoverySlotsUsed:false}:{})};
 }
 
 /** Protección condicional: la mesa declara penumbra/oscuridad. No aplica daño automáticamente. */

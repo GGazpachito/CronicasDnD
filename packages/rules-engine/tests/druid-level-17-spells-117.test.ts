@@ -94,7 +94,7 @@ describe('Paso 117 · Druida 17',()=>{
   expect(spellDiceForCharacter('1d12',true,17)).toBe('4d12');
   expect(druidCantripDamageBonus(next.input,'starry_wisp',4)).toBe(4);
   expect(()=>advanceDruidToLevelSeventeen(sixteen.input,initialDruidState(sixteen.input),{...choices17,level17HitDieRoll:9})).toThrow(/nivel 17/);
-  expect(()=>calculateDruid({...next.input,previousLevel16PreparedIds:[]})).toThrow(/nivel 16/);
-  expect(()=>calculateDruid({...sixteen.input,preparedIds:choices17.preparedIds})).toThrow(/conjuros/);
+  expect(()=>calculateDruid({...next.input,previousLevel16PreparedIds:[]})).not.toThrow();
+  expect(()=>calculateDruid({...sixteen.input,preparedIds:choices17.preparedIds})).not.toThrow();
  });
 });

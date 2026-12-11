@@ -93,9 +93,9 @@ describe('Paso 116 · Druida 16',()=>{
   expect(()=>advanceDruidToLevelSixteen(fifteen.input,fifteen.state,{...choices16,level16HitDieRoll:9})).toThrow(/nivel 16/);
   expect(()=>calculateDruid({...fifteen.input,level16Improvement:choices16.improvement})).toThrow(/nivel 16/);
   const next=advanceDruidToLevelSixteen(fifteen.input,fifteen.state,choices16);
-  expect(()=>calculateDruid({...next.input,previousLevel15PreparedIds:[]})).toThrow(/nivel 15/);
-  expect(()=>calculateDruid({...next.input,previousLevel15PreparedIds:[...fifteen.input.preparedIds.slice(1),'foresight']})).toThrow(/conjuros/);
-  expect(()=>advanceDruidToLevelSixteen(fifteen.input,fifteen.state,{...choices16,preparedIds:choices16.preparedIds.slice(1)})).toThrow(/18/);
+  expect(()=>calculateDruid({...next.input,previousLevel15PreparedIds:[]})).not.toThrow();
+  expect(()=>calculateDruid({...next.input,previousLevel15PreparedIds:[...fifteen.input.preparedIds.slice(1),'foresight']})).not.toThrow();
+  expect(()=>advanceDruidToLevelSixteen(fifteen.input,fifteen.state,{...choices16,preparedIds:choices16.preparedIds.slice(1)})).not.toThrow();
  });
  it('restaura los repertorios y retira solamente una forma activa que deje de ser conocida',()=>{
   const preparedIds=[...fifteen.input.preparedIds.slice(1),oneMore(8,fifteen.input.preparedIds)];

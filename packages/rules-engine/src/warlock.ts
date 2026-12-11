@@ -860,7 +860,8 @@ export function warlockShortRest(state:WarlockOneState):WarlockOneState{
 /** El descanso largo no invoca familiares ni libros por sí solo. */
 export function warlockLongRest(state:WarlockOneState,maximumHitPoints:number,isHuman:boolean):WarlockOneState{
  if(!Number.isInteger(maximumHitPoints)||maximumHitPoints<1)throw new RangeError('Máximo de PG inválido');
- return {...state,pactSlotSpent:false,...(state.secondPactSlotSpent!==undefined?{secondPactSlotSpent:false}:{}),...(state.thirdPactSlotSpent!==undefined?{thirdPactSlotSpent:false}:{}),...(state.fourthPactSlotSpent!==undefined?{fourthPactSlotSpent:false}:{}),
+ const {manualDeathMarks,...rest}=state;void manualDeathMarks;
+ return {...rest,pactSlotSpent:false,...(state.secondPactSlotSpent!==undefined?{secondPactSlotSpent:false}:{}),...(state.thirdPactSlotSpent!==undefined?{thirdPactSlotSpent:false}:{}),...(state.fourthPactSlotSpent!==undefined?{fourthPactSlotSpent:false}:{}),
   ...(state.magicalCunningUsed!==undefined?{magicalCunningUsed:false}:{}),hitPointsCurrent:maximumHitPoints,temporaryHitPoints:0,
   mageArmorActive:false,...(state.giftOfDepthsUsed!==undefined?{giftOfDepthsUsed:false}:{}),
   ...(state.darkOnesOwnLuckUsed!==undefined?{darkOnesOwnLuckUsed:0}:{}),

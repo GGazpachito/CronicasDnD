@@ -10,6 +10,8 @@ import { PrincipalHealthControls, PrincipalResourceControls } from "./PrincipalS
 import SharedInspirationPanel from "./SharedInspirationPanel";
 import PrincipalEquippedAttacks from "./PrincipalEquippedAttacks";
 import SharedPrincipalSheet from "./SharedPrincipalSheet";
+import SharedRestButtons from './SharedRestButtons';
+import {rollDie} from '../../../../packages/rules-engine/src/dice';
 
 const signed=(n:number)=>n>=0?`+${n}`:String(n);
 export function passivePerception(bonus:number,mode:"normal"|"advantage"|"disadvantage"){
@@ -33,6 +35,7 @@ export default function PrincipalOverview({ result, error, input, adventure, out
   const [criticalDamage, setCriticalDamage] = useState(false);
   const [actionNote, setActionNote] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [restDice,setRestDice]=useState(0);
 
   if (!result) {
     return <section className="overview-unavailable panel" role="alert">
@@ -81,6 +84,12 @@ export default function PrincipalOverview({ result, error, input, adventure, out
     }
   }
 
+  function shortRest(){
+    if(!current)return;
+    try{const count=Math.max(0,Math.min(restDice,diceLeft??0));if(runAdventureAction({type:'short_rest',hitDieRolls:Array.from({length:count},()=>rollDie(sheet.hitDice.die))}))setRestDice(0);}
+    catch(reason){setActionError(reason instanceof Error?reason.message:'No se pudo registrar el descanso');setActionNote(null);}
+  }
+  function longRest(){if(runAdventureAction({type:'long_rest'}))setRestDice(0);}
   const footer = <>
     <section className="overview-panel panel"><h3>Percepción pasiva</h3><strong className="overview-spotlight">{passivePerception(sheet.skillBonuses.perception,sheet.skillRollModes.perception)}</strong><p className="overview-panel-note">10 + Percepción {signed(sheet.skillBonuses.perception)}</p></section>
     <section className="overview-panel panel"><h3>Movimiento y origen</h3><strong className="overview-spotlight">{origin.speedFeet} <small>pies</small></strong><p className="overview-panel-note">Tamaño {origin.size==="medium"?"mediano":"pequeño"} · Guerrero nivel {sheet.level}</p></section>
@@ -104,6 +113,7 @@ export default function PrincipalOverview({ result, error, input, adventure, out
     <SharedInspirationPanel checked={current?.combat.heroicInspiration===true} disabled={!current} onChange={checked=>{runAdventureAction({type:checked?'gain_heroic_inspiration':'spend_heroic_inspiration'});}}>
       {sheet.features.includes('champion_heroic_warrior')&&<p className="overview-panel-note">Guerrero heroico: al comenzar tu turno sin inspiración, puedes recuperarla. Marca manualmente su disponibilidad aquí.</p>}
     </SharedInspirationPanel>
+    <section className="overview-panel panel"><h3>Descansos</h3><label className="field"><span>Dados de golpe que gastarás en descanso corto</span><select disabled={!current} value={Math.min(restDice,diceLeft??0)} onChange={event=>setRestDice(Number(event.target.value))}>{Array.from({length:(diceLeft??0)+1},(_,n)=><option key={n} value={n}>{n}</option>)}</select></label><SharedRestButtons disabled={!current} onShortRest={shortRest} onLongRest={longRest}/><p className="overview-panel-note">Ambas acciones registran el descanso de la sesión completa; el descanso corto puede hacerse sin gastar dados.</p></section>
   </>;
   return <>
     {outOfSync&&<div className="overview-warning" role="status">La partida no está sincronizada con la hoja. Revísala en el editor.</div>}

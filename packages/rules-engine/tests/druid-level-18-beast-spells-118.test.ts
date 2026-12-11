@@ -88,8 +88,8 @@ describe('Paso 118 · Druida 18',()=>{
  it('valida los nuevos registros de historial y la cantidad de preparados',()=>{
   const next=advanceDruidToLevelEighteen(seventeen.input,seventeen.state,choices18);
   expect(()=>advanceDruidToLevelEighteen(seventeen.input,seventeen.state,{...choices18,level18HitDieRoll:9})).toThrow(/nivel 18/);
-  expect(()=>calculateDruid({...next.input,previousLevel17PreparedIds:[]})).toThrow(/nivel 17/);
-  expect(()=>calculateDruid({...next.input,preparedIds:seventeen.input.preparedIds})).toThrow(/20/);
+  expect(()=>calculateDruid({...next.input,previousLevel17PreparedIds:[]})).not.toThrow();
+  expect(()=>calculateDruid({...next.input,preparedIds:seventeen.input.preparedIds})).not.toThrow();
  });
 });
 

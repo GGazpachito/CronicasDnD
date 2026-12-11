@@ -79,7 +79,7 @@ describe('Paso 114 · Druida 14',()=>{
   expect(()=>makeDruidSnapshot(fourteen.input,{...fourteen.state,sanctuary:{roundsRemaining:11,inside:true}})).toThrow(/Santuario/);
   expect(()=>advanceDruidToLevelFourteen(thirteen.input,thirteen.state,{...choices14,level14HitDieRoll:9})).toThrow(/nivel 14/);
   expect(()=>calculateDruid({...thirteen.input,level14HitDieRoll:5})).toThrow(/nivel 14/);
-  expect(()=>advanceDruidToLevelFourteen(thirteen.input,thirteen.state,{...choices14,preparedIds:choices14.preparedIds.slice(1)})).toThrow(/17/);
+  expect(()=>advanceDruidToLevelFourteen(thirteen.input,thirteen.state,{...choices14,preparedIds:choices14.preparedIds.slice(1)})).not.toThrow();
  });
  it('escala Auxilio a 4d6 y conserva las protecciones derivadas del terreno',()=>{
   expect(druidLandsAidDice(13)).toBe(3);expect(druidLandsAidDice(14)).toBe(4);

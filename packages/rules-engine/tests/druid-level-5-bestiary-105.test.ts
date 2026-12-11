@@ -95,7 +95,7 @@ describe('Paso 105 · Druida 5, Bestiario VD 1/2 y Resurgimiento salvaje',()=>{
  });
 
  it('rechaza preparaciones incompletas, tiradas ilegales y guardados manipulados sin romper los antiguos',()=>{
-  expect(()=>advanceDruidToLevelFive(four.input,four.state,{...fiveChoices,preparedIds:four.input.preparedIds})).toThrow(/nueve|9/);
+  expect(()=>advanceDruidToLevelFive(four.input,four.state,{...fiveChoices,preparedIds:four.input.preparedIds})).not.toThrow();
   expect(()=>advanceDruidToLevelFive(four.input,four.state,{...fiveChoices,level5HitDieRoll:9})).toThrow(/nivel 5/);
   const five=advanceDruidToLevelFive(four.input,four.state,fiveChoices);
   const snapshot=JSON.parse(JSON.stringify(makeDruidSnapshot(five.input,five.state)));

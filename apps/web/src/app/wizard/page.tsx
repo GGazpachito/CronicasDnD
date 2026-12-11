@@ -10,6 +10,7 @@ import EquipmentPanel from '../../components/EquipmentPanel';
 import SpellSlotDiamonds from '../../components/SpellSlotDiamonds';
 import WizardLevelUpWizard from '../../components/WizardLevelUpWizard';
 import WizardMasteryRestDialog from '../../components/WizardMasteryRestDialog';
+import SharedRestButtons from '../../components/SharedRestButtons';
 import WizardSpellDetails from '../../components/WizardSpellDetails';
 import LevelDownDialog from '../../components/LevelDownDialog';
 import {previewWizardLevelDown} from '../../../../../packages/rules-engine/src/level-down';
@@ -175,7 +176,7 @@ export default function WizardPage(){
  function recoverArcane(slotLevels:readonly number[]=[1]){try{setState(previous=>recoverWizardArcaneSlots(previous,slotLevels,input.level));setError('');}catch(e){setError(e instanceof Error?e.message:'Recuperación no disponible');}}
  function finishLongRest(nextInput:GuidedWizardInput){
   setInput(nextInput);
-  setState(previous=>({...resetWizardSlots(previous,input.level),hitPointsCurrent:sheet?.maximumHitPoints??previous.hitPointsCurrent,temporaryHitPoints:0,heroicInspiration:input.species==='human'?true:previous.heroicInspiration}));
+  setState(previous=>{const {manualDeathMarks,...rest}=previous;void manualDeathMarks;return {...resetWizardSlots(rest,input.level),hitPointsCurrent:sheet?.maximumHitPoints??previous.hitPointsCurrent,temporaryHitPoints:0,heroicInspiration:input.species==='human'?true:previous.heroicInspiration};});
   setMasteryRestOpen(false);setOverchannelResult('');setOverchannelConfirmed(false);setShortRestNotice('');setSpellRecallResult('');setError('');
  }
  function rest(){if(input.level>=18){setMasteryRestOpen(true);return;}finishLongRest(input);}
@@ -301,7 +302,7 @@ export default function WizardPage(){
       hpContent={<SharedHealthControls current={state.hitPointsCurrent} temporary={state.temporaryHitPoints} maximum={sheet.maximumHitPoints} onAdjust={adjustHp} onError={setError}/>}
       attacksContent={<BasicWeaponAttacks inventory={sheet.inventory} scores={sheet.abilityScores} proficiency={wizardProgression(input.level,input.level>=3?'evoker':undefined).proficiencyBonus} mode={mode}/>}
       resourcesContent={<section className="overview-panel panel"><div className="overview-panel-heading"><h3>Recursos</h3><span>Clase</span></div><div className="overview-record"><span>Recuperación arcana</span><strong>{state.magic.arcaneRecoveryUsed?'Gastada':'Disponible'}</strong></div><button className="overview-link" type="button" disabled={state.magic.arcaneRecoveryUsed||state.magic.slots.remaining.every((n,i)=>n===state.magic.slots.maximum[i])} onClick={()=>setTab('hechizos')}>Ver opciones de Recuperación arcana</button><p className="overview-panel-note">Después de un descanso corto, recupera ranuras gastadas hasta el límite de Recuperación arcana. Elige cuántas ranuras recuperar desde Hechizos.</p>{input.level>=14&&<><div className="overview-record"><span>Sobrecarga</span><strong>{state.magic.overchannelUses} usos</strong></div><button type="button" className="overview-link" onClick={()=>setTab('hechizos')}>Gestionar Sobrecarga en Hechizos</button></>}{input.level>=18&&<><div className="overview-record"><span>Maestría</span><strong>2 conjuros siempre preparados</strong></div><button type="button" className="overview-link" onClick={()=>setTab('hechizos')}>Consultar Maestría de conjuros</button></>}{input.level>=19&&input.epicBoon&&<><div className="overview-record"><span>Beneficio épico</span><strong>{WIZARD_EPIC_BOONS[input.epicBoon.id]}</strong></div>{input.epicBoon.id==='spell_recall'&&<button type="button" className="overview-link" onClick={()=>setTab('hechizos')}>Tirar Recuperación de conjuros</button>}{sheet.truesightFeet>0&&<div className="overview-record"><span>Visión verdadera</span><strong>{sheet.truesightFeet} pies</strong></div>}</>}</section>}
-      spellSlotsContent={<section className="overview-panel panel" aria-label="Espacios de conjuro"><div className="overview-panel-heading"><h3>Espacios de conjuro</h3><span>Rasgo de lanzador</span></div>{[1,2,3,4,5,6,7,8,9].filter(l=>state.magic.slots.maximum[l-1]>0).map(l=><SpellSlotDiamonds key={l} level={l} spent={wizardSlotMarks(state,l)} onToggle={index=>toggleSlot(index,l)}/>)}<div className="overview-quick-actions"><button type="button" onClick={rest}>Descanso largo</button></div><p className="overview-panel-note">Gastar una ranura no lanza el conjuro automáticamente.</p></section>}
+      spellSlotsContent={<section className="overview-panel panel" aria-label="Espacios de conjuro"><div className="overview-panel-heading"><h3>Espacios de conjuro</h3><span>Rasgo de lanzador</span></div>{[1,2,3,4,5,6,7,8,9].filter(l=>state.magic.slots.maximum[l-1]>0).map(l=><SpellSlotDiamonds key={l} level={l} spent={wizardSlotMarks(state,l)} onToggle={index=>toggleSlot(index,l)}/>)}<SharedRestButtons onShortRest={shortRest} onLongRest={rest}/><p className="overview-panel-note">Gastar una ranura no lanza el conjuro automáticamente.</p></section>}
       warningContent={error&&<div className="overview-action-message is-error" role="alert">{error}</div>}
       footerContent={<>
        {input.level>=20&&input.signatureSpellIds&&<section className="overview-panel panel"><h3>Conjuros de firma</h3><strong className="overview-spotlight">{2-state.magic.signatureUsed.length}/2</strong><p className="overview-panel-note">Lanzamientos gratuitos de nivel 3 disponibles hasta el próximo descanso corto o largo.</p><button type="button" className="overview-link" onClick={()=>setTab('hechizos')}>Gestionar Conjuros de firma</button></section>}
@@ -361,8 +362,7 @@ export default function WizardPage(){
     <div className="wizard-rest-panel" aria-label="Descansos del Mago">
      <h3>Descansos</h3>
      <div className="wizard-delta">
-      <button type="button" onClick={shortRest}>Confirmar descanso corto</button>
-      <button type="button" onClick={rest}>Confirmar descanso largo</button>
+      <SharedRestButtons onShortRest={shortRest} onLongRest={rest}/>
      </div>
      {shortRestNotice&&<p role="status" aria-live="polite">{shortRestNotice}</p>}
      <p className="muted-note">El descanso corto no restaura automáticamente PG ni ranuras. Desde nivel 20 recupera los usos gratuitos de los Conjuros de firma. La recuperación de ranuras y la memorización se gestionan a continuación, cuando correspondan.</p>

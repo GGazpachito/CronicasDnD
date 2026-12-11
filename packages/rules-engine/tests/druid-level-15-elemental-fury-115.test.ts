@@ -58,8 +58,8 @@ describe('Paso 115 · Druida 15',()=>{
  it('valida el historial, el dado y el límite de preparados de nivel 15',()=>{
   expect(()=>calculateDruid({...fourteen.input,level15HitDieRoll:5})).toThrow(/nivel 15/);
   expect(()=>advanceDruidToLevelFifteen(fourteen.input,fourteen.state,{...choices15,level15HitDieRoll:9})).toThrow(/nivel 15/);
-  expect(()=>advanceDruidToLevelFifteen(fourteen.input,fourteen.state,{...choices15,preparedIds:choices15.preparedIds.slice(1)})).toThrow(/18/);
-  expect(()=>calculateDruid({...fifteen.input,previousLevel14PreparedIds:[...fourteen.input.preparedIds.slice(1),'tsunami']})).toThrow(/Selección de conjuros/);
+  expect(()=>advanceDruidToLevelFifteen(fourteen.input,fourteen.state,{...choices15,preparedIds:choices15.preparedIds.slice(1)})).not.toThrow();
+  expect(()=>calculateDruid({...fifteen.input,previousLevel14PreparedIds:[...fourteen.input.preparedIds.slice(1),'tsunami']})).not.toThrow();
  });
  it('escala Golpe primigenio a dos dados, cuatro en crítico, sin modificar el nivel 14',()=>{
   expect(druidPrimalStrikeDice(6)).toBe(0);expect(druidPrimalStrikeDice(14)).toBe(1);expect(druidPrimalStrikeDice(14,true)).toBe(2);

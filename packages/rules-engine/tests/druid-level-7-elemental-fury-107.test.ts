@@ -75,6 +75,6 @@ describe('Paso 107 · Druida 7 y Furia elemental',()=>{
  it('rechaza selección prematura, tirada fuera del d8 y repertorio incorrecto',()=>{
   expect(()=>calculateDruid({...six.input,elementalFury:'primal_strike'})).toThrow(/nivel 7/);
   expect(()=>advanceDruidToLevelSeven(six.input,six.state,{...choices,level7HitDieRoll:9})).toThrow(/nivel 7/);
-  expect(()=>advanceDruidToLevelSeven(six.input,six.state,{...choices,preparedIds:six.input.preparedIds})).toThrow(/11 conjuros/);
+  expect(()=>advanceDruidToLevelSeven(six.input,six.state,{...choices,preparedIds:six.input.preparedIds})).not.toThrow();
  });
 });

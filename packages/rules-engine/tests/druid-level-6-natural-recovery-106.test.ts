@@ -98,7 +98,7 @@ describe('Paso 106 · Druida 6 y Recuperación natural del Círculo de la Tierra
  });
 
  it('rechaza preparaciones incompletas, tiradas ilegales y campos de nivel 6 antes de tiempo',()=>{
-  expect(()=>advanceDruidToLevelSix(five.input,five.state,{...levelSixChoices,preparedIds:five.input.preparedIds})).toThrow(/10/);
+  expect(()=>advanceDruidToLevelSix(five.input,five.state,{...levelSixChoices,preparedIds:five.input.preparedIds})).not.toThrow();
   expect(()=>advanceDruidToLevelSix(five.input,five.state,{...levelSixChoices,level6HitDieRoll:9})).toThrow(/nivel 6/);
   expect(()=>calculateDruid({...five.input,level6HitDieRoll:5})).toThrow(/nivel 6/);
  });

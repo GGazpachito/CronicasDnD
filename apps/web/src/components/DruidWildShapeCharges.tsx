@@ -1,0 +1,6 @@
+'use client';
+/** Dos vistas de un único contador persistido. Un clic cambia una carga, no transforma. */
+export default function DruidWildShapeCharges({remaining,maximum,onAdjust}:{remaining:number;maximum:number;onAdjust:(delta:-1|1)=>void}){
+ if(!maximum)return <p className="muted-note">Forma salvaje se desbloquea en nivel 2.</p>;
+ return <div className="spell-diamond-line" aria-label="Usos de Forma salvaje"><div className="spell-diamond-label"><strong>Forma salvaje</strong><span>{remaining}/{maximum} disponibles</span></div><div className="spell-diamonds" role="group" aria-label="Gestionar cargas de Forma salvaje">{Array.from({length:maximum},(_,i)=><button type="button" key={i} className={`spell-diamond${i<remaining?' is-available':''}`} aria-pressed={i<remaining} aria-label={`Carga ${i+1}: ${i<remaining?'disponible, gastar una':'gastada, recuperar una'}`} onClick={()=>onAdjust(i<remaining?-1:1)}><span aria-hidden="true"/></button>)}</div><div className="overview-quick-actions"><button type="button" disabled={remaining===0} onClick={()=>onAdjust(-1)}>Gastar 1</button><button type="button" disabled={remaining===maximum} onClick={()=>onAdjust(1)}>Recuperar 1</button></div><small>Una tras descanso corto · todas tras descanso largo.</small></div>;
+}

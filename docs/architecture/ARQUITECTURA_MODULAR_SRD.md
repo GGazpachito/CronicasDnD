@@ -134,3 +134,9 @@ Para la memoria del TFG registrar: problema de acoplamiento entre reglas y conte
 Esta obra incluye material procedente del documento de referencia del sistema 5.2.1 («SRD 5.2.1») de Wizards of the Coast LLC, disponible en https://www.dndbeyond.com/srd. La licencia del SRD 5.2.1 se concede de acuerdo con la licencia internacional de Atribución 4.0 de Creative Commons, disponible en https://creativecommons.org/licenses/by/4.0/legalcode.
 
 Se han realizado selecciones, adaptaciones de presentación, denominaciones y resúmenes propios en español, junto con cálculos y mecanismos de interacción originales. Deben mantenerse esta atribución, los enlaces a la licencia y la indicación de modificaciones en la distribución y la interfaz «Acerca de» del programa, así como verificar la redacción exacta requerida por la licencia aplicable.
+
+### Paso 124 — Libertad de mesa y economía visual
+
+Los límites de cantidad, lista y nivel de conjuros son referencias y se presentan mediante RuleAdvisoryList. Un dato conocido y representable no se rechaza por apartarse de la progresión SRD; sí se rechazan IDs inexistentes, duplicados y categorías incompatibles. Este contrato debe aplicarse a las nuevas clases. El prototipo no altera automáticamente las ranuras al aprender un conjuro de nivel superior.
+
+Un rasgo sin tirada propia ni recurso propio no requiere un panel independiente: se documenta en Rasgos, usa los recursos generales y se resuelve en mesa. Si concede dados adicionales al ataque, se integra como modificador opcional en el módulo de ataque. Un descanso corto o largo es una acción de toda la hoja, no un reinicio de un componente: el adaptador de clase coordina todos los recursos modelados y todas las vistas comparten ese estado.

@@ -74,3 +74,5 @@ Este proyecto es independiente y no está afiliado ni respaldado por Wizards of 
 La auditoría de contenido está descrita en [`docs/implementation/PASO_84_AUDITORIA_SRD_Y_ARQUITECTURA_MODULAR.md`](docs/implementation/PASO_84_AUDITORIA_SRD_Y_ARQUITECTURA_MODULAR.md). Las notas de implementación registran los avances y las limitaciones conocidos para su posible utilización en la memoria del TFG.
 
 La auditoría del Druida (niveles 1–20 y Círculo de la Tierra) se documenta en los pasos 121–123. El [paso 123](docs/implementation/PASO_123_CIERRE_AUDITORIA_DRUIDA.md) reúne las correcciones finales dentro del alcance funcional actual; la aceptación de integración es requisito para pasar a otra clase. Los sistemas transversales pendientes se conservan en el roadmap.
+
+Los ajustes de aceptación del Druida y los contratos de descansos globales, repertorio flexible y rasgos integrados se recogen en el [paso 124](docs/implementation/PASO_124_AJUSTES_DRUIDA_DESCANSOS.md).

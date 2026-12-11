@@ -84,7 +84,7 @@ describe('Paso 104 · Druida 4, dotes, magia y Forma salvaje (SRD 5.2.1)',()=>{
  it('rechaza omisiones estructurales y mantiene intactos los guardados anteriores',()=>{
   expect(()=>calculateDruid({...three.input,level4Improvement:{mode:'plus_two',first:'wisdom'}})).toThrow(/nivel 4/);
   expect(()=>advanceDruidToLevelFour(three.input,three.state,{...choices,knownForms:three.input.knownForms!,improvement:{mode:'plus_two',first:'wisdom'}})).toThrow(/seis formas/);
-  expect(()=>advanceDruidToLevelFour(three.input,three.state,{...choices,cantripIds:three.input.cantripIds,improvement:{mode:'plus_two',first:'wisdom'}})).toThrow(/truco adicional/);
+  expect(()=>advanceDruidToLevelFour(three.input,three.state,{...choices,cantripIds:three.input.cantripIds,improvement:{mode:'plus_two',first:'wisdom'}})).not.toThrow();
   expect(()=>advanceDruidToLevelFour(three.input,three.state,{...choices,improvement:{mode:'plus_two',first:'wisdom'},level4HitDieRoll:9})).toThrow(/nivel 4/);
   expect(validateDruidSnapshot(JSON.parse(JSON.stringify(makeDruidSnapshot(three.input,three.state)))).input.level).toBe(3);
  });

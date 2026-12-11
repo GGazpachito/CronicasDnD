@@ -64,7 +64,7 @@ describe('Paso 108 · Druida 8',()=>{
  });
  it('rechaza formas repetidas, preparados insuficientes y d8 inválido',()=>{
   expect(()=>advanceDruidToLevelEight(seven.input,seven.state,{...eighth,knownForms:[...seven.input.knownForms!,'ape','ape']})).toThrow(/ocho formas/);
-  expect(()=>advanceDruidToLevelEight(seven.input,seven.state,{...eighth,preparedIds:seven.input.preparedIds})).toThrow(/12 conjuros/);
+  expect(()=>advanceDruidToLevelEight(seven.input,seven.state,{...eighth,preparedIds:seven.input.preparedIds})).not.toThrow();
   expect(()=>advanceDruidToLevelEight(seven.input,seven.state,{...eighth,level8HitDieRoll:9})).toThrow(/nivel 8/);
  });
 });

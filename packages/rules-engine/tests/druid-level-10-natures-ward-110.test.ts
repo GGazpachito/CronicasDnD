@@ -60,8 +60,8 @@ describe('Paso 110 · Druida 10',()=>{
   expect(druidNaturalRecoveryRestoreSlots(ten.input,spent,[14]).spellSlotsSpent.slice(13)).toEqual([true,false]);
  });
  it('rechaza un número incorrecto de elecciones o una tirada de PG inválida',()=>{
-  expect(()=>advanceDruidToLevelTen(nine.input,nine.state,{...tenth,cantripIds:nine.input.cantripIds})).toThrow(/trucos/);
-  expect(()=>advanceDruidToLevelTen(nine.input,nine.state,{...tenth,preparedIds:nine.input.preparedIds})).toThrow(/15 conjuros/);
+  expect(()=>advanceDruidToLevelTen(nine.input,nine.state,{...tenth,cantripIds:nine.input.cantripIds})).not.toThrow();
+  expect(()=>advanceDruidToLevelTen(nine.input,nine.state,{...tenth,preparedIds:nine.input.preparedIds})).not.toThrow();
   expect(()=>advanceDruidToLevelTen(nine.input,nine.state,{...tenth,level10HitDieRoll:9})).toThrow(/nivel 10/);
  });
 });

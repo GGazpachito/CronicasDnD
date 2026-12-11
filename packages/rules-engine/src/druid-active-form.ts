@@ -5,7 +5,7 @@ import {ABILITIES,abilityModifiers,type Ability} from './abilities';
 import {SKILLS,SKILL_ABILITIES,SKILL_NAMES,type Skill} from './proficiencies';
 import {findBestiaryCreature} from './bestiary';
 import type {CompanionSheet} from './companions';
-import {calculateDruid,druidSanctuaryCoverBonus,type DruidState,type GuidedDruidInput,type DruidEquipmentDisposition} from './druid';
+import {calculateDruid,type DruidState,type GuidedDruidInput,type DruidEquipmentDisposition} from './druid';
 import {ARMORS,calculateArmorClass,type ArmorId} from './defense';
 import {equippedArmor,hasEquippedShield,INVENTORY_NAMES} from './inventory';
 import {collectMagicWardBonuses} from './magic-wards';
@@ -43,12 +43,12 @@ export function projectDruidActiveForm(input:GuidedDruidInput,state:DruidState):
   // Conservar el mayor valor, no sumar dos competencias del mismo tipo.
   skillBonuses[skill]=animal===undefined?own:Math.max(own,animal);
  }
- const cover=druidSanctuaryCoverBonus(input,state);
+ // Santuario es un rasgo de mesa desde el paso 124: sin cobertura persistida en la ficha.
  for(const ability of ABILITIES){
   const own=character.savingThrowBonuses[ability]-naturalMagicSave-character.abilityModifiers[ability]+mods[ability];
   const animal=saves.get(SHORT[ability]);
   const trainedAnimal=animal!==undefined&&animal>animalMods[ability];
-  savingThrows[ability]=(trainedAnimal?Math.max(own,animal):own)+(ability==='dexterity'?cover:0);
+  savingThrows[ability]=(trainedAnimal?Math.max(own,animal):own);
  }
  const armorId=equippedArmor(character.inventory),shieldAvailable=hasEquippedShield(character.inventory);
  const magicArmor=character.inventory.magicItems.find(item=>item.itemId==='armor_enhancement'&&item.worn);
@@ -65,7 +65,7 @@ export function projectDruidActiveForm(input:GuidedDruidInput,state:DruidState):
  if(armorResult?.heavyArmorStrengthRequirementUnmet)warnings.push('La Fuerza de esta forma no cumple el requisito de la armadura pesada: velocidad reducida en 10 pies.');
  if(wornArmor&&(ARMORS[wornArmor].type==='heavy'||ARMORS[wornArmor].type==='medium'&&input.primalOrder!=='warden'))warnings.push('No tienes entrenamiento con esta armadura: desventaja en pruebas, salvaciones y ataques de Fuerza o Destreza y no puedes lanzar conjuros. Resuelve estas restricciones en mesa.');
  const armorBase=armorResult?armorResult.base+(magicArmor?.enhancement??0):beast.armorClass;
- const armorClass=Math.max(beast.armorClass,armorBase)+(shield==='worn'?2+(magicShield?.enhancement??0):0)+cover;
+ const armorClass=Math.max(beast.armorClass,armorBase)+(shield==='worn'?2+(magicShield?.enhancement??0):0);
  const equipment:DruidFormEquipment={armorId,armorName:armorId?INVENTORY_NAMES[armorId]+(magicArmor?' +'+magicArmor.enhancement:''):'Sin armadura equipada',shieldAvailable,armor,shield,armorClass,warnings};
  const passivePerception=10+skillBonuses.perception;
  const senses=/percepci[oó]n pasiva\s*\d+/i.test(beast.senses)?beast.senses.replace(/percepci[oó]n pasiva\s*\d+/i,`Percepción pasiva ${passivePerception}`):`${beast.senses}${beast.senses?'; ':''}Percepción pasiva ${passivePerception}`;

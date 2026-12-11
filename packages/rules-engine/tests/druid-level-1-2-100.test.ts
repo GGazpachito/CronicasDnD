@@ -96,7 +96,7 @@ describe('Paso 100: Druida 1–2 y Forma salvaje sobre Bestiario compartido',()=
   expect(calculateDruid({...base,preparedIds:['cure_wounds','healing_word','entangle','goodberry']}).preparedCount).toBe(4);
  });
  it('rechaza estructuras de guardado y elecciones inválidas, sin mutar el input original',()=>{
-  expect(()=>calculateDruid({...base,cantripIds:['druidcraft']})).toThrow(/trucos/);
+  expect(()=>calculateDruid({...base,cantripIds:['druidcraft']})).not.toThrow();
   expect(()=>calculateDruid({...base,knownForms:DRUID_DEFAULT_FORMS})).toThrow(/nivel 1/);
   expect(()=>advanceDruidToLevelTwo(base,initialDruidState(base),{knownForms:['wolf','wolf','rat','spider'],preparedIds:[...base.preparedIds,nextSpell]})).toThrow(/cuatro formas/);
   expect(()=>validateDruidSnapshot({schemaVersion:5,ruleset:'dnd-2024',input:{...base,injected:true},druidState:initialDruidState(base)})).toThrow(/desconocidas/);

@@ -20,6 +20,9 @@ type Props=Readonly<{
  onPrepared:(id:string,checked:boolean)=>void;
  /** Una sola interfaz para todas las clases: solo cambian reglas y permisos. */
  editable?:boolean;
+ /** Trucos listos y dos controles independientes para el repertorio flexible. */
+ flexibleRepertoire?:boolean;
+ grantedSpellIds?:readonly string[];
  editableForSpell?:(id:string)=>boolean;
  learnedLabel?:string;
  preparedLabel?:string;
@@ -33,7 +36,7 @@ type Props=Readonly<{
 
 /** Las acciones son inyectadas por la clase: la vista nunca decide cómo preparar/guardar. */
 function SpellLibraryPanel({rules,classLists,selection,limits,characterLevel,spellAttackBonus,spellSaveDC,mode,onLearned,onPrepared,
- editable=true,editableForSpell=()=>true,learnedLabel='Aprendidos',preparedLabel='Preparados',knownLabel='En el libro',note,maxSlotLevel,statsAvailable=true,spellAdjustments}:Props){
+ editable=true,flexibleRepertoire=false,grantedSpellIds=[],editableForSpell=()=>true,learnedLabel='Aprendidos',preparedLabel='Preparados',knownLabel='En el libro',note,maxSlotLevel,statsAvailable=true,spellAdjustments}:Props){
  const [tab,setTab]=useState<Tab>('prepared');
  const [query,setQuery]=useState('');
  const [classFilter,setClassFilter]=useState('all');
@@ -47,19 +50,19 @@ function SpellLibraryPanel({rules,classLists,selection,limits,characterLevel,spe
  const cantrips=rules.filter(spell=>spell.level===0&&learned.has(spell.id)).length;
  const preparedCount=rules.filter(spell=>spell.level>0&&prepared.has(spell.id)).length;
  const visible=(tab==='catalog'?SHARED_SPELL_RULES:rules).filter(spell=>{
-  if(tab==='prepared'&&!prepared.has(spell.id))return false;
+  if(tab==='prepared'&&!prepared.has(spell.id)&&!(flexibleRepertoire&&spell.level===0&&learned.has(spell.id)))return false;
   if(tab==='learned'&&!learned.has(spell.id))return false;
   if(tab==='catalog'&&(!levels.includes(spell.level)||(classFilter!=='all'&&!catalogLists.find(list=>list.id===classFilter)?.spellIds.includes(spell.id))))return false;
   if(query.trim()&&!`${spell.name} ${spell.school} ${spell.description}`.toLocaleLowerCase('es').includes(query.trim().toLocaleLowerCase('es')))return false;
   return true;
  });
- const tabs:[Tab,string,string][]=[['prepared',preparedLabel,String(preparedCount)],['learned',learnedLabel,String(knownLeveled)],['catalog','Todos los conjuros',String(SHARED_SPELL_RULES.length)]];
+ const tabs:[Tab,string,string][]=[['prepared',flexibleRepertoire?`${preparedLabel} y trucos`:preparedLabel,String(preparedCount+(flexibleRepertoire?cantrips:0))],['learned',learnedLabel,String(knownLeveled+(flexibleRepertoire?cantrips:0))],['catalog','Todos los conjuros',String(SHARED_SPELL_RULES.length)]];
  const shown=tab==='catalog'?visible.slice(0,displayLimit):visible;
  return <section className="wizard-spell-library" aria-label="Biblioteca de conjuros compartida">
   <div className="stat-cards wizard-magic-stats">
    <div className="stat-card"><span>CD DE SALVACIÓN</span><strong>{statsAvailable?spellSaveDC:'—'}</strong><small>8 + competencia + característica mágica</small></div>
    <div className="stat-card"><span>ATAQUE MÁGICO</span><strong>{statsAvailable?`${spellAttackBonus>=0?'+':''}${spellAttackBonus}`:'—'}</strong><small>Referencia para las tiradas pertinentes</small></div>
-   <div className="stat-card"><span>{preparedLabel.toUpperCase()}</span><strong>{preparedCount}<small> / {limits.prepared}</small></strong><small>Cantidad reglamentaria de la clase</small></div>
+   <div className="stat-card"><span>{preparedLabel.toUpperCase()}</span><strong>{preparedCount}<small> / {limits.prepared}</small></strong><small>{flexibleRepertoire?'Referencia orientativa, no límite':'Cantidad reglamentaria de la clase'}</small></div>
   </div>
   <div className="wizard-spell-summary"><span>Trucos conocidos: <strong>{cantrips} / {limits.cantrips}</strong></span><span>{knownLabel}: <strong>{knownLeveled}{editable?` / ${limits.learnedMinimum} mínimo`:''}</strong></span><span>{preparedLabel}: <strong>{preparedCount} / {limits.prepared}</strong></span></div>
   <p className="muted-note">{note??(editable?'Los contadores son orientativos: puedes aprender y preparar tantos conjuros como desees. Las decisiones activas siguen bajo control del jugador.':'La selección se realiza en creación o subida de nivel. Consultar fichas o tirar dados no gasta ranuras ni lanza automáticamente conjuros.')}</p>
@@ -70,7 +73,7 @@ function SpellLibraryPanel({rules,classLists,selection,limits,characterLevel,spe
   </div>}
   <div role="tabpanel" className="wizard-spell-list">
    {tab==='catalog'&&<p className="muted-note" role="status">{visible.length} conjuros coinciden con tus filtros. Mostrando {shown.length} del catálogo común.</p>}
-   {visible.length===0?<p className="spells-empty">No hay conjuros que coincidan con estos filtros.</p>:shown.map(spell=><SpellSelectionCard key={spell.id} spell={spell} tab={tab} known={learned.has(spell.id)} ready={prepared.has(spell.id)} editable={editable&&editableForSpell(spell.id)} onLearned={onLearned} onPrepared={onPrepared} characterLevel={characterLevel} spellAttackBonus={spellAttackBonus} mode={mode} maxSlotLevel={maxSlotLevel??Math.floor((characterLevel+1)/2)} adjustments={spellAdjustments?.[spell.id]}/>)}
+   {visible.length===0?<p className="spells-empty">No hay conjuros que coincidan con estos filtros.</p>:shown.map(spell=><SpellSelectionCard key={spell.id} spell={spell} tab={tab} known={learned.has(spell.id)} ready={prepared.has(spell.id)} editable={editable&&editableForSpell(spell.id)} flexibleRepertoire={flexibleRepertoire} grantedByTrait={grantedSpellIds.includes(spell.id)} onLearned={onLearned} onPrepared={onPrepared} characterLevel={characterLevel} spellAttackBonus={spellAttackBonus} mode={mode} maxSlotLevel={maxSlotLevel??Math.floor((characterLevel+1)/2)} adjustments={spellAdjustments?.[spell.id]}/>)}
    {tab==='catalog'&&shown.length<visible.length&&<button type="button" className="equipment-secondary-button" onClick={()=>setDisplayLimit(current=>current+CATALOG_PAGE_SIZE)}>Mostrar otros {Math.min(CATALOG_PAGE_SIZE,visible.length-shown.length)} conjuros</button>}
   </div>
  </section>;
@@ -81,16 +84,16 @@ function SpellLibraryPanel({rules,classLists,selection,limits,characterLevel,spe
 export default memo(SpellLibraryPanel);
 
 type SpellCardProps=Readonly<{
- spell:WizardSpellRule;tab:Tab;known:boolean;ready:boolean;editable:boolean;
+ spell:WizardSpellRule;tab:Tab;known:boolean;ready:boolean;editable:boolean;flexibleRepertoire:boolean;grantedByTrait:boolean;
  onLearned:(id:string,checked:boolean)=>void;onPrepared:(id:string,checked:boolean)=>void;
  characterLevel:number;spellAttackBonus:number;mode:D20Mode;maxSlotLevel:number;
  adjustments?:SpellRollAdjustments;
 }>;
-function SpellSelectionCard({spell,tab,known,ready,editable,onLearned,onPrepared,characterLevel,spellAttackBonus,mode,maxSlotLevel,adjustments}:SpellCardProps){
+function SpellSelectionCard({spell,tab,known,ready,editable,flexibleRepertoire,grantedByTrait,onLearned,onPrepared,characterLevel,spellAttackBonus,mode,maxSlotLevel,adjustments}:SpellCardProps){
  const checked=tab==='catalog'?known:ready;
  return <article className="wizard-spell-entry">
   <div className="wizard-spell-entry-top"><div><h4>{spell.name}</h4><small>{spell.level===0?'Truco':`Nivel ${spell.level}`} · {spell.school} {spell.ritual?'· Ritual':''}</small></div>
-   <label className="wizard-spell-entry-check"><input type="checkbox" checked={checked} disabled={!editable} onChange={event=>tab==='catalog'?onLearned(spell.id,event.target.checked):onPrepared(spell.id,event.target.checked)}/><span>{tab==='catalog'?'Aprendido':'Preparado'}{editable?'':' (consulta)'}</span></label>
+   {flexibleRepertoire?<div className="wizard-spell-entry-checks">{grantedByTrait&&<small>Concedido por rasgo · disponible por regla SRD; editable como excepción</small>}{editable?<><label className="wizard-spell-entry-check"><input type="checkbox" checked={known} onChange={event=>onLearned(spell.id,event.target.checked)}/><span>{spell.level===0?'Truco aprendido':'Aprendido'}</span></label>{spell.level>0&&<label className="wizard-spell-entry-check"><input type="checkbox" checked={ready} onChange={event=>onPrepared(spell.id,event.target.checked)}/><span>Preparado</span></label>}</>:<small>Concedido por rasgo · siempre disponible</small>}</div>:<label className="wizard-spell-entry-check"><input type="checkbox" checked={checked} disabled={!editable} onChange={event=>tab==='catalog'?onLearned(spell.id,event.target.checked):onPrepared(spell.id,event.target.checked)}/><span>{tab==='catalog'?'Aprendido':'Preparado'}{editable?'':' (consulta)'}</span></label>}
   </div>
   {spell.level>maxSlotLevel&&<p className="muted-note">El personaje no dispone de ranuras de nivel {spell.level}. Consultar o elegir este conjuro no concede ranuras adicionales.</p>}
   <WizardSpellDetails spell={spell} characterLevel={characterLevel} spellAttackBonus={spellAttackBonus} mode={mode} adjustments={adjustments}/>

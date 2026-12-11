@@ -55,8 +55,8 @@ describe('Paso 103 · Druida 3 y Círculo de la Tierra (SRD 5.2.1)',()=>{
   expect(calculateDruid(lowered.input).maximumHitPoints-lowered.state.hitPointsCurrent).toBe(3);
  });
  it('rechaza selección incompleta, conjuros de nivel 2 antes de tiempo y terreno inválido',()=>{
-  expect(()=>calculateDruid({...atTwo.input,preparedIds:[...atTwo.input.preparedIds.slice(0,4),sixth]})).toThrow(/conjuros/);
-  expect(()=>advanceDruidToLevelThree(atTwo.input,atTwo.state,{circleLand:'arid',preparedIds:atTwo.input.preparedIds})).toThrow(/6 conjuros/);
+  expect(()=>calculateDruid({...atTwo.input,preparedIds:[...atTwo.input.preparedIds.slice(0,4),sixth]})).not.toThrow();
+  expect(()=>advanceDruidToLevelThree(atTwo.input,atTwo.state,{circleLand:'arid',preparedIds:atTwo.input.preparedIds})).not.toThrow();
   expect(()=>advanceDruidToLevelThree(atTwo.input,atTwo.state,{circleLand:'bogus' as never,preparedIds:[...atTwo.input.preparedIds,sixth]})).toThrow(/terreno/);
   expect(()=>advanceDruidToLevelThree(atTwo.input,atTwo.state,{circleLand:'arid',preparedIds:[...atTwo.input.preparedIds,sixth],level3HitDieRoll:9})).toThrow(/nivel 3/);
   expect(CIRCLE_LAND_SPELLS.polar.level3).toContain('hold_person');
