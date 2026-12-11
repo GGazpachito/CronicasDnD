@@ -7,7 +7,8 @@ import {findBestiaryCreature} from './bestiary';
 import type {CompanionSheet} from './companions';
 import {calculateDruid,druidSanctuaryCoverBonus,type DruidState,type GuidedDruidInput,type DruidEquipmentDisposition} from './druid';
 import {ARMORS,calculateArmorClass,type ArmorId} from './defense';
-import {equippedArmor,INVENTORY_NAMES} from './inventory';
+import {equippedArmor,hasEquippedShield,INVENTORY_NAMES} from './inventory';
+import {collectMagicWardBonuses} from './magic-wards';
 
 const SHORT:Record<Ability,string>={strength:'FUE',dexterity:'DES',constitution:'CON',intelligence:'INT',wisdom:'SAB',charisma:'CAR'};
 const signed=(n:number)=>`${n>=0?'+':''}${n}`;
@@ -29,6 +30,8 @@ export function projectDruidActiveForm(input:GuidedDruidInput,state:DruidState):
  const character=calculateDruid(input);
  const scores={...beast.abilities,intelligence:character.abilityScores.intelligence,wisdom:character.abilityScores.wisdom,charisma:character.abilityScores.charisma};
  const mods=abilityModifiers(scores),animalMods=abilityModifiers(beast.abilities);
+ // La ficha natural puede contener bonificaciones de objetos que no se han declarado llevados en la forma.
+ const naturalMagicSave=collectMagicWardBonuses(character.inventory.magicItems).reduce((sum,item)=>sum+item.savingThrows,0);
  const skills=printedBonuses(beast.skills),saves=printedBonuses(beast.savingThrows);
  const skillBonuses={} as Record<Skill,number>;
  const savingThrows={} as Record<Ability,number>;
@@ -38,27 +41,32 @@ export function projectDruidActiveForm(input:GuidedDruidInput,state:DruidState):
   const animal=skills.get(SKILL_NAMES[skill]);
   // El bloque textual aporta una competencia o pericia propia de la bestia.
   // Conservar el mayor valor, no sumar dos competencias del mismo tipo.
-  skillBonuses[skill]=animal===undefined?own:Math.max(own,animal,mods[ability]+Math.max(0,animal-animalMods[ability]));
+  skillBonuses[skill]=animal===undefined?own:Math.max(own,animal);
  }
  const cover=druidSanctuaryCoverBonus(input,state);
  for(const ability of ABILITIES){
-  const own=character.savingThrowBonuses[ability]-character.abilityModifiers[ability]+mods[ability];
+  const own=character.savingThrowBonuses[ability]-naturalMagicSave-character.abilityModifiers[ability]+mods[ability];
   const animal=saves.get(SHORT[ability]);
   const trainedAnimal=animal!==undefined&&animal>animalMods[ability];
-  savingThrows[ability]=(trainedAnimal?Math.max(own,animal,mods[ability]+animal-animalMods[ability]):own)+(ability==='dexterity'?cover:0);
+  savingThrows[ability]=(trainedAnimal?Math.max(own,animal):own)+(ability==='dexterity'?cover:0);
  }
- const armorId=equippedArmor(character.inventory),shieldAvailable=character.inventory.equipped.shield;
+ const armorId=equippedArmor(character.inventory),shieldAvailable=hasEquippedShield(character.inventory);
+ const magicArmor=character.inventory.magicItems.find(item=>item.itemId==='armor_enhancement'&&item.worn);
+ const magicShield=character.inventory.magicItems.find(item=>item.itemId==='shield_enhancement'&&item.worn);
  const declaration=state.wildShape.equipment;
- const armor:DruidEquipmentDisposition=armorId&&declaration?.armorId===armorId?declaration.armor:'merged';
- const shield:DruidEquipmentDisposition=shieldAvailable?(declaration?.shield??'merged'):'merged';
+ const armor:DruidEquipmentDisposition=armorId&&declaration?.armorId===armorId&&declaration.armorInstanceId===magicArmor?.instanceId?declaration.armor:'merged';
+ const shield:DruidEquipmentDisposition=shieldAvailable&&declaration&&declaration.shieldInstanceId===magicShield?.instanceId?declaration.shield:'merged';
  const wornArmor=armor==='worn'?armorId:null;
  const armorResult=wornArmor?calculateArmorClass({armor:wornArmor,strengthScore:scores.strength,dexterityScore:scores.dexterity}):undefined;
  const warnings:string[]=[];
+ if(character.inventory.magicItems.some(item=>item.worn&&item.itemId!=='armor_enhancement'&&item.itemId!=='shield_enhancement'))warnings.push('Otros objetos mágicos naturales no se aplican automáticamente a la forma: el DJ debe confirmar si pueden llevarse y sus efectos se resuelven en mesa.');
+ if(declaration&&(declaration.armorInstanceId!==magicArmor?.instanceId||declaration.shieldInstanceId!==magicShield?.instanceId))warnings.push('El equipo mágico ha cambiado o el guardado es anterior: confirma de nuevo qué armadura y escudo llevas.');
  if(armorResult?.stealthDisadvantageFromArmor)warnings.push('La armadura llevada impone desventaja en Sigilo. Declárala al resolver la tirada.');
  if(armorResult?.heavyArmorStrengthRequirementUnmet)warnings.push('La Fuerza de esta forma no cumple el requisito de la armadura pesada: velocidad reducida en 10 pies.');
  if(wornArmor&&(ARMORS[wornArmor].type==='heavy'||ARMORS[wornArmor].type==='medium'&&input.primalOrder!=='warden'))warnings.push('No tienes entrenamiento con esta armadura: desventaja en pruebas, salvaciones y ataques de Fuerza o Destreza y no puedes lanzar conjuros. Resuelve estas restricciones en mesa.');
- const armorClass=Math.max(beast.armorClass,armorResult?.base??beast.armorClass)+(shield==='worn'?2:0)+cover;
- const equipment:DruidFormEquipment={armorId,armorName:armorId?INVENTORY_NAMES[armorId]:'Sin armadura equipada',shieldAvailable,armor,shield,armorClass,warnings};
+ const armorBase=armorResult?armorResult.base+(magicArmor?.enhancement??0):beast.armorClass;
+ const armorClass=Math.max(beast.armorClass,armorBase)+(shield==='worn'?2+(magicShield?.enhancement??0):0)+cover;
+ const equipment:DruidFormEquipment={armorId,armorName:armorId?INVENTORY_NAMES[armorId]+(magicArmor?' +'+magicArmor.enhancement:''):'Sin armadura equipada',shieldAvailable,armor,shield,armorClass,warnings};
  const passivePerception=10+skillBonuses.perception;
  const senses=/percepci[oó]n pasiva\s*\d+/i.test(beast.senses)?beast.senses.replace(/percepci[oó]n pasiva\s*\d+/i,`Percepción pasiva ${passivePerception}`):`${beast.senses}${beast.senses?'; ':''}Percepción pasiva ${passivePerception}`;
  return {equipment,initiative:character.initiative-character.abilityModifiers.dexterity+mods.dexterity,skillBonuses,savingThrows,passivePerception,

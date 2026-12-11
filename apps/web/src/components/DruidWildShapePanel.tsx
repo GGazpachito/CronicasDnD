@@ -1,6 +1,6 @@
 'use client';
 import {useState} from 'react';
-import {druidBestiaryBeasts,druidEffectiveDamageResistances,druidResourceSlots,druidShapeAdvice,wildShapeLimits,type DruidState,type GuidedDruidInput,type DruidWildEquipment,type DruidEquipmentDisposition} from '../../../../packages/rules-engine/src/druid';
+import {druidBestiaryBeasts,druidWildShapeDurationHours,type DruidTemporaryHpChoice,druidEffectiveDamageResistances,druidResourceSlots,druidShapeAdvice,wildShapeLimits,type DruidState,type GuidedDruidInput,type DruidWildEquipment,type DruidEquipmentDisposition} from '../../../../packages/rules-engine/src/druid';
 import DruidPrimalStrikePanel from './DruidPrimalStrikePanel';
 import {projectDruidActiveForm} from '../../../../packages/rules-engine/src/druid-active-form';
 import {ABILITIES} from '../../../../packages/rules-engine/src/abilities';
@@ -10,7 +10,7 @@ import SharedDefensesPanel from './SharedDefensesPanel';
 import {druidNaturesWard} from '../../../../packages/rules-engine/src/druid-circle-land';
 
 type Props=Readonly<{input:GuidedDruidInput;state:DruidState;onKnownForms:(ids:readonly string[])=>void;
- onTransform:(id:string)=>void;onEnd:()=>void;onShortRest:()=>void;onLongRest:()=>void;onAdjustUses:(delta:-1|1)=>void;
+ onTransform:(id:string,temporaryChoice:DruidTemporaryHpChoice)=>void;onEnd:()=>void;onShortRest:()=>void;onLongRest:()=>void;onAdjustUses:(delta:-1|1)=>void;
  onResurgeShape?:(slotIndex:number)=>void;onResurgeSlot?:()=>void;onInitiativeRolled?:()=>void;onEquipmentChange:(choice:Pick<DruidWildEquipment,'armor'|'shield'>)=>void}>;
 
 /** Pestaña adicional del Druida; la criatura se consulta en Bestiario por ID.
@@ -20,6 +20,7 @@ export default function DruidWildShapePanel({input,state,onKnownForms,onTransfor
  const beasts=druidBestiaryBeasts(),limits=wildShapeLimits(input.level);
  const known=input.knownForms??[];
  const [selectedId,setSelectedId]=useState(known[0]??beasts[0]?.id??'');
+ const [temporaryChoice,setTemporaryChoice]=useState<DruidTemporaryHpChoice>('best');
  const [replaceId,setReplaceId]=useState(known[0]??'');
  const [message,setMessage]=useState('');
  const [selectedSpendSlot,setSelectedSpendSlot]=useState(0);
@@ -56,6 +57,8 @@ export default function DruidWildShapePanel({input,state,onKnownForms,onTransfor
      <label className="field"><span>Escudo · {effective.equipment.shieldAvailable?'equipado':'no equipado'}</span><select disabled={!effective.equipment.shieldAvailable} value={effective.equipment.shield} onChange={event=>run(()=>onEquipmentChange({armor:effective.equipment.armor,shield:event.target.value as DruidEquipmentDisposition}),'Equipo de la forma actualizado.')}><option value="merged">Fusionado / no aplicado</option><option value="dropped">En el suelo</option><option value="worn">Llevado (confirmado por DJ)</option></select></label>
     </div><p role="status">CA efectiva de la forma: <strong>{effective.equipment.armorClass}</strong>.</p>{effective.equipment.warnings.map(warning=><p key={warning} className="muted-note">{warning}</p>)}<p className="muted-note">La CA usa la fórmula base más favorable, escudo confirmado y cobertura del Santuario si corresponde. Armas, objetos mágicos y demás efectos se adjudican en mesa.</p>
    </section>}
+   <p className="muted-note">Duración de cada transformación: hasta {druidWildShapeDurationHours(input.level)} horas de juego. Termina al agotarse el tiempo, quedar incapacitado, morir o volver voluntariamente a tu forma natural (acción adicional). Una nueva transformación sustituye la anterior. La pérdida de PG temporales no termina Forma salvaje; tampoco rompe por sí sola la concentración. El tiempo y las condiciones se confirman en mesa.</p>
+   {active&&state.hitPointsCurrent===0&&<p role="note" className="play-warning">Estás a 0 PG: si la mesa confirma incapacitación o muerte, termina la forma con el control superior. Los PG temporales no recuperan la consciencia.</p>}
    {input.level>=5&&<section className="druid-wild-resurgence" aria-label="Resurgimiento salvaje"><h3>Resurgimiento salvaje · nivel 5</h3><p className="muted-note">Elige la ranura que gastas y confirma cada intercambio. Una vez por turno, si te quedan cero usos de Forma salvaje, puedes gastar una ranura disponible para recuperar un uso. Una vez por descanso largo puedes gastar un uso de Forma salvaje para crear una ranura adicional de nivel 1, aunque todas las ordinarias estén disponibles.</p>
     <div className="druid-resurgence-actions"><div><label className="field"><span>Ranura disponible que gastarás</span><select value={spendSlot} onChange={event=>setSelectedSpendSlot(Number(event.target.value))} disabled={!spendable.length}>{spendable.length?spendable.map(index=><option key={index} value={index}>{slotLabel(index)}</option>):<option value={-1}>No hay ranuras disponibles</option>}</select></label><button type="button" disabled={state.wildShape.remaining!==0||spendSlot<0||!onResurgeShape} onClick={()=>run(()=>onResurgeShape?.(spendSlot),'Intercambio confirmado: una ranura gastada y un uso de Forma salvaje recuperado.')}>Gastar ranura → recuperar Forma salvaje</button></div>
      <div><button type="button" disabled={state.wildShape.remaining===0||Boolean(state.wildResurgenceSlotRestored)||!onResurgeSlot} onClick={()=>run(()=>onResurgeSlot?.(),'Intercambio confirmado: una Forma salvaje gastada y una ranura adicional de nivel 1 creada.')}>Gastar Forma salvaje → crear ranura 1</button>{state.wildResurgenceSlotSpent!==undefined&&<p className="muted-note">Ranura adicional: {state.wildResurgenceSlotSpent?'gastada':'disponible'}. Gestiona su gasto en Hechizos.</p>}</div>
@@ -72,7 +75,8 @@ export default function DruidWildShapePanel({input,state,onKnownForms,onTransfor
       <p className={`druid-wild-known-status${known.includes(selected.id)?' is-known':''}`}>{known.includes(selected.id)?'★ Forma conocida · Disponible para transformarse':'☆ Forma no conocida · Puedes consultar su ficha'}</p>
       {!known.includes(selected.id)&&<div className="druid-wild-replace"><label className="field" htmlFor="druid-replace-known"><span>Sustituir una forma conocida</span><select id="druid-replace-known" value={known.includes(replaceId)?replaceId:known[0]??''} onChange={event=>setReplaceId(event.target.value)}>{known.map(id=><option key={id} value={id}>{beasts.find(entry=>entry.id===id)?.name??id}</option>)}</select></label><button type="button" onClick={()=>replaceKnown(selected.id)}>Aprender {selected.name} en su lugar</button></div>}
       {advice.length>0&&<div className="play-warning" role="note"><strong>Reglas SRD para esta forma:</strong><ul>{advice.map(reason=><li key={reason}>{reason}</li>)}</ul><p>Consulta con tu director de juego si quieres permitir una excepción; la ficha puede inspeccionarse igualmente.</p></div>}
-      <button type="button" className="primary druid-wild-transform" disabled={!known.includes(selected.id)} onClick={()=>run(()=>onTransform(selected.id),`Transformación confirmada en ${selected.name}.`)}>Transformarme en {selected.name}</button>
+      {known.includes(selected.id)&&state.temporaryHitPoints>0&&state.temporaryHitPoints!==input.level&&<label className="field"><span>PG temporales al transformarte (no se suman)</span><select value={temporaryChoice} onChange={event=>setTemporaryChoice(event.target.value as DruidTemporaryHpChoice)}><option value="best">Conservar el mayor valor</option><option value="keep">Conservar los actuales ({state.temporaryHitPoints})</option><option value="replace">Aceptar los nuevos ({input.level})</option></select></label>}
+      <button type="button" className="primary druid-wild-transform" disabled={!known.includes(selected.id)||state.wildShape.remaining===0} onClick={()=>run(()=>onTransform(selected.id,temporaryChoice),`Transformación confirmada en ${selected.name}.`)}>Transformarme en {selected.name}</button>
     </>}
     <p className="muted-note druid-wild-rule-note">Las formas conocidas pueden revisarse después de un descanso largo, según las reglas y lo acordado con el director de juego.</p>
    </section>

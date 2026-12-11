@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import {rollD20,type D20Mode} from '../../../../packages/rules-engine/src/d20';
 import {rollSpellDice,rollSpellDamage} from '../../../../packages/rules-engine/src/spell-dice';
-import {spellDiceForCharacter,type WizardSpellRule} from '../../../../packages/rules-engine/src/wizard-spell-details';
+import {spellDiceForCharacter,spellRangeFeetForCharacter,type WizardSpellRule} from '../../../../packages/rules-engine/src/wizard-spell-details';
 
 const SCHOOL_NAMES:Record<string,string>={abjuration:'Abjuración',conjuration:'Conjuración',divination:'Adivinación',enchantment:'Encantamiento',evocation:'Evocación',illusion:'Ilusión',necromancy:'Nigromancia',transmutation:'Transmutación'};
 function presentCast(value:string){return value.replace(/Bonus Action/gi,'Acción adicional').replace(/Reaction/gi,'Reacción').replace(/Action/gi,'Acción').replace(/Ritual/gi,'Ritual').replace(/l minute|1 minute/gi,'1 minuto').replace(/l hour|1 hour/gi,'1 hora');}
@@ -16,6 +16,7 @@ export type WizardSpellDetailsProps=Readonly<{spell:WizardSpellRule;characterLev
 /** Un mismo desplegable con reglas y tiradas para el asistente y la pestaña Hechizos. */
 export default function WizardSpellDetails({spell,characterLevel,spellAttackBonus,mode,showTitle=false,readOnly=false,adjustments}:WizardSpellDetailsProps){
  const [result,setResult]=useState('');
+ const scaledRange=spellRangeFeetForCharacter(spell,characterLevel);
  function rollAttack(){try{const r=rollD20(spellAttackBonus,mode);setResult(`Ataque mágico: ${r.dice.join(' / ')} ${spellAttackBonus>=0?'+':'−'} ${Math.abs(spellAttackBonus)} = ${r.total}`);}catch(e){setResult(e instanceof Error?e.message:'Error de tirada');}}
  function rollDice(formula:string,label:string,damageRoll:boolean,healingRoll:boolean){try{
   const bonus=damageRoll?(adjustments?.damageBonus??0):healingRoll?(adjustments?.healingBonus??0):0;
@@ -32,7 +33,7 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
    <div className="wizard-spell-facts">
     <span><strong>Escuela</strong>{SCHOOL_NAMES[spell.school]??spell.school}</span>
     {spell.castingTime&&<span><strong>Lanzamiento</strong>{presentCast(spell.castingTime)}</span>}
-    {spell.range&&<span><strong>Alcance</strong>{adjustments?.rangeFeet!==undefined?`${adjustments.rangeFeet} pies (${adjustments.rangeLabel??'invocación'})`:presentRange(spell.range)}</span>}
+    {spell.range&&<span><strong>Alcance</strong>{adjustments?.rangeFeet!==undefined?`${adjustments.rangeFeet} pies (${adjustments.rangeLabel??'invocación'})`:scaledRange!==undefined?`${scaledRange} pies`:presentRange(spell.range)}</span>}
     {spell.components&&<span><strong>Componentes</strong>{spell.components}</span>}
     {spell.duration&&<span><strong>Duración</strong>{presentDuration(spell.duration)}</span>}
     {spell.ritual&&<span><strong>Ritual</strong>Sí</span>}

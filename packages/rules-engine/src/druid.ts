@@ -12,7 +12,11 @@ import {DRUID_SPELL_RULES,sharedSpellRule} from './shared-spell-catalog';
 import {circleLandSpellIds,isDruidLand,druidNaturesWard,type DruidLand} from './druid-circle-land';
 import {validateCharacterProfile,type CharacterProfile} from './character-profile';
 import {ARMORS,calculateArmorClass,type ArmorId} from './defense';
-import {equippedArmor,type InventoryAction,type InventoryState} from './inventory';
+import {equippedArmor,hasEquippedShield,type InventoryAction,type InventoryState} from './inventory';
+import {collectMagicWardBonuses} from './magic-wards';
+import {collectDamageDefenses} from './damage-defenses';
+import type {IncomingDamageType} from './incoming';
+import {spellRangeFeetForCharacter} from './wizard-spell-details';
 import {druidInventory,type DruidEquipmentChoice} from './druid-inventory';
 import type {BackgroundEquipmentChoice} from './background-equipment';
 import {applyFighterAbilityImprovement,type FighterAbilityImprovement} from './progression';
@@ -74,7 +78,15 @@ export type GuidedDruidInput=Readonly<{
  equipmentChoice?:DruidEquipmentChoice;backgroundEquipment?:BackgroundEquipmentChoice;inventoryActions?:readonly InventoryAction[];
 }>;
 export type DruidEquipmentDisposition='merged'|'dropped'|'worn';
-export type DruidWildEquipment=Readonly<{armorId:ArmorId|null;armor:DruidEquipmentDisposition;shield:DruidEquipmentDisposition}>;
+export type DruidWildEquipment=Readonly<{armorId:ArmorId|null;armor:DruidEquipmentDisposition;shield:DruidEquipmentDisposition;armorInstanceId?:string;shieldInstanceId?:string}>;
+export type DruidTemporaryHpChoice='best'|'keep'|'replace';
+/** La regla general SRD redondea hacia abajo; no hay reloj de combate automático. */
+export function druidWildShapeDurationHours(level:number):number{wildShapeLimits(level);return level<2?0:Math.floor(level/2);}
+export function clearDruidWildShapeEquipment(state:DruidState):DruidState{
+ if(!state.wildShape.equipment)return state;
+ const {equipment,...wildShape}=state.wildShape;void equipment;
+ return {...state,wildShape};
+}
 export type WildShapeState=Readonly<{remaining:number;activeShapeId:string|null;equipment?:DruidWildEquipment}>;
 function validDruidEquipmentDisposition(value:unknown):value is DruidEquipmentDisposition{return value==='merged'||value==='dropped'||value==='worn';}
 /** Si la transformación deja de estar activa, descartar su declaración de equipo. */
@@ -364,12 +376,16 @@ export function calculateDruid(input:GuidedDruidInput):CalculatedDruid{
  const slotCount=input.level===1?2:input.level===2?3:input.level===3?6:input.level===4?7:input.level===5?9:input.level===6?10:input.level===7?11:input.level===8?12:input.level===9?14:input.level===10?15:input.level>=20?22:input.level>=19?21:input.level>=18?20:input.level>=17?19:input.level>=15?18:input.level>=13?17:16;
  const maximumHitPoints=8+abilityMods.constitution+(input.level>=2?Math.max(1,(input.level2HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=3?Math.max(1,(input.level3HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=4?Math.max(1,(input.level4HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=5?Math.max(1,(input.level5HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=6?Math.max(1,(input.level6HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=7?Math.max(1,(input.level7HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=8?Math.max(1,(input.level8HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=9?Math.max(1,(input.level9HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=10?Math.max(1,(input.level10HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=11?Math.max(1,(input.level11HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=12?Math.max(1,(input.level12HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=13?Math.max(1,(input.level13HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=14?Math.max(1,(input.level14HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=15?Math.max(1,(input.level15HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=16?Math.max(1,(input.level16HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=17?Math.max(1,(input.level17HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=18?Math.max(1,(input.level18HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=19?Math.max(1,(input.level19HitDieRoll??5)+abilityMods.constitution):0)+(input.level>=20?Math.max(1,(input.level20HitDieRoll??5)+abilityMods.constitution):0)+(input.species==='dwarf'?input.level:0);
  const inventory=druidInventory(input);
- const armor=equippedArmor(inventory);
+ const armor=equippedArmor(inventory),shieldEquipped=hasEquippedShield(inventory);
+ const magicBonuses=collectMagicWardBonuses(inventory.magicItems);
+ const magicSavingBonus=magicBonuses.reduce((sum,item)=>sum+item.savingThrows,0);
  const armorClass=calculateArmorClass({strengthScore:scores.strength,dexterityScore:scores.dexterity,armor,
-  shieldEquipped:inventory.equipped.shield,shieldTrained:true}).value;
+  shieldEquipped,shieldTrained:true,additionalBonus:magicBonuses.reduce((sum,item)=>sum+item.armorClass,0)}).value;
+ const savingThrowBonuses={...calculateSavingThrows(scores,input.level,{savingThrows:[...trainedSaves]})};
+ for(const ability of ABILITIES)savingThrowBonuses[ability]+=magicSavingBonus;
  return {level:input.level,abilityScores:scores,abilityModifiers:abilityMods,proficiencyBonus:pb,
-  savingThrowBonuses:calculateSavingThrows(scores,input.level,{savingThrows:[...trainedSaves]}) as Record<Ability,number>,skillBonuses,
-  trainedSkills,trainedSaves,maximumHitPoints,armorClass,armorDescription:armor?`Armadura equipada${inventory.equipped.shield?' y escudo':''}`:inventory.equipped.shield?'Sin armadura y con escudo':'Sin armadura',inventory,initiative:abilityMods.dexterity+((background.feat==='alert'||input.level4Improvement?.mode==='feat'&&input.level4Improvement.feat==='alert'||input.level8Improvement?.mode==='feat'&&input.level8Improvement.feat==='alert'||input.level12Improvement?.mode==='feat'&&input.level12Improvement.feat==='alert'||input.level16Improvement?.mode==='feat'&&input.level16Improvement.feat==='alert'||input.level19Feat?.mode==='feat'&&input.level19Feat.feat==='alert')?pb:0),
+  savingThrowBonuses,skillBonuses,
+  trainedSkills,trainedSaves,maximumHitPoints,armorClass,armorDescription:(armor?`Armadura equipada${shieldEquipped?' y escudo':''}`:shieldEquipped?'Sin armadura y con escudo':'Sin armadura')+(magicBonuses.some(item=>item.armorClass>0)?' · bonificadores mágicos activos':''),inventory,initiative:abilityMods.dexterity+((background.feat==='alert'||input.level4Improvement?.mode==='feat'&&input.level4Improvement.feat==='alert'||input.level8Improvement?.mode==='feat'&&input.level8Improvement.feat==='alert'||input.level12Improvement?.mode==='feat'&&input.level12Improvement.feat==='alert'||input.level16Improvement?.mode==='feat'&&input.level16Improvement.feat==='alert'||input.level19Feat?.mode==='feat'&&input.level19Feat.feat==='alert')?pb:0),
   spellSaveDC:8+pb+abilityMods.wisdom,spellAttackBonus:pb+abilityMods.wisdom,
   cantripCount:input.cantripIds.length,preparedCount:input.preparedIds.length,slotCount,
   wildShapeMaximum:wildShapeLimits(input.level).maximum,
@@ -389,7 +405,7 @@ export function validateDruidState(input:GuidedDruidInput,state:DruidState):void
  if(!Array.isArray(state.spellSlotsSpent)||state.spellSlotsSpent.length!==sheet.slotCount||state.spellSlotsSpent.some(x=>typeof x!=='boolean'))throw new RangeError('Ranuras mágicas del Druida inválidas');
  const wild=state.wildShape;
  if(!wild||!Number.isInteger(wild.remaining)||wild.remaining<0||wild.remaining>sheet.wildShapeMaximum||wild.activeShapeId!==null&&(!input.knownForms?.includes(wild.activeShapeId)||input.level<2))throw new RangeError('Recursos de Forma salvaje inválidos');
- if(wild.equipment!==undefined){const gear=wild.equipment;if(!wild.activeShapeId||!gear||typeof gear!=='object'||Array.isArray(gear)||Object.keys(gear).some(key=>!['armorId','armor','shield'].includes(key))||!validDruidEquipmentDisposition(gear.armor)||!validDruidEquipmentDisposition(gear.shield)||!(gear.armorId===null||typeof gear.armorId==='string'&&Object.hasOwn(ARMORS,gear.armorId))||gear.armorId===null&&gear.armor!=='merged')throw new RangeError('Equipo de Forma salvaje inválido');}
+ if(wild.equipment!==undefined){const gear=wild.equipment;if(!wild.activeShapeId||!gear||typeof gear!=='object'||Array.isArray(gear)||Object.keys(gear).some(key=>!['armorId','armor','shield','armorInstanceId','shieldInstanceId'].includes(key))||!validDruidEquipmentDisposition(gear.armor)||!validDruidEquipmentDisposition(gear.shield)||!(gear.armorId===null||typeof gear.armorId==='string'&&Object.hasOwn(ARMORS,gear.armorId))||gear.armorId===null&&gear.armor!=='merged'||[gear.armorInstanceId,gear.shieldInstanceId].some(id=>id!==undefined&&(typeof id!=='string'||!/^ward-[1-9]\d{0,4}$/.test(id)))||gear.armorId===null&&gear.armorInstanceId!==undefined)throw new RangeError('Equipo de Forma salvaje inválido');}
 
  if(typeof state.heroicInspiration!=='boolean')throw new RangeError('Inspiración heroica inválida');
  if(state.wildResurgenceSlotRestored!==undefined&&(input.level<5||typeof state.wildResurgenceSlotRestored!=='boolean'))throw new RangeError('Estado de Resurgimiento salvaje inválido');
@@ -838,7 +854,8 @@ export function druidResourceSlotLevel(level:number,state:DruidState,index:numbe
 export function druidCantripDamageBonus(input:GuidedDruidInput,spellId:string,wisdomModifier:number):number{
  if(input.level<7||input.elementalFury!=='potent_spellcasting')return 0;
  const isClassCantrip=input.cantripIds.includes(spellId)||(input.circleLand!==undefined&&circleLandSpellIds(input.circleLand,input.level).includes(spellId));
- return isClassCantrip&&sharedSpellRule(spellId)?.level===0?wisdomModifier:0;
+ const spell=sharedSpellRule(spellId);
+ return isClassCantrip&&spell?.level===0&&spell.rolls.some(roll=>/^daño\b/i.test(roll.label))?wisdomModifier:0;
 }
 /** Dados adicionales de Golpe primigenio. El impacto y el crítico los confirma el jugador. */
 export function druidPrimalStrikeDice(level:number,critical=false):number{
@@ -850,9 +867,8 @@ export function druidCantripImprovedRange(input:GuidedDruidInput,spellId:string)
  if(!input.cantripIds.includes(spellId)&&!(input.circleLand&&circleLandSpellIds(input.circleLand,input.level).includes(spellId)))return undefined;
  const spell=sharedSpellRule(spellId);
  if(spell?.level!==0)return undefined;
- const match=/^\s*(\d+)\s*(?:pies|feet|ft\.?)\s*$/i.exec(spell.range??'');
- const feet=match?Number(match[1]):0;
- return feet>=10?feet+300:undefined;
+ const feet=spellRangeFeetForCharacter(spell,input.level);
+ return feet!==undefined&&feet>=10?feet+300:undefined;
 }
 /** Resurgimiento salvaje: consume una ranura disponible para recuperar un uso cuando quedan cero. */
 export function druidResurgeWildShapeFromSlot(input:GuidedDruidInput,state:DruidState,slotIndex:number):DruidState{
@@ -877,11 +893,13 @@ export function druidSetResurgenceSlotSpent(input:GuidedDruidInput,state:DruidSt
  if(input.level<5||state.wildResurgenceSlotSpent===undefined||typeof spent!=='boolean')throw new RangeError('No existe una ranura adicional de Resurgimiento salvaje');
  return {...state,wildResurgenceSlotSpent:spent};
 }
-export function activateDruidWildShape(input:GuidedDruidInput,state:DruidState,formId:string):DruidState{
+export function activateDruidWildShape(input:GuidedDruidInput,state:DruidState,formId:string,temporaryChoice:DruidTemporaryHpChoice='best'):DruidState{
  validateDruidState(input,state);
  if(input.level<2||!input.knownForms?.includes(formId)||!findBestiaryCreature(formId))throw new RangeError('La forma no figura entre las conocidas');
  if(state.wildShape.remaining<1)throw new RangeError('No quedan usos de Forma salvaje; consulta al director de juego');
- return {...state,temporaryHitPoints:Math.max(state.temporaryHitPoints,input.level),wildShape:{remaining:state.wildShape.remaining-1,activeShapeId:formId}};
+ if(temporaryChoice!=='best'&&temporaryChoice!=='keep'&&temporaryChoice!=='replace')throw new RangeError('Elección de PG temporales inválida');
+ const temporaryHitPoints=temporaryChoice==='replace'?input.level:temporaryChoice==='keep'&&state.temporaryHitPoints>0?state.temporaryHitPoints:Math.max(state.temporaryHitPoints,input.level);
+ return {...state,temporaryHitPoints,wildShape:{remaining:state.wildShape.remaining-1,activeShapeId:formId}};
 }
 export function dismissDruidWildShape(state:DruidState):DruidState{return {...state,wildShape:wildShapeWithActiveForm(state.wildShape,null)};}
 /** Declaración de mesa: el equipo natural no se modifica ni se redimensiona. */
@@ -889,7 +907,9 @@ export function setDruidWildShapeEquipment(input:GuidedDruidInput,state:DruidSta
  validateDruidState(input,state);
  if(!state.wildShape.activeShapeId||!choice||!validDruidEquipmentDisposition(choice.armor)||!validDruidEquipmentDisposition(choice.shield))throw new RangeError('Equipo de Forma salvaje inválido');
  const inventory=calculateDruid(input).inventory,armorId=equippedArmor(inventory);
- const equipment:DruidWildEquipment={armorId,armor:armorId?choice.armor:'merged',shield:inventory.equipped.shield?choice.shield:'merged'};
+ const armorInstanceId=inventory.magicItems.find(item=>item.itemId==='armor_enhancement'&&item.worn)?.instanceId;
+ const shieldInstanceId=inventory.magicItems.find(item=>item.itemId==='shield_enhancement'&&item.worn)?.instanceId;
+ const equipment:DruidWildEquipment={armorId,armor:armorId?choice.armor:'merged',shield:hasEquippedShield(inventory)?choice.shield:'merged',...(armorInstanceId?{armorInstanceId}:{}),...(shieldInstanceId?{shieldInstanceId}:{})};
  const result:DruidState={...state,wildShape:{...state.wildShape,equipment}};validateDruidState(input,result);return result;
 }
 /** Ajuste explícito para registrar gastos/recuperaciones acordados en la mesa. */
@@ -912,6 +932,16 @@ export function druidEffectiveDamageResistances(input:GuidedDruidInput,state:Dru
  const base=druidNaturesWard(input.level,input.circleLand).damageResistances;
  if(input.level<19||input.epicBoon?.id!=='night_spirit'||!state.nightSpiritDimLight)return base;
  return [...new Set([...base,'Ácido','Contundente','Frío','Fuego','Fuerza','Relámpago','Necrótico','Perforante','Veneno','Cortante','Trueno'])];
+}
+
+/** Defensas de la ficha NATURAL. Las de la forma activa se proyectan por separado.
+ * Se reutiliza el catálogo de equipo, sin decidir ni aplicar daño recibido. */
+const DRUID_DAMAGE_NAMES:Record<IncomingDamageType,string>={acid:'Ácido',bludgeoning:'Contundente',cold:'Frío',fire:'Fuego',force:'Fuerza',lightning:'Relámpago',necrotic:'Necrótico',piercing:'Perforante',poison:'Veneno',psychic:'Psíquico',radiant:'Radiante',slashing:'Cortante',thunder:'Trueno'};
+export function druidNaturalDefenses(input:GuidedDruidInput,state:DruidState,inventory:InventoryState){
+ const grants=collectDamageDefenses({species:input.species,inventory});
+ const damageImmunities=[...new Set(grants.filter(grant=>grant.kind==='immunity').map(grant=>DRUID_DAMAGE_NAMES[grant.damageType]))];
+ const damageResistances=[...new Set([...druidEffectiveDamageResistances(input,state),...grants.filter(grant=>grant.kind==='resistance').map(grant=>DRUID_DAMAGE_NAMES[grant.damageType])])].filter(name=>!damageImmunities.includes(name));
+ return {damageResistances,damageImmunities,conditionImmunities:druidNaturesWard(input.level,input.circleLand).conditionImmunities};
 }
 
 /** Paso 120: progresión y recurso adicional, sin alterar los índices ordinarios. */

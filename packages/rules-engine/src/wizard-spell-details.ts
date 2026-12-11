@@ -23,7 +23,7 @@ const descriptions:Record<string,string>={
  "mending": "Reparas una única rotura o desgarro de un objeto al que tocas, siempre que encaje en los límites del conjuro. No devuelve capacidades mágicas perdidas.",
  "message": "Envías un mensaje susurrado a una criatura a distancia y esta puede responder en voz baja. Determinadas barreras bloquean el efecto y debe existir un recorrido posible hacia el objetivo.",
  "minor_illusion": "Creas una imagen inmóvil o un sonido ilusorio durante un minuto. No produce un efecto físico; interactuar con la ilusión o examinarla puede revelar que es falsa.",
- "poison_spray": "Rocías a una criatura que puedas ver a corta distancia. Una salvación de Constitución determina si sufre daño de veneno.",
+ "poison_spray": "Rocías niebla tóxica sobre una criatura a 30 pies. Realiza un ataque mágico a distancia; si impacta, causa 1d12 de veneno (2d12/3d12/4d12 a niveles 5/11/17).",
  "prestidigitation": "Realizas pequeños trucos mágicos inocuos: limpiar o ensuciar, alterar sabores o temperaturas, crear un efecto sensorial, encender o apagar una llama pequeña o marcar un objeto.",
  "ray_of_frost": "Ataque mágico a distancia que inflige daño de frío. Si impacta, reduce temporalmente la velocidad del objetivo hasta tu siguiente turno.",
  "shocking_grasp": "Ataque mágico cuerpo a cuerpo que inflige daño de relámpago. Si impacta, impide al objetivo realizar ataques de oportunidad hasta su siguiente turno.",
@@ -236,7 +236,7 @@ const dice:Record<string,readonly SpellDice[]>={
   }
  ]
 };
-const attacks=new Set(["chill_touch", "chromatic_orb", "fire_bolt", "ice_knife", "melfs_acid_arrow", "ray_of_frost", "ray_of_sickness", "scorching_ray", "shocking_grasp"]);
+const attacks=new Set(["chill_touch", "chromatic_orb", "fire_bolt", "ice_knife", "melfs_acid_arrow", "poison_spray", "ray_of_frost", "ray_of_sickness", "scorching_ray", "shocking_grasp"]);
 const scaling=new Set(["acid_splash", "chill_touch", "fire_bolt", "poison_spray", "ray_of_frost", "shocking_grasp"]);
 const source:Record<string,Partial<WizardSpellRule>>={
  "acid_splash": {
@@ -805,3 +805,11 @@ const rules=new Map(WIZARD_SPELL_RULES.map(spell=>[spell.id,spell]));
 export function wizardSpellRule(id:string):WizardSpellRule|undefined{return rules.get(id);}
 /** El dano de trucos basados en dados escala en 5/11/17; algunas excepciones no se automatizan. */
 export function spellDiceForCharacter(formula:string,cantripScales:boolean,characterLevel:number):string{if(!cantripScales||characterLevel<5)return formula;const factor=characterLevel>=17?4:characterLevel>=11?3:2;return formula.replace(/^(\d+)d/,(_,n:string)=>String(Number(n)*factor)+'d');}
+
+/** Alcance numérico efectivo de un conjuro antes de modificadores de clase. */
+export function spellRangeFeetForCharacter(spell:Pick<WizardSpellRule,'id'|'range'>,characterLevel:number):number|undefined{
+ const match=/^\s*(\d+)\s*(?:pies|feet|ft\.?)\s*$/i.exec(spell.range??'');
+ if(!match)return undefined;
+ const base=Number(match[1]);
+ return spell.id==='spare_the_dying'?base*(characterLevel>=17?8:characterLevel>=11?4:characterLevel>=5?2:1):base;
+}
