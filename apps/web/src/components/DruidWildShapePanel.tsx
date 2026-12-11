@@ -1,6 +1,6 @@
 'use client';
 import {useState} from 'react';
-import {druidBestiaryBeasts,druidEffectiveDamageResistances,druidSlotLevel,druidShapeAdvice,wildShapeLimits,type DruidState,type GuidedDruidInput} from '../../../../packages/rules-engine/src/druid';
+import {druidBestiaryBeasts,druidEffectiveDamageResistances,druidSlotLevel,druidResourceSlotLevel,druidShapeAdvice,wildShapeLimits,type DruidState,type GuidedDruidInput} from '../../../../packages/rules-engine/src/druid';
 import DruidPrimalStrikePanel from './DruidPrimalStrikePanel';
 import CreatureStatBlock from './CreatureStatBlock';
 import SharedDefensesPanel from './SharedDefensesPanel';
@@ -26,11 +26,11 @@ export default function DruidWildShapePanel({input,state,onKnownForms,onTransfor
  const active=state.wildShape.activeShapeId?beasts.find(entry=>entry.id===state.wildShape.activeShapeId):undefined;
  const advice=selected?druidShapeAdvice(input.level,selected):[];
  const ratings=[...new Set(beasts.map(entry=>entry.sheet.challengeRating))];
- const spendable=state.spellSlotsSpent.flatMap((spent,index)=>spent?[]:[index]);
+ const spendable=[...state.spellSlotsSpent.flatMap((spent,index)=>spent?[]:[index]),...(input.level===20&&state.archdruidSlot&&!state.archdruidSlot.spent?[state.spellSlotsSpent.length]:[])];
  const recoverable=state.spellSlotsSpent.slice(0,4).flatMap((spent,index)=>spent?[index]:[]);
  const spendSlot=spendable.includes(selectedSpendSlot)?selectedSpendSlot:spendable[0]??-1;
  const restoreSlot=recoverable.includes(selectedRestoreSlot)?selectedRestoreSlot:recoverable[0]??-1;
- const slotLabel=(index:number)=>{const level=druidSlotLevel(input.level,index);const ordinal=state.spellSlotsSpent.slice(0,index+1).filter((_,i)=>druidSlotLevel(input.level,i)===level).length;return `Nivel ${level} · ranura ${ordinal}`;};
+ const slotLabel=(index:number)=>{const level=druidResourceSlotLevel(input.level,state,index);if(index===state.spellSlotsSpent.length)return `Nivel ${level} · adicional de Archidruida`;const ordinal=state.spellSlotsSpent.slice(0,index+1).filter((_,i)=>druidSlotLevel(input.level,i)===level).length;return `Nivel ${level} · ranura ${ordinal}`;};
  function run(action:()=>void,ok:string){try{action();setMessage(ok);}catch(e){setMessage(e instanceof Error?e.message:'No se pudo completar la acción');}}
  function replaceKnown(id:string){
   if(known.includes(id)){setMessage('Esta forma ya está entre las conocidas.');return;}

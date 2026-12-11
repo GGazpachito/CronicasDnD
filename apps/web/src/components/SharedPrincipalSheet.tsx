@@ -27,6 +27,8 @@ type Props={
   saveModes?:Record<Ability,D20Mode>;
   initiative:number;
   initiativeMode?:D20Mode;
+  /** Evento opcional, solo tras una tirada de iniciativa satisfactoria. */
+  onInitiativeRolled?:()=>void;
   armorClass:number;
   armorDescription:string;
   hpContent:ReactNode;
@@ -60,7 +62,7 @@ export default function SharedPrincipalSheet(props:Props){
  const initiativeMode=props.initiativeMode??"normal";
  const signature=JSON.stringify([props.abilityScores,props.skillBonuses,props.savingThrowBonuses,skillModes,saveModes,props.initiative,props.armorClass]);
  function throwDie(area:"initiative"|"skills"|"saves",label:string,bonus:number,sheetMode:D20Mode){
-  try{setRolls(prev=>({...prev,[area]:{label,signature,result:rollD20(bonus,sheetMode,props.mode)}}));setRollError("");}
+  try{const result=rollD20(bonus,sheetMode,props.mode);setRolls(prev=>({...prev,[area]:{label,signature,result}}));setRollError("");if(area==="initiative")props.onInitiativeRolled?.();}
   catch(e){setRollError(e instanceof Error?e.message:"No se ha podido lanzar el dado");}
  }
  return <div className="principal-overview" aria-label="Hoja principal del personaje">
