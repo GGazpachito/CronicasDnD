@@ -1,0 +1,31 @@
+# Paso 140 · Paladín nivel 2 y selector compacto de conjuros
+
+## Base y alcance
+
+Base: commit `2bad10a9570e8f48c20b03e4c32daecabf0b86d9` (paso 139). El usuario solicitó únicamente nivel 2 y mejorar la selección de conjuros dentro de creación. Juramento de Devoción y Canalizar divinidad quedan para nivel 3. Fuente de reglas: SRD 5.2.1, pp. 38, 53–54, 87–88; fichas Divine Smite, Divine Favor y Searing Smite. [Fuente oficial CC BY 4.0](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf).
+
+## Decisiones de diseño
+
+- El mismo selector `CompactSpellPicker` se utiliza en creación/edición y en la fase de elecciones de nivel 2. Lista de filas compactas, buscador sin distinción de tildes, resumen de selección, casillas independientes y botón para expandir descripción, tiempo de lanzamiento, alcance, componentes, duración y dados. Consulta no cambia elecciones ni ejecuta tiradas. CSS Module local; no altera las reglas globales de los formularios. En Iniciado en la Magia se añade consulta de la ficha seleccionada cuando existe en el catálogo maestro. No se cambia el editor de las otras clases en este paso.
+- Se preserva la selección flexible de preparados ordinarios del proyecto, con aviso de la referencia SRD. Guerrero bendecido exige exactamente dos trucos distintos de Clérigo (7 opciones del SRD); su atributo mágico es Carisma. Las fichas existentes tienen prioridad y solo se completan las ausentes en el catálogo maestro.
+- El nivel 2 añade Estilo de combate (cuatro dotes SRD o Guerrero bendecido), Castigo del Paladín, un d10 adicional (promedio 6 más CON), cinco puntos de Imposición de manos, un preparado ordinario más. Los dos espacios de nivel 1 se conservan. Castigo divino siempre preparado no cuenta en los tres ordinarios. Uso gratuito una vez por descanso largo, independiente de espacios. Los descansos cortos no recuperan estos recursos.
+- Defensa: +1 CA con armadura. Tiro con arco: +2 ataque de armas a distancia. Para Combate con arma a dos manos se aplica el mismo criterio del Guerrero: 1 y 2 de los dados del arma se tratan como 3 cuando se empuña a dos manos un arma cuerpo a cuerpo compatible, conservando el dato original en la nota. La opción Versátil solo se muestra sin escudo. En el ataque adicional de Ligera se conserva el modificador negativo, pero se omite el positivo si no se posee el estilo de dos armas; el jugador confirma que emplea otra arma ligera. Estas opciones no adjudican acciones ni objetivos. El componente compartido BasicWeaponAttacks solo habilita las nuevas opciones si recibe las propiedades opcionales del adaptador de Paladín.
+- Castigo divino/abrasador se seleccionan voluntariamente tras confirmar un impacto; la acción de daño produce tarjetas adicionales y descuenta exactamente un espacio o el uso gratuito. No se consume nada al tirar ataque. El daño inicial de un crítico duplica los dados; Castigo divino base 2d8, +1d8 contra infernales o muertos vivientes. Castigo abrasador 1d6 inicial, posterior 1d6 sin crítico ni nuevo gasto; se puede consultar/tirar desde Hechizos. Favor divino activo añade 1d4 radiante al impactar con arma; el espacio se marca manualmente al lanzar el conjuro y se desactiva manualmente al terminar. El motor de fórmulas admite escalado de castigos; la interfaz solo ofrece espacios de nivel 1 porque aún no hay superiores. Los dados extra de otros conjuros y castigos no reciben la regla de mínimo 3 del daño del arma, consistente con la implementación previa de Guerrero. No se modelan duración, condiciones de objetivo ni economía de acciones.
+- Ascenso con los tres pasos comunes y retroceso con diálogo común. Se conserva daño sufrido, cero PG, PG temporales, equipo, perfil, compañeros y espacios gastados; se añade 5 a Imposición de manos al subir y se retira hasta 5 al bajar, conservando lo gastado dentro de la capacidad compatible. El descenso restaura el repertorio ordinario registrado antes de subir (los cambios posteriores en nivel 2 no se transfieren a esa selección histórica), retira la elección de estilo, trucos y uso gratuito. El estado visual temporal de efectos de ataque se reinicia al confirmar el cambio de nivel.
+- Persistencia: esquema 7 sigue siendo compatible con nivel 1. Los campos nuevos son obligatorios cuando procede en nivel 2 y rechazados en nivel 1. Se conserva la tirada natural/fija de PG. No se toca Prisma ni las rutas API. Datos de nivel 3 no se habilitan.
+
+## Validación efectuada
+
+- Comparación de hashes de archivos base del ZIP 139 usados como referencia, con commit de GitHub. BasicWeaponAttacks de paso 130 también cotejado; LevelDownDialog se obtuvo del commit y su texto anterior al cambio de tipo se comprobó por hash.
+- Transpilación sintáctica TypeScript/TSX de 19 archivos (sin verificación completa de tipos): 0 errores. CSS Module analizado con PostCSS sin errores.
+- 15 pruebas nuevas en `paladin-level-2-140.test.ts` y 14 del paso 139 ejecutadas mediante adaptador de aserciones Node, con código real del Paladín y dependencias compartidas simuladas donde no está disponible el repositorio completo. 29/29 superadas. No se ejecutó Vitest real.
+- Pendiente: `pnpm lint`, `pnpm test`, `pnpm build`, prueba visual en Next.js y guardado/carga real con PostgreSQL. La descarga directa del repositorio desde el entorno falló (HTTP 000). El usuario debe verificar en su instalación.
+
+## Aceptación manual
+
+1. Crear Paladín, buscar con/sin tildes, desplegar información de un conjuro y confirmar que no cambia su casilla. Probar lista larga y desplazamiento, ventana estrecha y teclado.
+2. Subir a nivel 2 con Defensa: CA +1 con armadura, sin bonificación al quitarla. Probar Guerrero bendecido y dos trucos, y verificar Castigo divino siempre preparado fuera del cupo ordinario.
+3. Gastar uso gratuito y espacio desde Ataques, probar crítico y objetivo infernal/no muerto. Comprobar que un ataque a distancia incompatible no consume el recurso y el daño posterior de Castigo abrasador no duplica dados.
+4. Comprobar descanso corto/largo, d10 de PG, retroceso a nivel 1, guardado/carga de ambos niveles y que las hojas antiguas no muestran los controles exclusivos del Paladín.
+
+Siguiente paso: nivel 3, Juramento de Devoción, Canalizar divinidad, Sentido divino, Arma sagrada y conjuros del juramento.

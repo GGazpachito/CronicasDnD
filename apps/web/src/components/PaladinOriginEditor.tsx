@@ -8,6 +8,10 @@ import {GAMING_SETS,type GamingSetId} from '../../../../packages/rules-engine/sr
 import {WEAPONS,type WeaponId} from '../../../../packages/rules-engine/src/martial';
 import {PALADIN_FIRST_LEVEL_RULES} from '../../../../packages/rules-engine/src/paladin-spells';
 import {PALADIN_SKILL_OPTIONS,type GuidedPaladinInput} from '../../../../packages/rules-engine/src/paladin';
+import CompactSpellPicker,{SpellChoiceDetails,spellChoiceRule} from './CompactSpellPicker';
+import {sharedSpellRule} from '../../../../packages/rules-engine/src/shared-spell-catalog';
+import {paladinProgression} from '../../../../packages/rules-engine/src/paladin-progression';
+import {PALADIN_FIGHTING_STYLES} from '../../../../packages/rules-engine/src/paladin-level-two';
 import AbilityScoreMethodPicker from './AbilityScoreMethodPicker';
 const ABILITY_NAMES:Record<Ability,string>={strength:'Fuerza',dexterity:'Destreza',constitution:'Constitución',intelligence:'Inteligencia',wisdom:'Sabiduría',charisma:'Carisma'};
 const spellAbilities=['intelligence','wisdom','charisma'] as const;
@@ -16,10 +20,11 @@ function defaultMagic(list:SpellListId):MagicInitiateSelection{return {list,spel
 function backgroundMagicList(bg:BackgroundId):SpellListId|undefined{return bg==='acolyte'?'cleric':bg==='sage'?'wizard':undefined;}
 function MagicChoices({value,fixedList,onChange,title}:{value:MagicInitiateSelection;fixedList?:SpellListId;onChange:(value:MagicInitiateSelection)=>void;title:string}){
  const list=SPELL_LISTS[value.list];
+ const details=(id:string)=>{const spell=sharedSpellRule(id);return spell?<details><summary>Ver información de {spell.name}</summary><SpellChoiceDetails spell={spell}/></details>:<small>Ficha detallada aún no disponible en el catálogo.</small>;};
  return <fieldset className="level-wizard-fieldset"><legend>{title}</legend>{!fixedList&&<label className="field"><span>Lista de conjuros</span><select value={value.list} onChange={e=>onChange(defaultMagic(e.target.value as SpellListId))}>{opts(Object.keys(SPELL_LISTS) as SpellListId[],id=>SPELL_LISTS[id].label)}</select></label>}
  <label className="field"><span>Característica mágica</span><select value={value.spellcastingAbility} onChange={e=>onChange({...value,spellcastingAbility:e.target.value as SpellAbility})}>{opts(spellAbilities,a=>ABILITY_NAMES[a])}</select></label>
- {[0,1].map(index=><label className="field" key={index}><span>Truco {index+1}</span><select value={value.cantrips[index]} onChange={e=>onChange({...value,cantrips:value.cantrips.map((id,i)=>i===index?e.target.value:id)})}>{opts(list.cantrips as readonly string[],id=>spellName(id))}</select></label>)}
- <label className="field"><span>Conjuro de nivel 1</span><select value={value.level1Spell} onChange={e=>onChange({...value,level1Spell:e.target.value})}>{opts(list.level1 as readonly string[],id=>spellName(id))}</select></label>
+ {[0,1].map(index=><div key={index}><label className="field"><span>Truco {index+1}</span><select value={value.cantrips[index]} onChange={e=>onChange({...value,cantrips:value.cantrips.map((id,i)=>i===index?e.target.value:id)})}>{opts(list.cantrips as readonly string[],id=>spellName(id))}</select></label>{details(value.cantrips[index])}</div>)}
+ <label className="field"><span>Conjuro de nivel 1</span><select value={value.level1Spell} onChange={e=>onChange({...value,level1Spell:e.target.value})}>{opts(list.level1 as readonly string[],id=>spellName(id))}</select></label>{details(value.level1Spell)}
  <p className="muted-note">Dos trucos y un conjuro de origen; no añaden espacios de conjuro.</p></fieldset>;
 }
 function skilledLabel(id:string){return id.startsWith('skill:')?SKILL_NAMES[id.slice(6) as Skill]:TOOL_NAMES[id.slice(5) as ToolId];}
@@ -57,7 +62,7 @@ export default function PaladinOriginEditor({input,onChange}:{input:GuidedPaladi
  <section className="level-wizard-section"><h3>Competencias de Paladín</h3><p className="muted-note">Elige dos habilidades. Las de la lista de Paladín aparecen identificadas.</p>
  {[0,1].map(i=><label className="field" key={i}><span>Habilidad {i+1}</span><select value={input.paladinSkills[i]} onChange={e=>patch({paladinSkills:input.paladinSkills.map((s,j)=>j===i?e.target.value as Skill:s)})}>{opts(SKILLS,s=>SKILL_NAMES[s]+((PALADIN_SKILL_OPTIONS as readonly Skill[]).includes(s)?' · Paladín':''))}</select></label>)}
  </section><section className="level-wizard-section"><h3>Maestrías de armas</h3>{[0,1].map(i=><label className="field" key={i}><span>Maestría {i+1}</span><select value={input.weaponMasteries[i]} onChange={e=>patch({weaponMasteries:input.weaponMasteries.map((w,j)=>j===i?e.target.value as WeaponId:w)})}>{(Object.keys(WEAPONS) as WeaponId[]).map(w=><option key={w} value={w} disabled={input.weaponMasteries[1-i]===w}>{WEAPONS[w].name} · {WEAPONS[w].mastery}</option>)}</select></label>)}</section>
- <section className="level-wizard-section"><h3>Conjuros preparados</h3><p>Referencia: 2 conjuros de nivel 1. Selección flexible.</p>{PALADIN_FIRST_LEVEL_RULES.map(spell=><label className="field" key={spell.id}><span><input type="checkbox" checked={input.preparedIds.includes(spell.id)} onChange={e=>patch({preparedIds:e.target.checked?[...input.preparedIds,spell.id]:input.preparedIds.filter(id=>id!==spell.id)})}/> {spell.name}</span></label>)}</section>
- <section className="level-wizard-section"><h3>Rasgos de nivel 1</h3><p>Imposición de manos, lanzamiento de conjuros y maestrías. Juramento de Devoción: nivel 3.</p></section>
+ <section className="level-wizard-section"><h3>Conjuros preparados</h3><CompactSpellPicker rules={PALADIN_FIRST_LEVEL_RULES.map(spell=>spellChoiceRule(spell,sharedSpellRule(spell.id)))} selected={input.preparedIds} reference={paladinProgression(input.level).prepared} lockedIds={input.level>=2?['divine_smite']:[]} onChange={preparedIds=>patch({preparedIds})}/></section>
+ <section className="level-wizard-section"><h3>Rasgos de nivel {input.level}</h3><p>Imposición de manos, lanzamiento de conjuros y maestrías. Juramento de Devoción: nivel 3.</p>{input.level===2&&input.fightingStyle&&<><strong>{PALADIN_FIGHTING_STYLES[input.fightingStyle].name}</strong><p>{PALADIN_FIGHTING_STYLES[input.fightingStyle].description}</p>{input.blessedCantripIds?.map(id=><p key={id}>{sharedSpellRule(id)?.name??spellName(id)}</p>)}<p>Castigo divino siempre preparado; un uso gratuito por descanso largo.</p></>}</section>
  </div></div></section>;
 }
