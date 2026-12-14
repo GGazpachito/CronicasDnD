@@ -28,3 +28,9 @@ Desde el paso 129, el formato de entrega es un ZIP incremental con archivos fuen
 - Plenitud corporal posee un contador propio por descanso largo y una tirada de curación en Recursos. Se guarda el número de usos gastados (`wholenessOfBodySpent`) desde nivel 6. El máximo se deriva de SAB (mínimo 1). Reducir SAB no devuelve usos ni invalida la ficha; el disponible se limita a cero. La curación usa el dado marcial vigente + SAB (mínimo 1), respeta PG máximos y no consume concentración ni dados de golpe. Se permite marcar usos manualmente y revertir una marca; la recuperación manual de usos no revierte curaciones.
 - La tarjeta de Plenitud corporal utiliza `WeaponRollCards` y distingue la tirada reglamentaria de los PG realmente recuperados. El descanso corto no repone este recurso; el largo sí. Los controles de dados de golpe no se reintroducen.
 - Se agrupan dos niveles de desarrollo por actualización, conservando el asistente de subida/bajada de un solo nivel y el ZIP de archivos completos sin aplicador.
+
+## Paso 131: Evasión y mejoras acumuladas
+
+- Evasión aparece en Rasgos desde nivel 7. Modifica el resultado de determinados efectos con salvación de Destreza, no concede resistencia permanente ni cambia el bonificador de salvación. No crea controles de daño, contador o tirada propios.
+- Las mejoras de nivel 4 y 8 se guardan por separado y se aplican cronológicamente al origen. Las dotes posteriores reciben el contexto de las anteriores; las competencias no se duplican y la magia conserva la instancia de nivel. La bajada 8→7 retira solo la segunda elección.
+- El máximo de Plenitud corporal depende de SAB vigente; los usos gastados se conservan en 6↔7↔8. Se mantiene la misma política de descanso y recursos de clase.
