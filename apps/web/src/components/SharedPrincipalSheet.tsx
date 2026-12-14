@@ -13,7 +13,7 @@ const normalSkills=Object.fromEntries(SKILLS.map(skill=>[skill,"normal"])) as Re
 const normalSaves=Object.fromEntries(ABILITIES.map(a=>[a,"normal"])) as Record<Ability,D20Mode>;
 
 type RecordOfRoll=ReadOnlyRoll;
-type ReadOnlyRoll=Readonly<{label:string;signature:string;result:D20Result}>;
+type ReadOnlyRoll=Readonly<{label:string;signature:string;result:D20Result;rerolled?:boolean}>;
 
 type Props={
   abilityScores:AbilityScores;
@@ -29,6 +29,8 @@ type Props={
   initiativeMode?:D20Mode;
   /** Evento opcional, solo tras una tirada de iniciativa satisfactoria. */
   onInitiativeRolled?:()=>void;
+  /** Acción opcional de clase sobre la última salvación; no altera las otras tiradas. */
+  savingThrowReroll?:Readonly<{label:string;available:boolean;onReroll:(previous:D20Result,dieIndex:number)=>D20Result}>;
   armorClass:number;
   armorDescription:string;
   hpContent:ReactNode;
@@ -47,7 +49,7 @@ function RollOutput({record,signature}:{record?:RecordOfRoll;signature:string}){
  if(!record||record.signature!==signature)return null;
  const {result}=record;
  return <div className="overview-roll-result" role="status" aria-live="polite">
-  <div className="overview-roll-result-heading"><strong>{record.label}</strong><span>{modeLabel(result.mode)}</span></div>
+  <div className="overview-roll-result-heading"><strong>{record.label}{record.rerolled?" · Repetida":""}</strong><span>{modeLabel(result.mode)}</span></div>
   <div className="overview-roll-equation"><span className="overview-roll-dice">{result.dice.map((die,i)=><span key={i} className={`overview-die${die===result.chosen?" is-chosen":""}`}>{die}</span>)}</span><span className="overview-roll-formula">Dado {result.chosen} {signed(result.modifier)} = <strong>{result.total}</strong></span></div>
   {(result.sheetMode!=="normal"||result.circumstanceMode!=="normal")&&<small>Hoja: {modeLabel(result.sheetMode)} · Circunstancia: {modeLabel(result.circumstanceMode)}</small>}
  </div>;
@@ -64,6 +66,13 @@ export default function SharedPrincipalSheet(props:Props){
  function throwDie(area:"initiative"|"skills"|"saves",label:string,bonus:number,sheetMode:D20Mode){
   try{const result=rollD20(bonus,sheetMode,props.mode);setRolls(prev=>({...prev,[area]:{label,signature,result}}));setRollError("");if(area==="initiative")props.onInitiativeRolled?.();}
   catch(e){setRollError(e instanceof Error?e.message:"No se ha podido lanzar el dado");}
+ }
+ const lastSave=rolls.saves?.signature===signature?rolls.saves:undefined;
+ const reroll=props.savingThrowReroll;
+ function repeatSave(dieIndex:number){
+  if(!lastSave||!reroll?.available)return;
+  try{const result=reroll.onReroll(lastSave.result,dieIndex);setRolls(prev=>({...prev,saves:{...lastSave,result,rerolled:true}}));setRollError("");}
+  catch(e){setRollError(e instanceof Error?e.message:"No se ha podido repetir la salvación");}
  }
  return <div className="principal-overview" aria-label="Hoja principal del personaje">
   <section className="overview-dice-toolbar panel">
@@ -96,7 +105,7 @@ export default function SharedPrincipalSheet(props:Props){
     <p className="overview-panel-note">Punto dorado: competencia. Los modificadores proceden del motor de reglas.</p>
    </section>
    <div className="overview-right-stack">
-    <section className="overview-panel panel" aria-label="Tiradas de salvación"><div className="overview-panel-heading"><h3>Tiradas de salvación</h3><span>Bonificadores</span></div><div className="overview-records">{ABILITIES.map(a=><div className="overview-record" key={a}><span><i className={props.trainedSaves.has(a)?"overview-proficient":"overview-untrained"} aria-hidden="true"/>{ABILITY_NAMES[a]}</span><span className="overview-roll-actions"><strong>{signed(props.savingThrowBonuses[a])}</strong>{saveModes[a]!=="normal"&&<em>{modeLabel(saveModes[a])}</em>}<button type="button" className="overview-roll-button" aria-label={`Tirar salvación de ${ABILITY_NAMES[a]}`} onClick={()=>throwDie("saves",`Salvación de ${ABILITY_NAMES[a]}`,props.savingThrowBonuses[a],saveModes[a])}>Tirar</button></span></div>)}</div><RollOutput record={rolls.saves} signature={signature}/></section>
+    <section className="overview-panel panel" aria-label="Tiradas de salvación"><div className="overview-panel-heading"><h3>Tiradas de salvación</h3><span>Bonificadores</span></div><div className="overview-records">{ABILITIES.map(a=><div className="overview-record" key={a}><span><i className={props.trainedSaves.has(a)?"overview-proficient":"overview-untrained"} aria-hidden="true"/>{ABILITY_NAMES[a]}</span><span className="overview-roll-actions"><strong>{signed(props.savingThrowBonuses[a])}</strong>{saveModes[a]!=="normal"&&<em>{modeLabel(saveModes[a])}</em>}<button type="button" className="overview-roll-button" aria-label={`Tirar salvación de ${ABILITY_NAMES[a]}`} onClick={()=>throwDie("saves",`Salvación de ${ABILITY_NAMES[a]}`,props.savingThrowBonuses[a],saveModes[a])}>Tirar</button></span></div>)}</div><RollOutput record={rolls.saves} signature={signature}/>{reroll&&lastSave&&<div className="overview-panel-note"><strong>{reroll.label}</strong><div className="overview-quick-actions">{lastSave.result.dice.length===1?<button type="button" className="overview-roll-button" disabled={!reroll.available} onClick={()=>repeatSave(0)}>Repetir salvación fallida</button>:lastSave.result.dice.map((die,index)=><button type="button" key={index} className="overview-roll-button" disabled={!reroll.available} onClick={()=>repeatSave(index)} aria-label={`Repetir dado ${index+1} de la salvación fallida, resultado ${die}`}>Repetir dado {index+1} ({die})</button>)}</div></div>}</section>
     {props.attacksContent}
     {props.resourcesContent}
     {props.spellSlotsContent}
