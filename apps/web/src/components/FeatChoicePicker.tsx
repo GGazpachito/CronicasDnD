@@ -13,14 +13,14 @@ function featChoice(feat:AlternativeFeatId,first:Ability,scores:AbilityScores):F
  return {mode:'feat',feat,first:feat==='grappler'?(scores.strength>=13&&scores.strength<20?'strength':'dexterity'):first,
   ...(feat==='magic_initiate'?{details:{magicInitiate:DEFAULT_MAGIC}}:feat==='skilled'?{details:{skilledProficiencies:SKILLED_OPTIONS.slice(0,3)}}:{})};
 }
-export default function FeatChoicePicker({value,onChange,scores,classId}:{value:FighterAbilityImprovement;onChange:(value:FighterAbilityImprovement)=>void;scores:AbilityScores;classId:FeatClass|'druid'}){
+export default function FeatChoicePicker({value,onChange,scores,classId}:{value:FighterAbilityImprovement;onChange:(value:FighterAbilityImprovement)=>void;scores:AbilityScores;classId:FeatClass|'druid'|'paladin'}){
  const isFeat=value.mode==='feat';
  const feat=value.feat??'grappler';
  const magic=value.details?.magicInitiate??DEFAULT_MAGIC;
  const skilled=value.details?.skilledProficiencies??SKILLED_OPTIONS.slice(0,3);
  const updateMagic=(selection:MagicInitiateSelection)=>onChange({...value,mode:'feat',feat:'magic_initiate',details:{magicInitiate:selection}});
  const available=(Object.keys(ALTERNATIVE_FEATS) as AlternativeFeatId[]).filter(id=>{
-  if(id.startsWith('style_')&&classId!=='fighter')return false;
+  if(id.startsWith('style_')&&classId!=='fighter'&&classId!=='paladin')return false;
   if(id==='grappler'&&scores.strength<13&&scores.dexterity<13)return false;
   return true;
  });

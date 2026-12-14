@@ -11,6 +11,7 @@ export type Level19AlternativeFeat=FighterAbilityImprovement;
 export type Level19Choice=Readonly<{epicBoon?:EpicBoonChoice;level19Feat?:Level19AlternativeFeat}>;
 
 export function applyLevel19Choice(scores:AbilityScores,choice:Level19Choice,context:FeatContext):AbilityScores{
+ if(context.classId==='paladin')throw new RangeError('Nivel 19 del Paladín aún no implementado');
  if(Boolean(choice.epicBoon)===Boolean(choice.level19Feat))
   throw new RangeError('Nivel 19: elige un beneficio épico o una dote alternativa, exclusivamente');
  return choice.epicBoon

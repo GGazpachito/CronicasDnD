@@ -9,7 +9,7 @@ CrónicasDnD es una aplicación web en desarrollo para crear, actualizar y gesti
 - Brujo y Patrón Infernal: progresión implementada de nivel 1 a 20 (Maestro sobrenatural, beneficio épico, quince preparados ordinarios, diez conjuros adicionales del patrón desde nivel 9, cuatro Arcanum místicos, cuatro ranuras de Pacto y diez invocaciones). Las dotes alternativas y algunas elecciones repetibles del SRD aún están limitadas.
 - Druida y Círculo de la Tierra: progresión de niveles 1 a 20 y auditoría integral (pasos 121–124).
 - Monje y Guerrero de la Mano Abierta: progresión de niveles 1 a 20 y auditoría integral (paso 138).
-- Paladín y Juramento de Devoción: niveles 1–3 en el paso 141; pendiente de aceptación local de la entrega.
+- Paladín y Juramento de Devoción: niveles 1–4 en el paso 142; paso 141 aceptado por el usuario y publicado; 142 pendiente de aceptación local.
 - Hoja de personaje compartida, equipo, conjuros, tiradas, recursos, guardado y carga de personajes.
 - Creación y edición inicial de las seis clases mediante un diálogo modal reutilizable. La hoja se muestra tras confirmar las elecciones; los cambios posteriores de nivel se realizan desde «Subir de nivel».
 - Bestiario y fichas de compañeros con datos reutilizables.
@@ -83,4 +83,4 @@ El [paso 125](docs/implementation/PASO_125_EFECTOS_CONJUROS_ATAQUES.md) introduc
 
 El Monje completa su progresión hasta nivel 20 y su auditoría integral en el paso 138. El Paladín inicia su desarrollo en el paso 139, incorpora Estilo de combate y Castigo del Paladín en el paso 140 y recibe Canalizar divinidad, Sentido divino y Juramento de Devoción en el [paso 141](docs/implementation/PASO_141_PALADIN_NIVEL_3_DEVOCION.md).
 
-La planificación estratégica se conserva en [ROADMAP_CRONICASDND.md](docs/ROADMAP_CRONICASDND.md). Su seguimiento reciente se complementa mediante [ROADMAP_ESTADO_ACTUAL.md](docs/ROADMAP_ESTADO_ACTUAL.md), con el punto de continuación y el estado de aceptación. Siguiente paso: Paladín nivel 4, mejora de característica o dote.
+La planificación estratégica se conserva en [ROADMAP_CRONICASDND.md](docs/ROADMAP_CRONICASDND.md). Su seguimiento reciente se complementa mediante [ROADMAP_ESTADO_ACTUAL.md](docs/ROADMAP_ESTADO_ACTUAL.md), con el punto de continuación y el estado de aceptación. El [paso 142](docs/implementation/PASO_142_PALADIN_NIVEL_4_DOTE.md) incorpora la primera mejora de característica o dote. Siguiente paso: nivel 5, Ataque adicional, Corcel fiel y conjuros de nivel 2.
