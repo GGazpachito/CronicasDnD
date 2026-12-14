@@ -1,4 +1,4 @@
-/** Paso 136. Monje de niveles 1 a 18. Selección, proyección y estado de partida separados. */
+/** Paso 137. Monje de niveles 1 a 20. Selección, proyección y estado de partida separados. */
 import {ABILITIES,abilityModifiers,type Ability} from './abilities';
 import {SKILLS,SKILL_ABILITIES,calculateSkillBonuses,calculateSavingThrows,type Skill} from './proficiencies';
 import {calculateCharacterOrigin,type CharacterOriginSelection} from './character-origin';
@@ -24,12 +24,15 @@ import {TOOL_NAMES,validateHumanOriginFeat} from './origin-feats';
 import {grantsFromMagicInitiate} from './origin-magic';
 import {applyFighterAbilityImprovement,type FighterAbilityImprovement} from './progression';
 import {ALTERNATIVE_FEATS,ALTERNATIVE_FEAT_DESCRIPTIONS} from './feats';
+import {EPIC_BOONS} from './epic-boons';
+import {applyLevel19Choice,type Level19Choice} from './level19-feats';
+import {WIZARD_EPIC_BOON_DESCRIPTIONS} from './wizard-epic-boons';
 export const MONK_SKILL_OPTIONS=['acrobatics','athletics','history','insight','religion','stealth'] as const satisfies readonly Skill[];
 export type GuidedMonkInput=CharacterOriginSelection & MonkInventoryInput & Readonly<{
- classId:'monk';level:1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18;level4Improvement?:FighterAbilityImprovement;level8Improvement?:FighterAbilityImprovement;level12Improvement?:FighterAbilityImprovement;level16Improvement?:FighterAbilityImprovement;subclass?:typeof MONK_SUBCLASS.id;levelHitPointRolls?:readonly number[];name:string;monkSkills:readonly Skill[];profile?:CharacterProfile;companions?:readonly CompanionSheet[];
+ classId:'monk';level:1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20;epicBoon?:Level19Choice['epicBoon'];level19Feat?:FighterAbilityImprovement;level4Improvement?:FighterAbilityImprovement;level8Improvement?:FighterAbilityImprovement;level12Improvement?:FighterAbilityImprovement;level16Improvement?:FighterAbilityImprovement;subclass?:typeof MONK_SUBCLASS.id;levelHitPointRolls?:readonly number[];name:string;monkSkills:readonly Skill[];profile?:CharacterProfile;companions?:readonly CompanionSheet[];
 }>;
 export type MonkDeathMarks=Readonly<{successes:readonly [boolean,boolean,boolean];failures:readonly [boolean,boolean,boolean]}>;
-export type MonkState=Readonly<{hitPointsCurrent:number;temporaryHitPoints:number;spentHitDice:number;heroicInspiration:boolean;manualDeathMarks?:MonkDeathMarks;focusRemaining?:number;uncannyMetabolismUsed?:boolean;wholenessOfBodySpent?:number}>;
+export type MonkState=Readonly<{hitPointsCurrent:number;temporaryHitPoints:number;spentHitDice:number;heroicInspiration:boolean;manualDeathMarks?:MonkDeathMarks;focusRemaining?:number;uncannyMetabolismUsed?:boolean;wholenessOfBodySpent?:number;epicFateUsed?:boolean}>;
 export type MonkSnapshot=Readonly<{schemaVersion:6;ruleset:'dnd-2024';input:GuidedMonkInput;monkState:MonkState}>;
 const DAMAGE_NAMES:Record<IncomingDamageType,string>={acid:'Ácido',bludgeoning:'Contundente',cold:'Frío',fire:'Fuego',force:'Fuerza',lightning:'Relámpago',necrotic:'Necrótico',piercing:'Perforante',poison:'Veneno',psychic:'Psíquico',radiant:'Radiante',slashing:'Cortante',thunder:'Trueno'};
 const advisory=(id:string,summary:string,explanation:string):RuleAdvisory=>({id:'monk:'+id,summary,explanation,source:'SRD 5.2.1'});
@@ -50,6 +53,8 @@ export function calculateMonk(input:GuidedMonkInput){
  if(input.level>=12&&!input.level12Improvement)throw new RangeError('Elige una mejora de característica o dote de nivel 12');
  if(input.level<16&&input.level16Improvement!==undefined)throw new RangeError('La dote de nivel 16 todavía no está disponible');
  if(input.level>=16&&!input.level16Improvement)throw new RangeError('Elige una mejora de característica o dote de nivel 16');
+ if(input.level<19&&(input.epicBoon!==undefined||input.level19Feat!==undefined))throw new RangeError('Dote de nivel 19 no disponible');
+ if(input.level>=19&&((input.epicBoon!==undefined)===(input.level19Feat!==undefined)))throw new RangeError('Elige exclusivamente un beneficio épico u otra dote de nivel 19');
  if(typeof input.name!=='string'||!input.name.trim()||input.name.length>120)throw new RangeError('Introduce un nombre válido');
  if(!Array.isArray(input.monkSkills)||input.monkSkills.length!==2||new Set(input.monkSkills).size!==2||input.monkSkills.some(s=>!SKILLS.includes(s)))throw new RangeError('Elige dos habilidades distintas');
  if(!MONK_TOOL_OPTIONS.includes(input.monkTool))throw new RangeError('Herramienta del Monje desconocida');
@@ -57,12 +62,13 @@ export function calculateMonk(input:GuidedMonkInput){
  if(input.companions!==undefined)validateCompanionSheets(input.companions);
  const origin=calculateCharacterOrigin(input,input.level,input.monkSkills,[input.monkTool]);
  // El origen se calcula desde cero; las dotes posteriores nunca modifican las elecciones iniciales.
- for(const level of [4,8,12,16] as const){
+ for(const level of [4,8,12,16,19] as const){
   if(input.level<level)continue;
-  const choice=(level===4?input.level4Improvement:level===8?input.level8Improvement:level===12?input.level12Improvement:input.level16Improvement)!;
+  const choice=(level===4?input.level4Improvement:level===8?input.level8Improvement:level===12?input.level12Improvement:level===16?input.level16Improvement:input.level19Feat);
   const humanFeat=input.species==='human'?input.humanFeat:undefined;
-  origin.scores={...applyFighterAbilityImprovement(origin.scores,choice,level,{classId:'monk',backgroundFeat:origin.backgroundFeat,humanFeat,humanMagicList:humanFeat==='magic_initiate'?input.humanFeatDetails?.magicInitiate?.list:undefined,otherFeats:level===16?[input.level4Improvement,input.level8Improvement,input.level12Improvement]:level===12?[input.level4Improvement,input.level8Improvement]:level===8?[input.level4Improvement]:[]})};
-  if(choice.mode==='feat'){
+  const context={classId:'monk' as const,backgroundFeat:origin.backgroundFeat,humanFeat,humanMagicList:humanFeat==='magic_initiate'?input.humanFeatDetails?.magicInitiate?.list:undefined,otherFeats:[input.level4Improvement,input.level8Improvement,input.level12Improvement,input.level16Improvement].slice(0,level===19?4:level/4-1)};
+  origin.scores={...(level===19?applyLevel19Choice(origin.scores,input,context):applyFighterAbilityImprovement(origin.scores,choice!,level,context))};
+  if(choice?.mode==='feat'){
    if(choice.feat==='alert')origin.initiativeBonus=monkProgression(input.level).proficiencyBonus;
    if(choice.feat==='skilled'||choice.feat==='magic_initiate'){
     const selected=validateHumanOriginFeat(choice.feat,choice.details,input.level);
@@ -72,6 +78,7 @@ export function calculateMonk(input:GuidedMonkInput){
    }
   }
  }
+ if(input.level===20)origin.scores={...origin.scores,dexterity:Math.min(25,origin.scores.dexterity+4),wisdom:Math.min(25,origin.scores.wisdom+4)};
  const progression=monkProgression(input.level),scores=origin.scores,mods=abilityModifiers(scores),pb=progression.proficiencyBonus;
  const inventory=monkInventory(input),armor=equippedArmor(inventory),shield=hasEquippedShield(inventory),martialArts=monkMartialArtsEligible(inventory);
  const magicBonuses=collectMagicWardBonuses(inventory.magicItems).filter(b=>!inventory.magicItems.some(item=>item.instanceId===b.id&&item.itemId==='shield_enhancement'));
@@ -96,7 +103,7 @@ export function calculateMonk(input:GuidedMonkInput){
  return {level:input.level,abilityScores:scores,abilityModifiers:mods,proficiencyBonus:pb,skillBonuses,savingThrowBonuses,trainedSkills:origin.skills,trainedSaves,skillModes,saveModes,
   initiative:mods.dexterity+origin.initiativeBonus,initiativeMode:(armor?'disadvantage':'normal') as D20Mode,armorClass:ac.value,armorDescription:(useMonkFormula?'Defensa sin armadura: 10 + DES + SAB':armor?'Armadura equipada':'10 + DES')+(magicAC?' · mejoras mágicas':''),
   maximumHitPoints,hitDice:{total:input.level,die:8 as const},speedFeet:Math.max(0,origin.speedFeet+(unarmored?progression.unarmoredMovement:0)-(ac.heavyArmorStrengthRequirementUnmet?10:0)),size:origin.size,
-  inventory,martialArts,martialArtsDie:progression.martialArtsDie,focusMaximum:progression.focusMaximum,focusSaveDC:8+pb+mods.wisdom,attacksPerAction:input.level>=5?2:1,empoweredStrikes:input.level>=6,evasion:input.level>=7,acrobaticMovement:input.level>=9&&unarmored,heightenedFocus:input.level>=10,selfRestoration:input.level>=10,fleetStep:input.level>=11,deflectEnergy:input.level>=13,disciplinedSurvivor:input.level>=14,perfectFocus:input.level>=15,quiveringPalm:input.level>=17,superiorDefense:input.level>=18,flurryStrikes:input.level<2?0:input.level>=10?3:2,patientDefenseTemporaryDice:input.level>=10?2:0,wholenessOfBodyMaximum:input.level>=6?Math.max(1,mods.wisdom):0,subclass:input.subclass,slowFallReduction:input.level>=4?5*input.level:0,features:progression.features,origin,spells:origin.spells,damageImmunities,damageResistances,conditionImmunities:[] as string[],advisories:warnings,armorWorn:!!armor};
+  inventory,martialArts,martialArtsDie:progression.martialArtsDie,focusMaximum:progression.focusMaximum,focusSaveDC:8+pb+mods.wisdom,attacksPerAction:input.level>=5?2:1,empoweredStrikes:input.level>=6,evasion:input.level>=7,acrobaticMovement:input.level>=9&&unarmored,heightenedFocus:input.level>=10,selfRestoration:input.level>=10,fleetStep:input.level>=11,deflectEnergy:input.level>=13,disciplinedSurvivor:input.level>=14,perfectFocus:input.level>=15,quiveringPalm:input.level>=17,superiorDefense:input.level>=18,bodyAndMind:input.level===20,epicBoon:input.epicBoon,truesightFeet:input.epicBoon?.id==='truesight'?60:0,flurryStrikes:input.level<2?0:input.level>=10?3:2,patientDefenseTemporaryDice:input.level>=10?2:0,wholenessOfBodyMaximum:input.level>=6?Math.max(1,mods.wisdom):0,subclass:input.subclass,slowFallReduction:input.level>=4?5*input.level:0,features:progression.features,origin,spells:origin.spells,damageImmunities,damageResistances,conditionImmunities:[] as string[],advisories:warnings,armorWorn:!!armor};
 }
 export type CalculatedMonk=ReturnType<typeof calculateMonk>;
 /** Un golpe sin armas es un ataque virtual, no un artículo de inventario. */
@@ -119,20 +126,21 @@ export function monkAttackProfiles(sheet:CalculatedMonk):readonly SheetAttackPro
   damageDice:unarmedDie?{count:1,sides:die}:null,fixedDamage:unarmedDie?0:1,magicEnhancement:0,attackMode:mode,
   notes:[unarmedAbility==='dexterity'?'DES':'FUE',...(arts?['Acción adicional disponible.']:[]),'Agarre o empujón: CD '+(8+pb+unarmedModifier)+'.']},...profiles];
 }
-const INPUT_KEYS=['classId','level','subclass','levelHitPointRolls','level4Improvement','level8Improvement','level12Improvement','level16Improvement','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','monkSkills','monkTool','equipmentChoice','backgroundEquipment','inventoryActions','backgroundMagicInitiate','humanSkill','humanFeat','humanFeatDetails','humanSize','elfLineage','elfSenseSkill','elfSpellAbility','profile','companions'];
+const INPUT_KEYS=['classId','level','subclass','levelHitPointRolls','level4Improvement','level8Improvement','level12Improvement','level16Improvement','epicBoon','level19Feat','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','monkSkills','monkTool','equipmentChoice','backgroundEquipment','inventoryActions','backgroundMagicInitiate','humanSkill','humanFeat','humanFeatDetails','humanSize','elfLineage','elfSenseSkill','elfSpellAbility','profile','companions'];
 function record(raw:unknown,label:string):Record<string,unknown>{if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError(label+' inválido');return raw as Record<string,unknown>;}
 function onlyKeys(raw:Record<string,unknown>,keys:readonly string[],label:string){if(Object.keys(raw).some(k=>!keys.includes(k)))throw new RangeError(label+' contiene campos desconocidos');}
 function integer(n:unknown,min:number,max:number,label:string):number{if(typeof n!=='number'||!Number.isSafeInteger(n)||n<min||n>max)throw new RangeError(label+' inválido');return n;}
-export function initialMonkState(input:GuidedMonkInput):MonkState{return {hitPointsCurrent:calculateMonk(input).maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:input.species==='human',...(input.level>=2?{focusRemaining:monkProgression(input.level).focusMaximum,uncannyMetabolismUsed:false}:{}),...(input.level>=6?{wholenessOfBodySpent:0}:{})};}
+export function initialMonkState(input:GuidedMonkInput):MonkState{return {hitPointsCurrent:calculateMonk(input).maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:input.species==='human',...(input.level>=2?{focusRemaining:monkProgression(input.level).focusMaximum,uncannyMetabolismUsed:false}:{}),...(input.level>=6?{wholenessOfBodySpent:0}:{}),...(input.epicBoon?.id==='fate'?{epicFateUsed:false}:{})};}
 export function validateMonkState(input:GuidedMonkInput,raw:unknown):MonkState{
  const s=record(raw,'Estado del Monje'),sheet=calculateMonk(input);
- onlyKeys(s,['hitPointsCurrent','temporaryHitPoints','spentHitDice','heroicInspiration','manualDeathMarks','focusRemaining','uncannyMetabolismUsed','wholenessOfBodySpent'],'Estado del Monje');
+ onlyKeys(s,['hitPointsCurrent','temporaryHitPoints','spentHitDice','heroicInspiration','manualDeathMarks','focusRemaining','uncannyMetabolismUsed','wholenessOfBodySpent','epicFateUsed'],'Estado del Monje');
  integer(s.hitPointsCurrent,0,sheet.maximumHitPoints,'PG actuales');integer(s.temporaryHitPoints,0,9999,'PG temporales');integer(s.spentHitDice,0,input.level,'Dados de golpe gastados');
  if(input.level>=2){integer(s.focusRemaining,0,sheet.focusMaximum,'Puntos de concentración');if(typeof s.uncannyMetabolismUsed!=='boolean')throw new RangeError('Estado de Metabolismo extraordinario inválido');}
  else if(s.focusRemaining!==undefined||s.uncannyMetabolismUsed!==undefined)throw new RangeError('Concentración no disponible en nivel 1');
  // Se guardan usos gastados, no disponibles: un cambio de SAB no repone usos.
  if(input.level>=6)integer(s.wholenessOfBodySpent,0,10,'Usos gastados de Plenitud corporal');
  else if(s.wholenessOfBodySpent!==undefined)throw new RangeError('Plenitud corporal no disponible antes de nivel 6');
+ if(input.epicBoon?.id==='fate'?typeof s.epicFateUsed!=='boolean':s.epicFateUsed!==undefined)throw new RangeError('Estado de Destino inválido');
  if(typeof s.heroicInspiration!=='boolean')throw new RangeError('Inspiración heroica inválida');
  if(s.manualDeathMarks!==undefined){const marks=record(s.manualDeathMarks,'Salvaciones de muerte');onlyKeys(marks,['successes','failures'],'Salvaciones de muerte');for(const key of ['successes','failures'])if(!Array.isArray(marks[key])||(marks[key] as unknown[]).length!==3||(marks[key] as unknown[]).some(v=>typeof v!=='boolean'))throw new RangeError('Salvaciones de muerte inválidas');}
  return s as unknown as MonkState;
@@ -156,11 +164,11 @@ export function shortRestMonk(input:GuidedMonkInput,state:MonkState,rolls:readon
  validateMonkState(input,state);const sheet=calculateMonk(input);
  if(!Array.isArray(rolls)||rolls.length>input.level-state.spentHitDice)throw new RangeError('No hay suficientes dados de golpe');
  const healing=rolls.reduce((sum,roll)=>sum+Math.max(1,integer(roll,1,8,'Dado de golpe d8')+sheet.abilityModifiers.constitution),0);
- return {...state,spentHitDice:state.spentHitDice+rolls.length,hitPointsCurrent:Math.min(sheet.maximumHitPoints,state.hitPointsCurrent+healing),...(input.level>=2?{focusRemaining:sheet.focusMaximum}:{})};
+ return {...state,spentHitDice:state.spentHitDice+rolls.length,hitPointsCurrent:Math.min(sheet.maximumHitPoints,state.hitPointsCurrent+healing),...(input.level>=2?{focusRemaining:sheet.focusMaximum}:{}),...(input.epicBoon?.id==='fate'?{epicFateUsed:false}:{})};
 }
 export function longRestMonk(input:GuidedMonkInput,state:MonkState):MonkState{
  validateMonkState(input,state);const {manualDeathMarks,...rest}=state;void manualDeathMarks;
- return {...rest,hitPointsCurrent:calculateMonk(input).maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:input.species==='human'||state.heroicInspiration,...(input.level>=2?{focusRemaining:monkProgression(input.level).focusMaximum,uncannyMetabolismUsed:false}:{}),...(input.level>=6?{wholenessOfBodySpent:0}:{})};
+ return {...rest,hitPointsCurrent:calculateMonk(input).maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:input.species==='human'||state.heroicInspiration,...(input.level>=2?{focusRemaining:monkProgression(input.level).focusMaximum,uncannyMetabolismUsed:false}:{}),...(input.level>=6?{wholenessOfBodySpent:0}:{}),...(input.epicBoon?.id==='fate'?{epicFateUsed:false}:{})};
 }
 /** Los recursos se mutan exclusivamente mediante acciones explícitas y validadas. */
 export function adjustMonkFocus(input:GuidedMonkInput,state:MonkState,delta:-1|1):MonkState{
@@ -237,7 +245,7 @@ export function lowerMonkToLevelThree(input:GuidedMonkInput,state:MonkState){
  validateMonkState(next,out);return {input:next,state:out};
 }
 /** Progresión de niveles sin elecciones adicionales. Conserva los usos y el daño. */
-function advanceMonkWithoutChoice(input:GuidedMonkInput,state:MonkState,target:5|6|7|9|10|11|13|14|15|17|18,hitDieRoll:number){
+function advanceMonkWithoutChoice(input:GuidedMonkInput,state:MonkState,target:5|6|7|9|10|11|13|14|15|17|18|20,hitDieRoll:number){
  if(input.level!==target-1)throw new RangeError(`La transición es exclusivamente del nivel ${target-1} al ${target}`);
  validateMonkState(input,state);
  const next:GuidedMonkInput={...input,level:target,levelHitPointRolls:appendLevelHitPointRoll(input.level,input.levelHitPointRolls,8,5,hitDieRoll)};
@@ -247,7 +255,7 @@ function advanceMonkWithoutChoice(input:GuidedMonkInput,state:MonkState,target:5
 }
 export function advanceMonkToLevelFive(input:GuidedMonkInput,state:MonkState,hitDieRoll=5){return advanceMonkWithoutChoice(input,state,5,hitDieRoll);}
 export function advanceMonkToLevelSix(input:GuidedMonkInput,state:MonkState,hitDieRoll=5){return advanceMonkWithoutChoice(input,state,6,hitDieRoll);}
-function lowerMonkWithoutChoice(input:GuidedMonkInput,state:MonkState,target:4|5|6|8|9|10|12|13|14|16|17){
+function lowerMonkWithoutChoice(input:GuidedMonkInput,state:MonkState,target:4|5|6|8|9|10|12|13|14|16|17|19){
  if(input.level!==target+1)throw new RangeError(`La transición es exclusivamente del nivel ${target+1} al ${target}`);
  validateMonkState(input,state);
  const next:GuidedMonkInput={...input,level:target,levelHitPointRolls:input.levelHitPointRolls!.slice(0,target-1)};
@@ -327,6 +335,35 @@ export function advanceMonkToLevelSeventeen(input:GuidedMonkInput,state:MonkStat
 export function advanceMonkToLevelEighteen(input:GuidedMonkInput,state:MonkState,hitDieRoll=5){return advanceMonkWithoutChoice(input,state,18,hitDieRoll);}
 export function lowerMonkToLevelSixteen(input:GuidedMonkInput,state:MonkState){return lowerMonkWithoutChoice(input,state,16);}
 export function lowerMonkToLevelSeventeen(input:GuidedMonkInput,state:MonkState){return lowerMonkWithoutChoice(input,state,17);}
+export function advanceMonkToLevelNineteen(input:GuidedMonkInput,state:MonkState,choice:Level19Choice,hitDieRoll=5){
+ if(input.level!==18)throw new RangeError('La transición es exclusivamente del nivel 18 al 19');
+ validateMonkState(input,state);
+ const next:GuidedMonkInput={...input,level:19,...(choice.epicBoon!==undefined?{epicBoon:choice.epicBoon}:{}),...(choice.level19Feat!==undefined?{level19Feat:choice.level19Feat}:{}),levelHitPointRolls:appendLevelHitPointRoll(input.level,input.levelHitPointRolls,8,5,hitDieRoll)};
+ const before=calculateMonk(input),after=calculateMonk(next);
+ const out:MonkState={...state,hitPointsCurrent:preserveMissingHP(before,after,state),focusRemaining:state.focusRemaining!+1,...(next.epicBoon?.id==='fate'?{epicFateUsed:false}:{})};
+ validateMonkState(next,out);return {input:next,state:out};
+}
+export function advanceMonkToLevelTwenty(input:GuidedMonkInput,state:MonkState,hitDieRoll=5){return advanceMonkWithoutChoice(input,state,20,hitDieRoll);}
+export function lowerMonkToLevelNineteen(input:GuidedMonkInput,state:MonkState){return lowerMonkWithoutChoice(input,state,19);}
+export function lowerMonkToLevelEighteen(input:GuidedMonkInput,state:MonkState){
+ if(input.level!==19)throw new RangeError('La transición es exclusivamente del nivel 19 al 18');
+ validateMonkState(input,state);
+ const {epicBoon,level19Feat,...rest}=input;void epicBoon;void level19Feat;
+ const next:GuidedMonkInput={...rest,level:18,levelHitPointRolls:input.levelHitPointRolls!.slice(0,17)};
+ const {epicFateUsed,...saved}=state;void epicFateUsed;
+ const out:MonkState={...saved,hitPointsCurrent:preserveMissingHP(calculateMonk(input),calculateMonk(next),state),spentHitDice:Math.min(18,state.spentHitDice),focusRemaining:Math.max(0,state.focusRemaining!-1)};
+ validateMonkState(next,out);return {input:next,state:out};
+}
+export function rollMonkEpicFate(input:GuidedMonkInput,state:MonkState,rolls:readonly number[]){
+ validateMonkState(input,state);
+ if(input.epicBoon?.id!=='fate'||state.epicFateUsed)throw new RangeError('Destino no disponible');
+ if(!Array.isArray(rolls)||rolls.length!==2)throw new RangeError('Se requieren dos d4');
+ const dice=rolls.map(d=>integer(d,1,4,'Dado de Destino'));
+ return {state:{...state,epicFateUsed:true},dice,bonus:0,total:dice.reduce((a,b)=>a+b,0)};
+}
+export function monkEpicDamageResistances(sheet:CalculatedMonk,dimLight:boolean){
+ return sheet.epicBoon?.id==='night_spirit'&&dimLight?[...new Set([...sheet.damageResistances,...Object.entries(DAMAGE_NAMES).filter(([id,name])=>id!=='psychic'&&id!=='radiant'&&!sheet.damageImmunities.includes(name)).map(([,name])=>name)])]:sheet.damageResistances;
+}
 /** Declaración de impacto sin armas: coste inicial, sin asociar ni almacenar objetivos. */
 export function beginMonkQuiveringPalm(input:GuidedMonkInput,state:MonkState):MonkState{
  validateMonkState(input,state);
@@ -346,9 +383,10 @@ export function resolveMonkQuiveringPalm(input:GuidedMonkInput,rolls:readonly nu
 /** Resuelve las alternativas de iniciativa sin acumular sus efectos. El dado se aporta solo si se elige Metabolismo extraordinario. */
 export function resolveMonkInitiativeFocus(input:GuidedMonkInput,state:MonkState,metabolismRoll?:number):MonkState{
  validateMonkState(input,state);
- if(metabolismRoll!==undefined)return useMonkUncannyMetabolism(input,state,metabolismRoll);
- if(input.level<15||(state.focusRemaining??0)>=4)return state;
- return {...state,focusRemaining:4};
+ const ready=input.epicBoon?.id==='fate'?{...state,epicFateUsed:false}:state;
+ if(metabolismRoll!==undefined)return useMonkUncannyMetabolism(input,ready,metabolismRoll);
+ if(input.level<15||(ready.focusRemaining??0)>=4)return ready;
+ return {...ready,focusRemaining:4};
 }
 /** Superviviente disciplinado: repetición explícita de una salvación fallida.
  * Conserva el modificador y circunstancias de la tirada original; sustituye un dado.
@@ -414,6 +452,12 @@ export function redirectMonkAttack(input:GuidedMonkInput,state:MonkState,rolls:r
  return {state:adjustMonkFocus(input,state,-1),dice,bonus,total:Math.max(0,dice.reduce((sum,n)=>sum+n,bonus)),saveDC:sheet.focusSaveDC};
 }
 export function previewMonkLevelDown(input:GuidedMonkInput,state:MonkState):LevelDownSummary{
+ if(input.level===19||input.level===20){
+  const next=input.level===20?lowerMonkToLevelNineteen(input,state):lowerMonkToLevelEighteen(input,state),before=calculateMonk(input),after=calculateMonk(next.input);
+  return {className:'Monje',fromLevel:input.level,toLevel:next.input.level,
+   lost:[{title:input.level===20?'Cuerpo y mente':input.epicBoon?EPIC_BOONS[input.epicBoon.id]:'Dote de nivel 19',description:input.level===20?'Se retira el incremento de Destreza y Sabiduría.':'Se retira únicamente la elección de nivel 19 y sus efectos.'}],
+   changes:[{title:'Puntos de golpe',description:`Máximos ${before.maximumHitPoints} → ${after.maximumHitPoints}; actuales ${state.hitPointsCurrent} → ${next.state.hitPointsCurrent}.`},{title:'Concentración',description:`${state.focusRemaining}/${before.focusMaximum} → ${next.state.focusRemaining}/${after.focusMaximum}.`},{title:'Características',description:ABILITIES.filter(a=>before.abilityScores[a]!==after.abilityScores[a]).map(a=>`${a}: ${before.abilityScores[a]} → ${after.abilityScores[a]}`).join('; ')||'Sin cambios'},{title:'CA y CD',description:`CA ${before.armorClass} → ${after.armorClass}; CD ${before.focusSaveDC} → ${after.focusSaveDC}.`},{title:'Plenitud corporal',description:`Máximo ${before.wholenessOfBodyMaximum} → ${after.wholenessOfBodyMaximum}; usos gastados conservados.`}],preserved:['Origen, subclase, dotes anteriores, inventario, perfil, compañeros y recursos compatibles.']};
+ }
  if(input.level===17||input.level===18){
   const next=input.level===18?lowerMonkToLevelSeventeen(input,state):lowerMonkToLevelSixteen(input,state),before=calculateMonk(input),after=calculateMonk(next.input);
   return {className:'Monje',fromLevel:input.level,toLevel:next.input.level,
@@ -495,9 +539,10 @@ export function monkTraits(input:GuidedMonkInput,sheet:CalculatedMonk):TraitColl
   trait('monk:level3:open_hand','Técnica de la Mano Abierta','Al impactar con cada ataque de Ráfaga de golpes, puedes elegir uno de estos efectos.',['Desconcertar: impide ataques de oportunidad hasta el comienzo del siguiente turno del objetivo.',`Empujar: salvación de Fuerza CD ${sheet.focusSaveDC} o empujón de hasta 15 pies.`,`Derribar: salvación de Destreza CD ${sheet.focusSaveDC} o queda Derribado.`],'manual','subclass',MONK_SUBCLASS.name)
  );
  if(input.level>=4)traits.push(trait('monk:level4:slow_fall','Caída lenta',`Reacción: reduce hasta ${sheet.slowFallReduction} puntos de daño de caída.`,['Reducción: 5 × nivel de Monje.'],'calculated'));
- for(const level of [4,8,12,16] as const){
+ for(const level of [4,8,12,16,19] as const){
   if(input.level<level)continue;
-  const choice=(level===4?input.level4Improvement:level===8?input.level8Improvement:level===12?input.level12Improvement:input.level16Improvement)!;
+  const choice=(level===4?input.level4Improvement:level===8?input.level8Improvement:level===12?input.level12Improvement:level===16?input.level16Improvement:input.level19Feat);
+  if(!choice)continue;
   const label=choice.mode==='feat'?ALTERNATIVE_FEATS[choice.feat!]:'Mejora de característica';
   const names:Record<Ability,string>={strength:'Fuerza',dexterity:'Destreza',constitution:'Constitución',intelligence:'Inteligencia',wisdom:'Sabiduría',charisma:'Carisma'};
   const summary=choice.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[choice.feat!]:choice.mode==='plus_two'?`+2 ${names[choice.first]}`:`+1 ${names[choice.first]} y +1 ${names[choice.second!]}`;
@@ -523,6 +568,8 @@ export function monkTraits(input:GuidedMonkInput,sheet:CalculatedMonk):TraitColl
  if(sheet.perfectFocus)traits.push(trait('monk:level15:perfect_focus','Concentración perfecta','Al tirar iniciativa sin usar Metabolismo extraordinario, recuperas puntos de concentración hasta tener 4 si tienes 3 o menos.',['No consume usos ni reduce los puntos que ya tengas.'],'calculated'));
  if(sheet.quiveringPalm)traits.push(trait('monk:level17:quivering_palm','Palma vibrante',`Al impactar sin armas, 4 puntos de concentración inician vibraciones durante ${input.level} días.`,['Solo una criatura puede estar afectada a la vez; puedes terminar las vibraciones sin daño en cualquier momento.','Para detonarlas, debes estar en el mismo plano que el objetivo y gastar una acción o sustituir uno de los ataques de tu acción de Ataque.',`Salvación de Constitución CD ${sheet.focusSaveDC}: 10d12 de fuerza si falla; mitad si supera.`],'partial','subclass',MONK_SUBCLASS.name));
  if(sheet.superiorDefense)traits.push(trait('monk:level18:superior_defense','Defensa superior','Al comienzo de tu turno, gasta 3 puntos de concentración para resistir todos los tipos de daño excepto fuerza.',['Dura 1 minuto o hasta que quedes Incapacitado.'],'manual'));
+ if(input.epicBoon)traits.push({...trait('monk:level19:epic_boon',EPIC_BOONS[input.epicBoon.id],WIZARD_EPIC_BOON_DESCRIPTIONS[input.epicBoon.id],input.epicBoon.id==='irresistible_offense'?[`Daño adicional con 20 natural: ${sheet.abilityScores[input.epicBoon.ability]}.`]:[],input.epicBoon.id==='truesight'?'calculated':'partial','feats','Monje · nivel 19'),level:19});
+ if(sheet.bodyAndMind)traits.push({...trait('monk:level20:body_mind','Cuerpo y mente','Destreza y Sabiduría aumentan 4 puntos cada una, hasta un máximo de 25.',[`DES ${sheet.abilityScores.dexterity} · SAB ${sheet.abilityScores.wisdom}.`],'calculated'),level:20});
  const species=input.species,source=SPECIES_NAMES[species];
  if(species==='human')traits.push(trait('species:human','Versatilidad humana','Habilidad y dote de origen adicionales; inspiración al terminar descanso largo.',[sheet.origin.humanFeat??'Dote elegida'],'partial','species',source));
  if(species==='dwarf')traits.push(trait('species:dwarf','Resistencia enana','PG máximos +1 por nivel y resistencia al veneno.',['Visión en la oscuridad 120 pies; ventaja situacional para evitar o terminar Envenenado; Sentido de la piedra.'],'partial','species',source));
