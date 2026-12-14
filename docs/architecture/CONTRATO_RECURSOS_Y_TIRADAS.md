@@ -20,3 +20,11 @@ Este documento complementa `ESTRUCTURA_HOJA_COMUN.md`, `ARQUITECTURA_MODULAR_SRD
 ## Entrega de actualizaciones
 
 Desde el paso 129, el formato de entrega es un ZIP incremental con archivos fuente completos, en sus rutas relativas al repositorio, para copia manual. No incluye aplicadores, comandos de sustitución ni operaciones automáticas de Git. Se revisan los archivos locales antes de reemplazarlos para no perder ediciones propias. El commit y la validación siguen siendo explícitos.
+
+## Paso 130: recursos propios de subclase y elección de daño
+
+- Un rasgo que consume un recurso compartido sin tirada propia (Golpe aturdidor) queda en Rasgos, con coste y CD calculada. Ataque adicional se muestra como número de ataques por acción de Ataque y no introduce gestión de turnos ni tiradas múltiples automáticas.
+- Golpes potenciados añade una elección de tipo de daño al golpe sin armas, no al resto de armas: normal (contundente) o fuerza. Es una elección de sesión, no un atributo persistente; se inyecta en el perfil proyectado de `BasicWeaponAttacks` antes de aplicar efectos de conjuros. No altera dados, característica o bonificación; no requiere que Artes marciales esté activa.
+- Plenitud corporal posee un contador propio por descanso largo y una tirada de curación en Recursos. Se guarda el número de usos gastados (`wholenessOfBodySpent`) desde nivel 6. El máximo se deriva de SAB (mínimo 1). Reducir SAB no devuelve usos ni invalida la ficha; el disponible se limita a cero. La curación usa el dado marcial vigente + SAB (mínimo 1), respeta PG máximos y no consume concentración ni dados de golpe. Se permite marcar usos manualmente y revertir una marca; la recuperación manual de usos no revierte curaciones.
+- La tarjeta de Plenitud corporal utiliza `WeaponRollCards` y distingue la tirada reglamentaria de los PG realmente recuperados. El descanso corto no repone este recurso; el largo sí. Los controles de dados de golpe no se reintroducen.
+- Se agrupan dos niveles de desarrollo por actualización, conservando el asistente de subida/bajada de un solo nivel y el ZIP de archivos completos sin aplicador.

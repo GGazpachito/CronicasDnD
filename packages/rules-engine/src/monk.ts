@@ -1,4 +1,4 @@
-/** Paso 129. Monje de niveles 1 a 4. Selección, proyección y estado de partida separados. */
+/** Paso 130. Monje de niveles 1 a 6. Selección, proyección y estado de partida separados. */
 import {ABILITIES,abilityModifiers,type Ability} from './abilities';
 import {SKILLS,SKILL_ABILITIES,calculateSkillBonuses,calculateSavingThrows,type Skill} from './proficiencies';
 import {calculateCharacterOrigin,type CharacterOriginSelection} from './character-origin';
@@ -26,10 +26,10 @@ import {applyFighterAbilityImprovement,type FighterAbilityImprovement} from './p
 import {ALTERNATIVE_FEATS,ALTERNATIVE_FEAT_DESCRIPTIONS} from './feats';
 export const MONK_SKILL_OPTIONS=['acrobatics','athletics','history','insight','religion','stealth'] as const satisfies readonly Skill[];
 export type GuidedMonkInput=CharacterOriginSelection & MonkInventoryInput & Readonly<{
- classId:'monk';level:1|2|3|4;level4Improvement?:FighterAbilityImprovement;subclass?:typeof MONK_SUBCLASS.id;levelHitPointRolls?:readonly number[];name:string;monkSkills:readonly Skill[];profile?:CharacterProfile;companions?:readonly CompanionSheet[];
+ classId:'monk';level:1|2|3|4|5|6;level4Improvement?:FighterAbilityImprovement;subclass?:typeof MONK_SUBCLASS.id;levelHitPointRolls?:readonly number[];name:string;monkSkills:readonly Skill[];profile?:CharacterProfile;companions?:readonly CompanionSheet[];
 }>;
 export type MonkDeathMarks=Readonly<{successes:readonly [boolean,boolean,boolean];failures:readonly [boolean,boolean,boolean]}>;
-export type MonkState=Readonly<{hitPointsCurrent:number;temporaryHitPoints:number;spentHitDice:number;heroicInspiration:boolean;manualDeathMarks?:MonkDeathMarks;focusRemaining?:number;uncannyMetabolismUsed?:boolean}>;
+export type MonkState=Readonly<{hitPointsCurrent:number;temporaryHitPoints:number;spentHitDice:number;heroicInspiration:boolean;manualDeathMarks?:MonkDeathMarks;focusRemaining?:number;uncannyMetabolismUsed?:boolean;wholenessOfBodySpent?:number}>;
 export type MonkSnapshot=Readonly<{schemaVersion:6;ruleset:'dnd-2024';input:GuidedMonkInput;monkState:MonkState}>;
 const DAMAGE_NAMES:Record<IncomingDamageType,string>={acid:'Ácido',bludgeoning:'Contundente',cold:'Frío',fire:'Fuego',force:'Fuerza',lightning:'Relámpago',necrotic:'Necrótico',piercing:'Perforante',poison:'Veneno',psychic:'Psíquico',radiant:'Radiante',slashing:'Cortante',thunder:'Trueno'};
 const advisory=(id:string,summary:string,explanation:string):RuleAdvisory=>({id:'monk:'+id,summary,explanation,source:'SRD 5.2.1'});
@@ -89,7 +89,7 @@ export function calculateMonk(input:GuidedMonkInput){
  return {level:input.level,abilityScores:scores,abilityModifiers:mods,proficiencyBonus:pb,skillBonuses,savingThrowBonuses,trainedSkills:origin.skills,trainedSaves,skillModes,saveModes,
   initiative:mods.dexterity+origin.initiativeBonus,initiativeMode:(armor?'disadvantage':'normal') as D20Mode,armorClass:ac.value,armorDescription:(useMonkFormula?'Defensa sin armadura: 10 + DES + SAB':armor?'Armadura equipada':'10 + DES')+(magicAC?' · mejoras mágicas':''),
   maximumHitPoints,hitDice:{total:input.level,die:8 as const},speedFeet:Math.max(0,origin.speedFeet+(unarmored?progression.unarmoredMovement:0)-(ac.heavyArmorStrengthRequirementUnmet?10:0)),size:origin.size,
-  inventory,martialArts,martialArtsDie:progression.martialArtsDie,focusMaximum:progression.focusMaximum,focusSaveDC:8+pb+mods.wisdom,subclass:input.subclass,slowFallReduction:input.level>=4?5*input.level:0,features:progression.features,origin,spells:origin.spells,damageImmunities,damageResistances,conditionImmunities:[] as string[],advisories:warnings,armorWorn:!!armor};
+  inventory,martialArts,martialArtsDie:progression.martialArtsDie,focusMaximum:progression.focusMaximum,focusSaveDC:8+pb+mods.wisdom,attacksPerAction:input.level>=5?2:1,empoweredStrikes:input.level>=6,wholenessOfBodyMaximum:input.level>=6?Math.max(1,mods.wisdom):0,subclass:input.subclass,slowFallReduction:input.level>=4?5*input.level:0,features:progression.features,origin,spells:origin.spells,damageImmunities,damageResistances,conditionImmunities:[] as string[],advisories:warnings,armorWorn:!!armor};
 }
 export type CalculatedMonk=ReturnType<typeof calculateMonk>;
 /** Un golpe sin armas es un ataque virtual, no un artículo de inventario. */
@@ -116,13 +116,16 @@ const INPUT_KEYS=['classId','level','subclass','levelHitPointRolls','level4Impro
 function record(raw:unknown,label:string):Record<string,unknown>{if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError(label+' inválido');return raw as Record<string,unknown>;}
 function onlyKeys(raw:Record<string,unknown>,keys:readonly string[],label:string){if(Object.keys(raw).some(k=>!keys.includes(k)))throw new RangeError(label+' contiene campos desconocidos');}
 function integer(n:unknown,min:number,max:number,label:string):number{if(typeof n!=='number'||!Number.isSafeInteger(n)||n<min||n>max)throw new RangeError(label+' inválido');return n;}
-export function initialMonkState(input:GuidedMonkInput):MonkState{return {hitPointsCurrent:calculateMonk(input).maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:input.species==='human',...(input.level>=2?{focusRemaining:monkProgression(input.level).focusMaximum,uncannyMetabolismUsed:false}:{})};}
+export function initialMonkState(input:GuidedMonkInput):MonkState{return {hitPointsCurrent:calculateMonk(input).maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:input.species==='human',...(input.level>=2?{focusRemaining:monkProgression(input.level).focusMaximum,uncannyMetabolismUsed:false}:{}),...(input.level>=6?{wholenessOfBodySpent:0}:{})};}
 export function validateMonkState(input:GuidedMonkInput,raw:unknown):MonkState{
  const s=record(raw,'Estado del Monje'),sheet=calculateMonk(input);
- onlyKeys(s,['hitPointsCurrent','temporaryHitPoints','spentHitDice','heroicInspiration','manualDeathMarks','focusRemaining','uncannyMetabolismUsed'],'Estado del Monje');
+ onlyKeys(s,['hitPointsCurrent','temporaryHitPoints','spentHitDice','heroicInspiration','manualDeathMarks','focusRemaining','uncannyMetabolismUsed','wholenessOfBodySpent'],'Estado del Monje');
  integer(s.hitPointsCurrent,0,sheet.maximumHitPoints,'PG actuales');integer(s.temporaryHitPoints,0,9999,'PG temporales');integer(s.spentHitDice,0,input.level,'Dados de golpe gastados');
  if(input.level>=2){integer(s.focusRemaining,0,sheet.focusMaximum,'Puntos de concentración');if(typeof s.uncannyMetabolismUsed!=='boolean')throw new RangeError('Estado de Metabolismo extraordinario inválido');}
  else if(s.focusRemaining!==undefined||s.uncannyMetabolismUsed!==undefined)throw new RangeError('Concentración no disponible en nivel 1');
+ // Se guardan usos gastados, no disponibles: un cambio de SAB no repone usos.
+ if(input.level>=6)integer(s.wholenessOfBodySpent,0,10,'Usos gastados de Plenitud corporal');
+ else if(s.wholenessOfBodySpent!==undefined)throw new RangeError('Plenitud corporal no disponible antes de nivel 6');
  if(typeof s.heroicInspiration!=='boolean')throw new RangeError('Inspiración heroica inválida');
  if(s.manualDeathMarks!==undefined){const marks=record(s.manualDeathMarks,'Salvaciones de muerte');onlyKeys(marks,['successes','failures'],'Salvaciones de muerte');for(const key of ['successes','failures'])if(!Array.isArray(marks[key])||(marks[key] as unknown[]).length!==3||(marks[key] as unknown[]).some(v=>typeof v!=='boolean'))throw new RangeError('Salvaciones de muerte inválidas');}
  return s as unknown as MonkState;
@@ -150,7 +153,7 @@ export function shortRestMonk(input:GuidedMonkInput,state:MonkState,rolls:readon
 }
 export function longRestMonk(input:GuidedMonkInput,state:MonkState):MonkState{
  validateMonkState(input,state);const {manualDeathMarks,...rest}=state;void manualDeathMarks;
- return {...rest,hitPointsCurrent:calculateMonk(input).maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:input.species==='human'||state.heroicInspiration,...(input.level>=2?{focusRemaining:monkProgression(input.level).focusMaximum,uncannyMetabolismUsed:false}:{})};
+ return {...rest,hitPointsCurrent:calculateMonk(input).maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:input.species==='human'||state.heroicInspiration,...(input.level>=2?{focusRemaining:monkProgression(input.level).focusMaximum,uncannyMetabolismUsed:false}:{}),...(input.level>=6?{wholenessOfBodySpent:0}:{})};
 }
 /** Los recursos se mutan exclusivamente mediante acciones explícitas y validadas. */
 export function adjustMonkFocus(input:GuidedMonkInput,state:MonkState,delta:-1|1):MonkState{
@@ -226,6 +229,48 @@ export function lowerMonkToLevelThree(input:GuidedMonkInput,state:MonkState){
  const out:MonkState={...state,hitPointsCurrent:preserveMissingHP(before,after,state),spentHitDice:Math.min(next.level,state.spentHitDice),focusRemaining:Math.max(0,state.focusRemaining!-(before.focusMaximum-after.focusMaximum))};
  validateMonkState(next,out);return {input:next,state:out};
 }
+/** Progresión de niveles sin elecciones adicionales. Conserva los usos y el daño. */
+function advanceMonkWithoutChoice(input:GuidedMonkInput,state:MonkState,target:5|6,hitDieRoll:number){
+ if(input.level!==target-1)throw new RangeError(`La transición es exclusivamente del nivel ${target-1} al ${target}`);
+ validateMonkState(input,state);
+ const next:GuidedMonkInput={...input,level:target,levelHitPointRolls:appendLevelHitPointRoll(input.level,input.levelHitPointRolls,8,5,hitDieRoll)};
+ const before=calculateMonk(input),after=calculateMonk(next);
+ const out:MonkState={...state,hitPointsCurrent:preserveMissingHP(before,after,state),focusRemaining:state.focusRemaining!+after.focusMaximum-before.focusMaximum,...(target===6?{wholenessOfBodySpent:0}:{})};
+ validateMonkState(next,out);return {input:next,state:out};
+}
+export function advanceMonkToLevelFive(input:GuidedMonkInput,state:MonkState,hitDieRoll=5){return advanceMonkWithoutChoice(input,state,5,hitDieRoll);}
+export function advanceMonkToLevelSix(input:GuidedMonkInput,state:MonkState,hitDieRoll=5){return advanceMonkWithoutChoice(input,state,6,hitDieRoll);}
+function lowerMonkWithoutChoice(input:GuidedMonkInput,state:MonkState,target:4|5){
+ if(input.level!==target+1)throw new RangeError(`La transición es exclusivamente del nivel ${target+1} al ${target}`);
+ validateMonkState(input,state);
+ const next:GuidedMonkInput={...input,level:target,levelHitPointRolls:input.levelHitPointRolls!.slice(0,target-1)};
+ const before=calculateMonk(input),after=calculateMonk(next);
+ const {wholenessOfBodySpent,...rest}=state;void wholenessOfBodySpent;
+ const out:MonkState={...rest,hitPointsCurrent:preserveMissingHP(before,after,state),spentHitDice:Math.min(target,state.spentHitDice),focusRemaining:Math.max(0,state.focusRemaining!-(before.focusMaximum-after.focusMaximum))};
+ validateMonkState(next,out);return {input:next,state:out};
+}
+export function lowerMonkToLevelFour(input:GuidedMonkInput,state:MonkState){return lowerMonkWithoutChoice(input,state,4);}
+export function lowerMonkToLevelFive(input:GuidedMonkInput,state:MonkState){return lowerMonkWithoutChoice(input,state,5);}
+/** Golpes potenciados: el tipo puede cambiar incluso si el equipo desactiva Artes marciales. */
+export function monkUnarmedDamageType(sheet:CalculatedMonk,force:boolean):'Contundente'|'Fuerza'{return sheet.empoweredStrikes&&force?'Fuerza':'Contundente';}
+export function monkWholenessRemaining(sheet:CalculatedMonk,state:MonkState){return Math.max(0,sheet.wholenessOfBodyMaximum-(state.wholenessOfBodySpent??0));}
+/** Ajuste explícito del recurso propio, independiente de concentración. */
+export function adjustMonkWholeness(input:GuidedMonkInput,state:MonkState,delta:-1|1):MonkState{
+ validateMonkState(input,state);
+ if(input.level<6||delta!==-1&&delta!==1)throw new RangeError('Ajuste de Plenitud corporal inválido');
+ const sheet=calculateMonk(input),spent=state.wholenessOfBodySpent!;
+ if(delta===-1&&monkWholenessRemaining(sheet,state)===0||delta===1&&spent===0)throw new RangeError('No se puede ajustar ese uso de Plenitud corporal');
+ return {...state,wholenessOfBodySpent:spent-delta};
+}
+/** Acción adicional de Mano Abierta; el dado se suministra para permitir pruebas deterministas. */
+export function healMonkWholeness(input:GuidedMonkInput,state:MonkState,roll:number){
+ validateMonkState(input,state);
+ if(input.level<6)throw new RangeError('Plenitud corporal no disponible');
+ const sheet=calculateMonk(input),die=integer(roll,1,sheet.martialArtsDie,'Dado de Artes marciales'),bonus=sheet.abilityModifiers.wisdom;
+ const total=Math.max(1,die+bonus),next=adjustMonkWholeness(input,state,-1);
+ const hitPointsCurrent=Math.min(sheet.maximumHitPoints,state.hitPointsCurrent+total);
+ return {state:{...next,hitPointsCurrent},dice:[die],bonus,total,healed:hitPointsCurrent-state.hitPointsCurrent};
+}
 /** Tirada de reacción: no aplica daño, no consume concentración ni controla turnos. */
 export function monkDeflectReduction(input:GuidedMonkInput,roll:number){
  const sheet=calculateMonk(input);
@@ -244,6 +289,13 @@ export function redirectMonkAttack(input:GuidedMonkInput,state:MonkState,rolls:r
  return {state:adjustMonkFocus(input,state,-1),dice,bonus,total:Math.max(0,dice.reduce((sum,n)=>sum+n,bonus)),saveDC:sheet.focusSaveDC};
 }
 export function previewMonkLevelDown(input:GuidedMonkInput,state:MonkState):LevelDownSummary{
+ if(input.level===5||input.level===6){
+  const next=input.level===6?lowerMonkToLevelFive(input,state):lowerMonkToLevelFour(input,state),before=calculateMonk(input),after=calculateMonk(next.input);
+  return {className:'Monje',fromLevel:input.level,toLevel:next.input.level,
+   lost:input.level===6?[{title:'Golpes potenciados',description:'Se retira la opción de daño de fuerza en golpes sin armas.'},{title:'Plenitud corporal',description:'Se retiran su curación y usos propios.'}]:[{title:'Ataque adicional',description:'Un ataque por acción de Ataque.'},{title:'Golpe aturdidor',description:'Se retira la técnica de concentración.'}],
+   changes:[{title:'Puntos de golpe',description:`Máximos ${before.maximumHitPoints} → ${after.maximumHitPoints}; actuales ${state.hitPointsCurrent} → ${next.state.hitPointsCurrent}.`},{title:'Dados de golpe',description:`Total ${input.level} → ${next.input.level}.`},{title:'Concentración',description:`${state.focusRemaining}/${before.focusMaximum} → ${next.state.focusRemaining}/${after.focusMaximum}.`},{title:'Artes marciales y competencia',description:`d${before.martialArtsDie} → d${after.martialArtsDie}; +${before.proficiencyBonus} → +${after.proficiencyBonus}.`},{title:'Velocidad y CD',description:`${before.speedFeet} → ${after.speedFeet} pies; CD ${before.focusSaveDC} → ${after.focusSaveDC}.`},{title:'Caída lenta',description:`${before.slowFallReduction} → ${after.slowFallReduction} puntos.`}],
+   preserved:['Origen, subclase, dote de nivel 4, equipo, perfil y compañeros.','Metabolismo extraordinario, PG temporales, inspiración y marcadores de salvación de muerte.']};
+ }
  if(input.level===4){
   const next=lowerMonkToLevelThree(input,state),before=calculateMonk(input),after=calculateMonk(next.input);
   const choice=input.level4Improvement!;
@@ -258,14 +310,14 @@ export function previewMonkLevelDown(input:GuidedMonkInput,state:MonkState):Leve
  return {className:'Monje',fromLevel:2,toLevel:1,lost:[{title:'Concentración del Monje',description:'Se retiran los puntos de concentración y sus tres técnicas.'},{title:'Movimiento sin armadura',description:'Se retira el incremento de velocidad de 10 pies.'},{title:'Metabolismo extraordinario',description:'Se elimina su uso por descanso largo.'}],changes:[{title:'Puntos de golpe',description:`Máximos ${before.maximumHitPoints} → ${after.maximumHitPoints}; actuales ${state.hitPointsCurrent} → ${next.state.hitPointsCurrent}.`},{title:'Dados de golpe',description:'Total 2 → 1.'},{title:'Velocidad',description:`${before.speedFeet} → ${after.speedFeet} pies.`}],preserved:['Origen, competencias, inventario, perfil y compañeros.','PG temporales, inspiración y marcadores de salvación de muerte.']};
 }
 export function monkTraits(input:GuidedMonkInput,sheet:CalculatedMonk):TraitCollection{
- const trait=(id:string,title:string,summary:string,details:readonly string[],automation:CharacterTrait['automation']='manual',group:CharacterTrait['group']='class',source='Monje'):CharacterTrait=>({id,title,summary,details,automation,group,source,...(group==='class'||group==='subclass'?{level:id.startsWith('monk:level4:')?4:id.startsWith('monk:level3:')?3:id.startsWith('monk:level2:')?2:1}:{})});
- const traits:CharacterTrait[]=[trait('monk:martial_arts','Artes marciales','Golpe sin armas adicional y ataques con armas de Monje usando el dado marcial.',['Dado de Artes marciales: d6. Armas: sencillas cuerpo a cuerpo y marciales cuerpo a cuerpo ligeras.','Sin armadura, escudo ni armas incompatibles, puedes usar Destreza en lugar de Fuerza en ataque, daño y CD de agarre/empujón. Puedes hacer un golpe sin armas con tu acción adicional.'],'partial'),trait('monk:unarmored_defense','Defensa sin armadura','CA de base 10 + Destreza + Sabiduría sin armadura ni escudo.',['Se recalcula al modificar atributos o equipo. No se acumulan fórmulas base de CA.'],'calculated'),trait('monk:training','Competencias','Armas sencillas y marciales ligeras; salvaciones de Fuerza y Destreza.',['No tienes entrenamiento con armaduras ni escudos.',...Array.from(sheet.origin.tools).map(t=>TOOL_NAMES[t])],'calculated')];
+ const trait=(id:string,title:string,summary:string,details:readonly string[],automation:CharacterTrait['automation']='manual',group:CharacterTrait['group']='class',source='Monje'):CharacterTrait=>({id,title,summary,details,automation,group,source,...(group==='class'||group==='subclass'?{level:id.startsWith('monk:level6:')?6:id.startsWith('monk:level5:')?5:id.startsWith('monk:level4:')?4:id.startsWith('monk:level3:')?3:id.startsWith('monk:level2:')?2:1}:{})});
+ const traits:CharacterTrait[]=[trait('monk:martial_arts','Artes marciales','Golpe sin armas adicional y ataques con armas de Monje usando el dado marcial.',[`Dado de Artes marciales: d${sheet.martialArtsDie}. Armas: sencillas cuerpo a cuerpo y marciales cuerpo a cuerpo ligeras.`,'Sin armadura, escudo ni armas incompatibles, puedes usar Destreza en lugar de Fuerza en ataque, daño y CD de agarre/empujón. Puedes hacer un golpe sin armas con tu acción adicional.'],'partial'),trait('monk:unarmored_defense','Defensa sin armadura','CA de base 10 + Destreza + Sabiduría sin armadura ni escudo.',['Se recalcula al modificar atributos o equipo. No se acumulan fórmulas base de CA.'],'calculated'),trait('monk:training','Competencias','Armas sencillas y marciales ligeras; salvaciones de Fuerza y Destreza.',['No tienes entrenamiento con armaduras ni escudos.',...Array.from(sheet.origin.tools).map(t=>TOOL_NAMES[t])],'calculated')];
  if(input.level>=2)traits.push(
   trait('monk:level2:focus','Concentración del Monje',`${sheet.focusMaximum} puntos de concentración · CD ${sheet.focusSaveDC}.`,['Recuperas todos los puntos al finalizar un descanso corto o largo.','CD de salvación: 8 + competencia + Sabiduría.'],'calculated'),
   trait('monk:level2:flurry','Ráfaga de golpes','1 punto · Acción adicional: dos golpes sin armas.',['Utiliza el ataque sin armas para cada golpe.'],'manual'),
   trait('monk:level2:patient','Defensa paciente','Acción adicional: Destrabarse.',['Por 1 punto de concentración, Destrabarse y Esquivar como una misma acción adicional.'],'manual'),
   trait('monk:level2:wind','Paso del viento','Acción adicional: Correr.',['Por 1 punto de concentración, Destrabarse y Correr como una misma acción adicional; distancia de salto duplicada durante el turno.'],'manual'),
-  trait('monk:level2:movement','Movimiento sin armadura','+10 pies a la velocidad sin armadura ni escudo.',[],'calculated'),
+  trait('monk:level2:movement','Movimiento sin armadura',`+${monkProgression(input.level).unarmoredMovement} pies a la velocidad sin armadura ni escudo.`,[],'calculated'),
   trait('monk:level2:metabolism','Metabolismo extraordinario','Al tirar iniciativa, recupera todos los puntos de concentración y PG iguales a nivel de Monje + dado de Artes marciales.',['Un uso por descanso largo.'],'partial')
  );
  if(input.level>=3)traits.push(
@@ -280,6 +332,14 @@ export function monkTraits(input:GuidedMonkInput,sheet:CalculatedMonk):TraitColl
   traits.push(trait('monk:level4:slow_fall','Caída lenta',`Reacción: reduce hasta ${sheet.slowFallReduction} puntos de daño de caída.`,['Reducción: 5 × nivel de Monje.'],'calculated'));
   traits.push({...trait('monk:level4:improvement',label,summary,choice.mode==='feat'&&choice.feat==='grappler'?[`+1 ${names[choice.first]}.`]:[],choice.mode==='feat'&&(choice.feat==='grappler'||choice.feat==='savage_attacker'||choice.feat==='magic_initiate')?'partial':'calculated','feats','Monje · nivel 4'),level:4});
  }
+ if(input.level>=5)traits.push(
+  trait('monk:level5:extra_attack','Ataque adicional','Dos ataques cuando realizas la acción de Ataque en tu turno.',[],'manual'),
+  trait('monk:level5:stunning_strike','Golpe aturdidor',`1 punto de concentración · Salvación de Constitución CD ${sheet.focusSaveDC}.`,['Una vez por turno, al impactar con un arma de Monje o golpe sin armas.','Fallo: Aturdido hasta el inicio de tu siguiente turno. Éxito: velocidad a la mitad hasta entonces y ventaja en la siguiente tirada de ataque contra el objetivo durante ese plazo.'],'manual')
+ );
+ if(input.level>=6)traits.push(
+  trait('monk:level6:empowered_strikes','Golpes potenciados','Los golpes sin armas pueden causar daño de fuerza o su tipo habitual.',[],'partial'),
+  trait('monk:level6:wholeness','Plenitud corporal',`Acción adicional: recupera 1d${sheet.martialArtsDie} + SAB PG (mínimo 1).`,[`${sheet.wholenessOfBodyMaximum} usos por descanso largo (modificador de Sabiduría, mínimo 1).`],'partial','subclass',MONK_SUBCLASS.name)
+ );
  const species=input.species,source=SPECIES_NAMES[species];
  if(species==='human')traits.push(trait('species:human','Versatilidad humana','Habilidad y dote de origen adicionales; inspiración al terminar descanso largo.',[sheet.origin.humanFeat??'Dote elegida'],'partial','species',source));
  if(species==='dwarf')traits.push(trait('species:dwarf','Resistencia enana','PG máximos +1 por nivel y resistencia al veneno.',['Visión en la oscuridad 120 pies; ventaja situacional para evitar o terminar Envenenado; Sentido de la piedra.'],'partial','species',source));

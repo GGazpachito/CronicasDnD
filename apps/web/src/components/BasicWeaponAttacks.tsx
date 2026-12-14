@@ -13,7 +13,7 @@ import {rollAdditionalAttackDamage,type AdditionalAttackDamage} from '../../../.
 import AttackDamageOptions from './AttackDamageOptions';
 const sign=(n:number)=>n>=0?`+${n}`:String(n);
 /** Tiradas de armas realmente equipadas, con bonificaciones pasivas automáticas. */
-export default function BasicWeaponAttacks({inventory,scores,proficiency,mode,martialTrained=false,additionalDamage,characterLevel=1,attackProfiles,controls,footerNote}:{inventory:InventoryState;scores:AbilityScores;proficiency:number;mode:D20Mode;martialTrained?:boolean;additionalDamage?:AdditionalAttackDamage;characterLevel?:number;attackProfiles?:readonly SheetAttackProfile[];controls?:ReactNode;footerNote?:string}){
+export default function BasicWeaponAttacks({inventory,scores,proficiency,mode,martialTrained=false,additionalDamage,characterLevel=1,attackProfiles,controls,footerNote,unarmedDamageType='Contundente',onUnarmedDamageTypeChange}:{inventory:InventoryState;scores:AbilityScores;proficiency:number;mode:D20Mode;martialTrained?:boolean;additionalDamage?:AdditionalAttackDamage;characterLevel?:number;attackProfiles?:readonly SheetAttackProfile[];controls?:ReactNode;footerNote?:string;unarmedDamageType?:'Contundente'|'Fuerza';onUnarmedDamageTypeChange?:(force:boolean)=>void}){
  const [results,setResults]=useState<WeaponRollCard[]>([]);
  const [error,setError]=useState('');
  const [critical,setCritical]=useState(false);
@@ -28,10 +28,10 @@ export default function BasicWeaponAttacks({inventory,scores,proficiency,mode,ma
   {controls}<ActiveSpellAttackSummary/><WeaponSpellEffectTargets weapons={targets}/><SpellHitOptions kind="weapon" omitted={omitted} onOmit={setOmitted}/>{profiles.length===0&&<p className="overview-panel-note">Equipa un arma desde Equipo para realizar aquí sus tiradas, incluidas las armas mágicas que lleves puestas.</p>}
   {profiles.map(profile=>{
    const stats=profile.weaponId==='unarmed'?undefined:WEAPON_STATS[profile.weaponId];
-   const projected=projectSpellWeapon({...profile,abilityModifier:Math.floor((scores[profile.ability]-10)/2),damageType:stats?weaponDamageLabel(stats.damageType):'Contundente',melee:stats?stats.kind==='melee':true},scores,characterLevel,effects,targets);
+   const projected=projectSpellWeapon({...profile,abilityModifier:Math.floor((scores[profile.ability]-10)/2),damageType:stats?weaponDamageLabel(stats.damageType):unarmedDamageType,melee:stats?stats.kind==='melee':true},scores,characterLevel,effects,targets);
    const {selectionId,name,attackBonus,damageBonus,damageDice,fixedDamage}=projected;
    const damage=damageDice?`${damageDice.count}d${damageDice.sides}`:String(fixedDamage);
-   return <div className="overview-record" key={selectionId}><span><strong>{name}</strong><small>Ataque {sign(attackBonus)} · daño {damage} {sign(damageBonus)} · {projected.damageType}</small>{[...profile.notes,...projected.notes].map(note=><small key={note}>{note}</small>)}</span>
+   return <div className="overview-record" key={selectionId}><span><strong>{name}</strong><small>Ataque {sign(attackBonus)} · daño {damage} {sign(damageBonus)} · {projected.damageType}</small>{[...profile.notes,...projected.notes].map(note=><small key={note}>{note}</small>)}{profile.weaponId==='unarmed'&&onUnarmedDamageTypeChange&&<small><label><input type="checkbox" checked={unarmedDamageType==='Fuerza'} onChange={e=>onUnarmedDamageTypeChange(e.target.checked)}/> Daño de fuerza</label></small>}</span>
     <span className="overview-roll-actions"><button type="button" className="overview-roll-button" onClick={()=>{try{setResults([weaponAttackCard(`${name} · Ataque`,rollD20(attackBonus,profile.attackMode??'normal',mode))]);setError('');}catch(e){setResults([]);setError(e instanceof Error?e.message:'Error de tirada');}}}>Atacar</button>
      <button type="button" className="overview-roll-button" onClick={()=>{try{const dice=damageDice?Array.from({length:damageDice.count*(critical?2:1)},()=>rollDie(damageDice.sides)):[];const extra=rollAdditionalAttackDamage(additionalDamage,extraType,critical);
  const baseTotal=Math.max(0,dice.reduce((a,b)=>a+b,fixedDamage)+damageBonus);const reduced=reduceWeaponHit(applicable,baseTotal);

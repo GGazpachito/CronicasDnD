@@ -1,8 +1,11 @@
 'use client';
+import {useState} from 'react';
 import type {D20Mode} from '../../../../packages/rules-engine/src/d20';
-import {monkAttackProfiles,type CalculatedMonk} from '../../../../packages/rules-engine/src/monk';
+import {monkAttackProfiles,monkUnarmedDamageType,type CalculatedMonk} from '../../../../packages/rules-engine/src/monk';
 import BasicWeaponAttacks from './BasicWeaponAttacks';
-/** Perfil automático: sin selectores de característica, dado o aplicación de Artes marciales. */
+/** Perfil automático. Golpes potenciados añade solamente la elección del tipo de daño. */
 export default function MonkAttackPanel({sheet,mode}:{sheet:CalculatedMonk;mode:D20Mode}){
- return <BasicWeaponAttacks inventory={sheet.inventory} scores={sheet.abilityScores} proficiency={sheet.proficiencyBonus} mode={mode} characterLevel={sheet.level} attackProfiles={monkAttackProfiles(sheet)} footerNote={sheet.martialArts?`Artes marciales · d${sheet.martialArtsDie}`:'Artes marciales inactivas con el equipo actual.'}/>;
+ const [force,setForce]=useState(false);
+ const note=sheet.martialArts?`Artes marciales · d${sheet.martialArtsDie}`:'Artes marciales inactivas con el equipo actual.';
+ return <BasicWeaponAttacks inventory={sheet.inventory} scores={sheet.abilityScores} proficiency={sheet.proficiencyBonus} mode={mode} characterLevel={sheet.level} attackProfiles={monkAttackProfiles(sheet)} unarmedDamageType={monkUnarmedDamageType(sheet,force)} onUnarmedDamageTypeChange={sheet.empoweredStrikes?setForce:undefined} footerNote={note+(sheet.attacksPerAction>1?' · 2 ataques por acción de Ataque.':'')}/>;
 }

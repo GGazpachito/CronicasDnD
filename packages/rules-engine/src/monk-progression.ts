@@ -1,6 +1,6 @@
-/** Tabla de referencia SRD 5.2.1, pp. 49–52. Niveles 1 a 4 jugables en el paso 129. */
+/** Tabla de referencia SRD 5.2.1, pp. 49–52. Niveles 1 a 6 jugables en el paso 130. */
 import {proficiencyBonus} from './abilities';
-export const MONK_IMPLEMENTED_MAX_LEVEL=4 as const;
+export const MONK_IMPLEMENTED_MAX_LEVEL=6 as const;
 export const MONK_SUBCLASS={id:'open_hand',name:'Guerrero de la Mano Abierta',levels:[3,6,11,17]} as const;
 const FEATURES=[
  ['Artes marciales','Defensa sin armadura'],
