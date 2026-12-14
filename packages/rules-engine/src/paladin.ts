@@ -1,0 +1,123 @@
+/** Paso 139. Paladín de nivel 1. Selección, proyección y estado de partida separados. */
+import {ABILITIES,abilityModifiers,type Ability} from './abilities';
+import {SKILLS,calculateSkillBonuses,calculateSavingThrows,type Skill} from './proficiencies';
+import {calculateCharacterOrigin,type CharacterOriginSelection} from './character-origin';
+import {paladinInventory,type PaladinInventoryInput} from './paladin-inventory';
+import {PALADIN_IMPLEMENTED_MAX_LEVEL,paladinProgression} from './paladin-progression';
+import {validateCharacterProfile,type CharacterProfile} from './character-profile';
+import {validateCompanionSheets,type CompanionSheet} from './companions';
+import {equippedArmor,hasEquippedShield} from './inventory';
+import {ARMORS,calculateArmorClass} from './defense';
+import {MASTERY_EXPLANATIONS} from './rules-explanations';
+import {collectMagicWardBonuses} from './magic-wards';
+import {collectDamageDefenses} from './damage-defenses';
+import {basicEquippedWeaponProfiles,type SheetAttackProfile} from './basic-weapon-profile';
+import {WEAPONS,type WeaponId} from './martial';
+import {PALADIN_LEVEL_ONE_IDS} from './paladin-spells';
+import type {D20Mode} from './d20';
+import type {IncomingDamageType} from './incoming';
+import type {RuleAdvisory} from './rule-advisories';
+import type {TraitCollection,CharacterTrait} from './traits';
+import {BACKGROUNDS,SPECIES_NAMES} from './guided';
+import {TOOL_NAMES} from './origin-feats';
+export const PALADIN_SKILL_OPTIONS=['athletics','insight','intimidation','medicine','persuasion','religion'] as const satisfies readonly Skill[];
+export type GuidedPaladinInput=CharacterOriginSelection & PaladinInventoryInput & Readonly<{
+ classId:'paladin';level:1;name:string;paladinSkills:readonly Skill[];weaponMasteries:readonly WeaponId[];preparedIds:readonly string[];profile?:CharacterProfile;companions?:readonly CompanionSheet[];
+}>;
+export type PaladinDeathMarks=Readonly<{successes:readonly [boolean,boolean,boolean];failures:readonly [boolean,boolean,boolean]}>;
+export type PaladinState=Readonly<{hitPointsCurrent:number;temporaryHitPoints:number;layOnHandsRemaining:number;spellSlotsRemaining:number;heroicInspiration:boolean;manualDeathMarks?:PaladinDeathMarks}>;
+export type PaladinSnapshot=Readonly<{schemaVersion:7;ruleset:'dnd-2024';input:GuidedPaladinInput;paladinState:PaladinState}>;
+const DAMAGE_NAMES:Record<IncomingDamageType,string>={acid:'Ácido',bludgeoning:'Contundente',cold:'Frío',fire:'Fuego',force:'Fuerza',lightning:'Relámpago',necrotic:'Necrótico',piercing:'Perforante',poison:'Veneno',psychic:'Psíquico',radiant:'Radiante',slashing:'Cortante',thunder:'Trueno'};
+const advisory=(id:string,summary:string,explanation:string):RuleAdvisory=>({id:'paladin:'+id,summary,explanation,source:'SRD 5.2.1'});
+export function defaultPaladinInput():GuidedPaladinInput{return {classId:'paladin',level:1,name:'',background:'soldier',species:'human',assignedAbilities:{strength:15,dexterity:10,constitution:13,intelligence:8,wisdom:12,charisma:14},abilityGenerationMethod:'standard_array',increaseMode:'two_plus_one',plusTwoAbility:'strength',plusOneAbility:'constitution',paladinSkills:['insight','persuasion'],weaponMasteries:['longsword','javelin'],preparedIds:['heroism','searing_smite'],equipmentChoice:'equipment',backgroundEquipment:{startingPackage:'a',gamingSet:'dice_set'},humanSize:'medium',humanSkill:'perception',humanFeat:'alert'};}
+export function calculatePaladin(input:GuidedPaladinInput){
+ if(!input||typeof input!=='object'||input.classId!=='paladin'||!Number.isInteger(input.level)||input.level<1||input.level>PALADIN_IMPLEMENTED_MAX_LEVEL)throw new RangeError('Paladín: nivel no implementado');
+ if(typeof input.name!=='string'||!input.name.trim()||input.name.length>120)throw new RangeError('Introduce un nombre válido');
+ if(!Array.isArray(input.paladinSkills)||input.paladinSkills.length!==2||new Set(input.paladinSkills).size!==2||input.paladinSkills.some(s=>!SKILLS.includes(s)))throw new RangeError('Elige dos habilidades distintas');
+ if(!Array.isArray(input.weaponMasteries)||input.weaponMasteries.length!==2||new Set(input.weaponMasteries).size!==2||input.weaponMasteries.some(w=>!Object.hasOwn(WEAPONS,w)))throw new RangeError('Elige dos maestrías de armas distintas');
+ if(!Array.isArray(input.preparedIds)||new Set(input.preparedIds).size!==input.preparedIds.length||input.preparedIds.some(id=>!(PALADIN_LEVEL_ONE_IDS as readonly string[]).includes(id)))throw new RangeError('Conjuros preparados inválidos');
+ if(input.profile!==undefined)validateCharacterProfile(input.profile);
+ if(input.companions!==undefined)validateCompanionSheets(input.companions);
+ const origin=calculateCharacterOrigin(input,input.level,input.paladinSkills,[]);
+ const progression=paladinProgression(input.level),scores=origin.scores,mods=abilityModifiers(scores),pb=progression.proficiencyBonus;
+ const inventory=paladinInventory(input),armor=equippedArmor(inventory),shield=hasEquippedShield(inventory);
+ const magicBonuses=collectMagicWardBonuses(inventory.magicItems);
+ const magicAC=magicBonuses.reduce((sum,b)=>sum+b.armorClass,0),magicSave=magicBonuses.reduce((sum,b)=>sum+b.savingThrows,0);
+ const ac=calculateArmorClass({strengthScore:scores.strength,dexterityScore:armor&&ARMORS[armor].type==='heavy'?10:scores.dexterity,armor,shieldEquipped:shield,shieldTrained:true,additionalBonus:magicAC});
+ const trainedSaves=new Set<Ability>(['wisdom','charisma']);
+ const savingThrowBonuses={...calculateSavingThrows(scores,input.level,{savingThrows:[...trainedSaves]})};for(const ability of ABILITIES)savingThrowBonuses[ability]+=magicSave;
+ const skillBonuses=calculateSkillBonuses(scores,input.level,{skills:[...origin.skills]});
+ const skillModes=Object.fromEntries(SKILLS.map(skill=>[skill,skill==='stealth'&&ac.stealthDisadvantageFromArmor?'disadvantage':'normal'])) as Record<Skill,D20Mode>;
+ const saveModes=Object.fromEntries(ABILITIES.map(a=>[a,'normal'])) as Record<Ability,D20Mode>;
+ const warnings:RuleAdvisory[]=origin.warnings.map((w,i)=>advisory('origin:'+i,'Competencia o dote de origen',w));
+ if(input.paladinSkills.some(s=>!(PALADIN_SKILL_OPTIONS as readonly Skill[]).includes(s)))warnings.push(advisory('skills','Habilidad fuera de la lista recomendada','El SRD recomienda dos habilidades de la lista de Paladín. Tu elección queda registrada.'));
+ if(input.preparedIds.length!==progression.prepared)warnings.push(advisory('prepared','Conjuros preparados',`Referencia SRD: ${progression.prepared}; seleccionados: ${input.preparedIds.length}.`));
+ if(ac.heavyArmorStrengthRequirementUnmet)warnings.push(advisory('strength','Requisito de Fuerza de la armadura','Velocidad reducida 10 pies.'));
+ const grants=collectDamageDefenses({species:input.species,inventory});
+ const damageImmunities=[...new Set(grants.filter(g=>g.kind==='immunity').map(g=>DAMAGE_NAMES[g.damageType]))];
+ const damageResistances=[...new Set(grants.filter(g=>g.kind==='resistance').map(g=>DAMAGE_NAMES[g.damageType]))].filter(name=>!damageImmunities.includes(name));
+ const maximumHitPoints=Math.max(1,10+mods.constitution)+origin.bonusHitPointsPerLevel;
+ return {level:input.level,abilityScores:scores,abilityModifiers:mods,proficiencyBonus:pb,skillBonuses,savingThrowBonuses,trainedSkills:origin.skills,trainedSaves,skillModes,saveModes,
+  initiative:mods.dexterity+origin.initiativeBonus,initiativeMode:'normal' as D20Mode,armorClass:ac.value,armorDescription:(armor?'Armadura equipada':'10 + DES')+(shield?' · escudo':'')+(magicAC?' · mejoras mágicas':''),
+  maximumHitPoints,hitDice:{total:input.level,die:10 as const},speedFeet:Math.max(0,origin.speedFeet-(ac.heavyArmorStrengthRequirementUnmet?10:0)),size:origin.size,
+  inventory,weaponMasteries:input.weaponMasteries,layOnHandsMaximum:progression.layOnHandsMaximum,slotMaximum:progression.slots[0],preparedMaximum:progression.prepared,spellAttackBonus:pb+mods.charisma,spellSaveDC:8+pb+mods.charisma,features:progression.features,origin,spells:origin.spells,damageImmunities,damageResistances,conditionImmunities:[] as string[],advisories:warnings,armorWorn:!!armor};
+}
+export type CalculatedPaladin=ReturnType<typeof calculatePaladin>;
+/** Maestrías pasivas identificadas por arma; no adjudican efectos sobre objetivos. */
+export function paladinAttackProfiles(sheet:CalculatedPaladin):readonly SheetAttackProfile[]{
+ const m=sheet.abilityModifiers.strength;
+ return [{selectionId:'paladin:unarmed',weaponId:'unarmed',name:'Golpe sin armas',ability:'strength',trained:true,attackBonus:m+sheet.proficiencyBonus,damageBonus:m,damageDice:null,fixedDamage:1,magicEnhancement:0,notes:[`Agarre o empujón: CD ${8+sheet.proficiencyBonus+m}.`]},...basicEquippedWeaponProfiles(sheet.inventory,sheet.abilityScores,sheet.proficiencyBonus,true).map(p=>{const ability=p.weaponId==='dart'&&sheet.abilityModifiers.strength>sheet.abilityModifiers.dexterity?'strength':p.ability;const bonus=sheet.abilityModifiers[ability];return {...p,ability,attackBonus:bonus+sheet.proficiencyBonus+p.magicEnhancement,damageBonus:bonus+p.magicEnhancement,notes:[...p.notes,...(sheet.weaponMasteries.includes(p.weaponId)?[`Maestría: ${WEAPONS[p.weaponId].mastery}${WEAPONS[p.weaponId].mastery==='Topple'?` · CD ${8+sheet.proficiencyBonus+bonus}`:''}`]:[])]};})];
+}
+const INPUT_KEYS=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','paladinSkills','weaponMasteries','preparedIds','equipmentChoice','backgroundEquipment','inventoryActions','backgroundMagicInitiate','humanSkill','humanFeat','humanFeatDetails','humanSize','elfLineage','elfSenseSkill','elfSpellAbility','profile','companions'];
+function record(raw:unknown,label:string):Record<string,unknown>{if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError(label+' inválido');return raw as Record<string,unknown>;}
+function onlyKeys(raw:Record<string,unknown>,keys:readonly string[],label:string){if(Object.keys(raw).some(k=>!keys.includes(k)))throw new RangeError(label+' contiene campos desconocidos');}
+function integer(n:unknown,min:number,max:number,label:string):number{if(typeof n!=='number'||!Number.isSafeInteger(n)||n<min||n>max)throw new RangeError(label+' inválido');return n;}
+export function initialPaladinState(input:GuidedPaladinInput):PaladinState{return {hitPointsCurrent:calculatePaladin(input).maximumHitPoints,temporaryHitPoints:0,layOnHandsRemaining:5,spellSlotsRemaining:2,heroicInspiration:input.species==='human'};}
+export function validatePaladinState(input:GuidedPaladinInput,raw:unknown):PaladinState{
+ const s=record(raw,'Estado del Paladín'),sheet=calculatePaladin(input);
+ onlyKeys(s,['hitPointsCurrent','temporaryHitPoints','layOnHandsRemaining','spellSlotsRemaining','heroicInspiration','manualDeathMarks'],'Estado del Paladín');
+ integer(s.hitPointsCurrent,0,sheet.maximumHitPoints,'PG actuales');integer(s.temporaryHitPoints,0,9999,'PG temporales');integer(s.layOnHandsRemaining,0,sheet.layOnHandsMaximum,'Imposición de manos');integer(s.spellSlotsRemaining,0,sheet.slotMaximum,'Espacios de conjuro');
+ if(typeof s.heroicInspiration!=='boolean')throw new RangeError('Inspiración heroica inválida');
+ if(s.manualDeathMarks!==undefined){const marks=record(s.manualDeathMarks,'Salvaciones de muerte');onlyKeys(marks,['successes','failures'],'Salvaciones de muerte');for(const key of ['successes','failures'])if(!Array.isArray(marks[key])||(marks[key] as unknown[]).length!==3||(marks[key] as unknown[]).some(v=>typeof v!=='boolean'))throw new RangeError('Salvaciones de muerte inválidas');}
+ return s as unknown as PaladinState;
+}
+export function validatePaladinSnapshot(raw:unknown):PaladinSnapshot{
+ const s=record(raw,'Guardado');onlyKeys(s,['schemaVersion','ruleset','input','paladinState'],'Guardado');
+ if(s.schemaVersion!==7||s.ruleset!=='dnd-2024')throw new RangeError('Esquema de Paladín no válido');
+ const input=record(s.input,'Elecciones');onlyKeys(input,INPUT_KEYS,'Elecciones del Paladín');
+ validatePaladinState(input as unknown as GuidedPaladinInput,s.paladinState);
+ return JSON.parse(JSON.stringify(s)) as PaladinSnapshot;
+}
+export function makePaladinSnapshot(input:GuidedPaladinInput,state:PaladinState):PaladinSnapshot{return validatePaladinSnapshot({schemaVersion:7,ruleset:'dnd-2024',input,paladinState:state});}
+export function adjustPaladinHealth(input:GuidedPaladinInput,state:PaladinState,delta:number,temporary=false):PaladinState{
+ const sheet=calculatePaladin(input);integer(delta,-100000,100000,'Variación de PG');validatePaladinState(input,state);
+ if(temporary)return {...state,temporaryHitPoints:Math.max(0,Math.min(9999,state.temporaryHitPoints+delta))};
+ if(delta>=0)return {...state,hitPointsCurrent:Math.min(sheet.maximumHitPoints,state.hitPointsCurrent+delta)};
+ const absorbed=Math.min(-delta,state.temporaryHitPoints);
+ return {...state,temporaryHitPoints:state.temporaryHitPoints-absorbed,hitPointsCurrent:Math.max(0,state.hitPointsCurrent+delta+absorbed)};
+}
+/** Gastar en otro objetivo no altera los PG del Paladín. Curación propia limitada a los PG perdidos. */
+export function spendPaladinLayOnHands(input:GuidedPaladinInput,state:PaladinState,amount:number,target:'self'|'other'|'poison'):PaladinState{
+ validatePaladinState(input,state);integer(amount,1,state.layOnHandsRemaining,'Puntos de Imposición de manos');
+ if(!['self','other','poison'].includes(target))throw new RangeError('Objetivo inválido');
+ if(target==='poison'&&amount!==5)throw new RangeError('Eliminar Envenenado cuesta 5 puntos');
+ if(target==='self'&&amount>calculatePaladin(input).maximumHitPoints-state.hitPointsCurrent)throw new RangeError('La curación propia supera los PG perdidos');
+ return {...state,layOnHandsRemaining:state.layOnHandsRemaining-amount,hitPointsCurrent:state.hitPointsCurrent+(target==='self'?amount:0)};
+}
+export function adjustPaladinLayOnHands(input:GuidedPaladinInput,state:PaladinState,delta:number):PaladinState{validatePaladinState(input,state);integer(delta,-5,5,'Ajuste de curación');return {...state,layOnHandsRemaining:integer(state.layOnHandsRemaining+delta,0,calculatePaladin(input).layOnHandsMaximum,'Imposición de manos')};}
+export function adjustPaladinSlot(input:GuidedPaladinInput,state:PaladinState,delta:-1|1):PaladinState{validatePaladinState(input,state);if(delta!==-1&&delta!==1)throw new RangeError('Ajuste de espacio inválido');return {...state,spellSlotsRemaining:integer(state.spellSlotsRemaining+delta,0,calculatePaladin(input).slotMaximum,'Espacios de conjuro')};}
+export function shortRestPaladin(input:GuidedPaladinInput,state:PaladinState):PaladinState{return {...validatePaladinState(input,state)};}
+export function longRestPaladin(input:GuidedPaladinInput,state:PaladinState):PaladinState{validatePaladinState(input,state);const {manualDeathMarks,...rest}=state;void manualDeathMarks;return {...rest,hitPointsCurrent:calculatePaladin(input).maximumHitPoints,temporaryHitPoints:0,layOnHandsRemaining:5,spellSlotsRemaining:2,heroicInspiration:input.species==='human'||state.heroicInspiration};}
+export function reconcilePaladinEditedState(before:GuidedPaladinInput,after:GuidedPaladinInput,state:PaladinState):PaladinState{validatePaladinState(before,state);const old=calculatePaladin(before),next=calculatePaladin(after);const result={...state,hitPointsCurrent:state.hitPointsCurrent===0?0:Math.max(0,next.maximumHitPoints-(old.maximumHitPoints-state.hitPointsCurrent))};return validatePaladinState(after,result);}
+export function paladinTraits(input:GuidedPaladinInput,sheet:CalculatedPaladin):TraitCollection{
+ const trait=(id:string,title:string,summary:string,details:readonly string[],automation:CharacterTrait['automation']='manual',group:CharacterTrait['group']='class',source='Paladín'):CharacterTrait=>({id,title,summary,details,automation,group,source,...(group==='class'?{level:1}:{})});
+ const traits:CharacterTrait[]=[trait('paladin:lay_on_hands','Imposición de manos','Reserva de 5 PG de curación; acción adicional, alcance de toque.',['Recupera todos los puntos al finalizar un descanso largo.','Gasta 5 puntos para eliminar Envenenado sin curar PG.'],'partial'),trait('paladin:spellcasting','Lanzamiento de conjuros','Carisma; dos preparados y dos espacios de nivel 1.',['CD '+sheet.spellSaveDC+'; ataque mágico '+sheet.spellAttackBonus+'.','Tras descanso largo puedes sustituir un conjuro preparado. Símbolo sagrado como foco.'],'calculated'),trait('paladin:mastery','Maestría con armas','Dos tipos de arma elegidos.',input.weaponMasteries.map(w=>WEAPONS[w].name+' · '+WEAPONS[w].mastery+': '+MASTERY_EXPLANATIONS[WEAPONS[w].mastery]),'partial'),trait('paladin:training','Competencias','Armas sencillas y marciales; armaduras ligeras, medias, pesadas y escudos; salvaciones de Sabiduría y Carisma.',Array.from(sheet.origin.tools).map(t=>TOOL_NAMES[t]),'calculated')];
+ const species=input.species,source=SPECIES_NAMES[species];
+ if(species==='human')traits.push(trait('species:human','Versatilidad humana','Habilidad y dote de origen adicionales; inspiración al terminar descanso largo.',[sheet.origin.humanFeat??'Dote elegida'],'partial','species',source));
+ if(species==='dwarf')traits.push(trait('species:dwarf','Resistencia enana','PG máximos +1 por nivel y resistencia al veneno.',['Visión en la oscuridad 120 pies; ventaja situacional para evitar o terminar Envenenado; Sentido de la piedra a resolver en mesa.'],'partial','species',source));
+ if(species==='elf')traits.push(trait('species:elf','Linaje y sentidos élficos','Sentidos agudos, magia del linaje y velocidad de 35 pies en elfo de los bosques.',['Ascendencia feérica y trance se gestionan manualmente; consulta los conjuros concedidos.'],'partial','species',source));
+ if(species==='halfling')traits.push(trait('species:halfling','Suerte y agilidad de mediano','Tamaño pequeño, velocidad 30 pies.',['Puedes repetir un 1 en una prueba de d20, usando la nueva tirada. Valentía y ocultación situacional se resuelven en mesa.'],'partial','species',source));
+ traits.push(trait('origin:background','Trasfondo: '+BACKGROUNDS[input.background].name,'Dote de origen y competencias del trasfondo.',[BACKGROUNDS[input.background].feat==='alert'?'Alerta: añade competencia a iniciativa; intercambio de iniciativa manual.':BACKGROUNDS[input.background].feat==='savage_attacker'?'Ataque salvaje: repite los dados de daño de arma cuando corresponda; elección manual.':'Iniciado en la Magia: conjuros concedidos en Hechizos; uso gratuito manual.'],'partial','feats','Trasfondo'));
+ if(species==='human')traits.push(trait('origin:human',sheet.origin.humanFeat??'Dote adicional humana','Dote seleccionada al crear el personaje.',['Alerta añade competencia a iniciativa; Competente añade las competencias elegidas; magia y efectos situacionales se consultan y gestionan manualmente.'],'partial','feats','Humano'));
+ return {traits,pendingAutomation:[]};
+}

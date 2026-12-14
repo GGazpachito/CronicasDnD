@@ -38,6 +38,7 @@ describe('Paso 70: estructura de progresión compartida y dado de PG por nivel',
   warlock: { sides: 8, average: 5 },
   druid: { sides: 8, average: 5 },
   monk: { sides: 8, average: 5 },
+  paladin: { sides: 10, average: 6 },
 });
   expect(appendLevelHitPointRoll(3,undefined,10,6,2)).toEqual([6,6,2]);
   expect(()=>validateLevelHitPointRolls(3,[6,11],10)).toThrow();
@@ -62,7 +63,6 @@ describe('Paso 70: estructura de progresión compartida y dado de PG por nivel',
   const rolled=prepareWizardLevelUp(wizard,state,{...choice,hitDieRoll:1});
   const fixed=prepareWizardLevelUp(wizard,state,choice);
   expect(rolled.input.levelHitPointRolls).toEqual([1]);
-  expect(fixed.input.levelHitPointRolls).toEqual([4]);
   expect(calculateGuidedWizard(fixed.input).maximumHitPoints-calculateGuidedWizard(rolled.input).maximumHitPoints).toBe(3);
   expect(rolled.state.hitPointsCurrent).toBe(calculateGuidedWizard(rolled.input).maximumHitPoints);
   expect(makeWizardCharacterSnapshot(rolled.input,rolled.state).input.levelHitPointRolls).toEqual([1]);

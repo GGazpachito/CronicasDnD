@@ -25,7 +25,7 @@ export type CatalogItemId =
   'book_prayers'|'holy_symbol'|'parchment'|'robe'|'dagger'|'thieves_tools'|
   'crowbar'|'pouch'|'travelers_clothes'|'quarterstaff'|'book_history'|
   'spear'|'shortbow'|'healers_kit'|'spellbook'|'scholars_pack'|'arcane_focus_orb'|'occult_book'|'leather'|'sickle'|
-  'shield'|'explorers_pack'|'herbalism_kit'|GamingSetId|ToolId;
+  'shield'|'explorers_pack'|'herbalism_kit'|'longsword'|'priests_pack'|GamingSetId|ToolId;
 export const ITEM_NAMES: Readonly<Record<CatalogItemId, string>> = {
   ...TOOL_NAMES,
   chain_mail:'Cota de malla',greatsword:'Espadón',flail:'Mayal',javelin:'Jabalina',
@@ -39,6 +39,7 @@ export const ITEM_NAMES: Readonly<Record<CatalogItemId, string>> = {
   healers_kit:'Botiquín de sanador',spellbook:'Libro de conjuros',scholars_pack:'Equipo de erudito',
   arcane_focus_orb:'Foco arcano (orbe)',occult_book:'Libro de saber oculto',
   leather:'Armadura de cuero',sickle:'Hoz',shield:'Escudo',explorers_pack:'Equipo de explorador',herbalism_kit:'Útiles de herborista',
+  longsword:'Espada larga',priests_pack:'Equipo de sacerdote',
   ...GAMING_SETS,
 };
 type ItemSpec = Readonly<{id:CatalogItemId; quantity:number}>;
