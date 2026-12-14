@@ -1,0 +1,17 @@
+'use client';
+import {useState} from 'react';
+import {calculatePaladin,type GuidedPaladinInput,type PaladinState} from '../../../../packages/rules-engine/src/paladin';
+import {adjustPaladinChannelDivinity,spendPaladinDivineSense} from '../../../../packages/rules-engine/src/paladin-level-three';
+
+export default function PaladinChannelResources({input,state,onChange}:{input:GuidedPaladinInput;state:PaladinState;onChange:(state:PaladinState)=>void}){
+ const [message,setMessage]=useState(''),[error,setError]=useState('');
+ const maximum=calculatePaladin(input).channelDivinityMaximum,remaining=state.channelDivinityRemaining??0;
+ function activate(){try{onChange(spendPaladinDivineSense(input,state));setMessage('Se ha gastado un uso para Sentido divino. Resuelve la detección en mesa.');setError('');}catch(e){setError(e instanceof Error?e.message:'No se pudo gastar el recurso');}}
+ function restore(){try{onChange(adjustPaladinChannelDivinity(input,state,1));setMessage('Uso recuperado manualmente.');setError('');}catch(e){setError(e instanceof Error?e.message:'No se pudo recuperar el recurso');}}
+ if(input.level<3)return null;
+ return <div className="overview-panel-note"><div className="spell-diamond-line"><div className="spell-diamond-label"><strong>Canalizar divinidad</strong><span>{remaining}/{maximum} usos</span></div><div className="spell-diamonds" aria-hidden="true">{Array.from({length:maximum},(_,i)=><span key={i} className={`spell-diamond${i<remaining?' is-available':''}`}><span/></span>)}</div></div>
+ <div className="overview-quick-actions"><button type="button" disabled={remaining===0} onClick={activate}>Sentido divino · 1 uso</button><button type="button" disabled={remaining===maximum} onClick={restore}>Recuperar 1 uso</button></div>
+ <small>Reserva compartida con Arma sagrada (Ataques). Descanso corto: recupera un uso; largo: todos.</small>
+ <details><summary>Sentido divino</summary><p>Acción adicional. Durante hasta 10 minutos o hasta quedar Incapacitado, detectas celestiales, infernales y muertos vivientes a 60 pies, su ubicación y tipo, y la presencia de lugares u objetos consagrados o profanados. La detección y el tiempo se resuelven manualmente.</p></details>
+ {message&&<p role="status">{message}</p>}{error&&<p role="alert" className="overview-dice-error">{error}</p>}</div>;
+}

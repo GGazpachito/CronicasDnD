@@ -9,10 +9,14 @@ import type {D20Mode} from '../../../../../packages/rules-engine/src/d20';
 import {calculatePaladin,defaultPaladinInput,initialPaladinState,makePaladinSnapshot,validatePaladinSnapshot,adjustPaladinHealth,shortRestPaladin,longRestPaladin,paladinTraits,reconcilePaladinEditedState,adjustPaladinSlot,type GuidedPaladinInput,type PaladinState} from '../../../../../packages/rules-engine/src/paladin';
 import PaladinAttackPanel from '../../components/PaladinAttackPanel';
 import PaladinLevelUpWizard from '../../components/PaladinLevelUpWizard';
+import PaladinLevelThreeWizard from '../../components/PaladinLevelThreeWizard';
+import {lowerPaladinToLevelTwo,previewPaladinLevelThreeDown,isSacredWeaponCarried,activatePaladinSacredWeapon} from '../../../../../packages/rules-engine/src/paladin-level-three';
+import {PALADIN_SUBCLASS,PALADIN_IMPLEMENTED_MAX_LEVEL,paladinAlwaysPreparedIds} from '../../../../../packages/rules-engine/src/paladin-progression';
 import LevelDownDialog from '../../components/LevelDownDialog';
 import {lowerPaladinToLevelOne,previewPaladinLevelDown} from '../../../../../packages/rules-engine/src/paladin-level-two';
 import PaladinOriginEditor from '../../components/PaladinOriginEditor';
 import PaladinResources from '../../components/PaladinResources';
+import PaladinChannelResources from '../../components/PaladinChannelResources';
 import PaladinSpellLibrary from '../../components/PaladinSpellLibrary';
 import SpellSlotDiamonds from '../../components/SpellSlotDiamonds';
 import {PALADIN_LEVEL_ONE_IDS} from '../../../../../packages/rules-engine/src/paladin-spells';
@@ -40,6 +44,7 @@ export default function PaladinPage(){
  const router=useRouter(),routeMode=useCharacterRouteMode();const pendingSaveNavigation=useRef(false);
  const [input,setInput]=useState<GuidedPaladinInput>(defaultPaladinInput);
  const [state,setState]=useState<PaladinState>(()=>initialPaladinState({...defaultPaladinInput(),name:'Borrador'}));
+ const [sacredWeapon,setSacredWeapon]=useState<string|null>(null);
  const [levelDialog,setLevelDialog]=useState<'up'|'down'|null>(null);
  const [confirmed,setConfirmed]=useState(false),[draft,setDraft]=useState<GuidedPaladinInput|null>(null);
  const [tab,setTab]=useState<SheetTab>('principal'),[mode,setMode]=useState<D20Mode>('normal');
@@ -49,33 +54,34 @@ export default function PaladinPage(){
  const preview=useMemo(()=>calculate(editorInput),[editorInput]);
  const snapshot=useMemo(()=>{if(!confirmed)return null;try{return makePaladinSnapshot(input,state);}catch{return null;}},[confirmed,input,state]);
  function startEditing(){setDraft(input);}
- function changeLevel(next:GuidedPaladinInput,nextState:PaladinState){setInput(next);setState(nextState);setLevelDialog(null);setTab('principal');setError('');setNotice(`Nivel ${next.level} confirmado.`);setSessionRevision(n=>n+1);}
+ function changeLevel(next:GuidedPaladinInput,nextState:PaladinState){setSacredWeapon(null);setInput(next);setState(nextState);setLevelDialog(null);setTab('principal');setError('');setNotice(`Nivel ${next.level} confirmado.`);setSessionRevision(n=>n+1);}
  function saveEditor(){if(!preview.sheet)return;const next=editorInput;
   try{
    setState(confirmed&&sheet?reconcilePaladinEditedState(input,next,state):initialPaladinState(next));
+   if(sacredWeapon&&!isSacredWeaponCarried(preview.sheet,sacredWeapon))setSacredWeapon(null);
    setInput(next);setConfirmed(true);setDraft(null);setTab('principal');setError('');setNotice('');
   }catch(e){setError(message(e));}
  }
  function cancelEditor(){if(confirmed)setDraft(null);else router.push('/create');}
- function update(change:Partial<GuidedPaladinInput>){const next={...input,...change};try{calculatePaladin(next);setInput(next);setError('');}catch(e){setError(message(e));}}
- function transact(action:InventoryAction):string|null{try{const history=input.inventoryActions??[];const registered=action.type==='magic_grant'?{...action,instanceId:nextMagicInstanceId(history)}:action;const next={...input,inventoryActions:[...history,registered]};calculatePaladin(next);setInput(next);setError('');return null;}catch(e){const detail=message(e);setError(detail);return detail;}}
+ function update(change:Partial<GuidedPaladinInput>){const next={...input,...change};try{const nextSheet=calculatePaladin(next);if(sacredWeapon&&!isSacredWeaponCarried(nextSheet,sacredWeapon))setSacredWeapon(null);setInput(next);setError('');}catch(e){setError(message(e));}}
+ function transact(action:InventoryAction):string|null{try{const history=input.inventoryActions??[];const registered=action.type==='magic_grant'?{...action,instanceId:nextMagicInstanceId(history)}:action;const next={...input,inventoryActions:[...history,registered]};const nextSheet=calculatePaladin(next);if(sacredWeapon&&!isSacredWeaponCarried(nextSheet,sacredWeapon))setSacredWeapon(null);setInput(next);setError('');return null;}catch(e){const detail=message(e);setError(detail);return detail;}}
  function adjustHealth(delta:number,temporary:boolean){try{setState(adjustPaladinHealth(input,state,delta,temporary));setError('');}catch(e){setError(message(e));}}
- function shortRest(){try{setState(shortRestPaladin(input,state));setError('');setNotice('Descanso corto completado.');}catch(e){setError(message(e));}}
- function longRest(){try{setState(longRestPaladin(input,state));setError('');setNotice('Descanso largo completado.');}catch(e){setError(message(e));}}
+ function shortRest(){try{setState(shortRestPaladin(input,state));setSacredWeapon(null);setError('');setNotice('Descanso corto completado.');}catch(e){setError(message(e));}}
+ function longRest(){try{setState(longRestPaladin(input,state));setSacredWeapon(null);setError('');setNotice('Descanso largo completado.');}catch(e){setError(message(e));}}
  function toggleSlot(index:number){if(!sheet)return;try{setState(adjustPaladinSlot(input,state,index<state.spellSlotsRemaining?-1:1));setError('');}catch(e){setError(message(e));}}
- function setPrepared(id:string,checked:boolean){if(!(PALADIN_LEVEL_ONE_IDS as readonly string[]).includes(id)||(input.level>=2&&id==='divine_smite'))return;update({preparedIds:checked?[...new Set([...input.preparedIds,id])]:input.preparedIds.filter(x=>x!==id)});}
+ function setPrepared(id:string,checked:boolean){if(!(PALADIN_LEVEL_ONE_IDS as readonly string[]).includes(id)||paladinAlwaysPreparedIds(input.level).includes(id))return;update({preparedIds:checked?[...new Set([...input.preparedIds,id])]:input.preparedIds.filter(x=>x!==id)});}
  function toggleDeathMark(kind:'successes'|'failures',index:number){setState(previous=>{const marks=previous.manualDeathMarks??{successes:[false,false,false] as const,failures:[false,false,false] as const};return {...previous,manualDeathMarks:{...marks,[kind]:marks[kind].map((v,i)=>i===index?!v:v) as [boolean,boolean,boolean]}};});}
  const hidden=(id:SheetTab)=>tab!==id;
  return <main className="app-shell wizard-page"><header className="topbar"><div className="brand"><span className="brand-mark">D20</span><div><strong>CrónicasDnD</strong><span>Paladín · D&D 2024</span></div></div><Link href="/" className="wizard-class-link" onNavigate={(event:{preventDefault:()=>void})=>{if(pendingSaveNavigation.current&&!window.confirm('Tienes cambios sin guardar. ¿Descartarlos y volver al menú?'))event.preventDefault();}}>Menú de personajes</Link></header>
  <div className="content"><p className="sheet-release-note">CLASE · PALADÍN NIVEL {input.level} · SRD 5.2.1</p>
- {confirmed&&<><CharacterHeader name={input.name} level={input.level} species={SPECIES_NAMES[input.species]} background={BACKGROUNDS[input.background].name} className="Paladín" valid={!!sheet} portraitDataUrl={input.profile?.portraitDataUrl} onEdit={startEditing} onLevelUp={sheet&&input.level===1?()=>setLevelDialog('up'):undefined} onLevelDown={sheet&&input.level===2?()=>setLevelDialog('down'):undefined}/><p className="wizard-progression-hint">{input.level===1?'Siguiente: Estilo de combate y Castigo del Paladín (nivel 2).':'Siguiente: Canalizar divinidad y Juramento de Devoción (nivel 3).'}</p></>}
- <div className="character-sheet-content" hidden={!confirmed&&routeMode==='creation'}><SaveLoadPanel characterClass="paladin" snapshot={snapshot} validate={validatePaladinSnapshot} onPendingChange={pending=>{pendingSaveNavigation.current=pending;}} onLoad={saved=>{setInput(saved.input);setState(saved.paladinState);setConfirmed(true);setDraft(null);setLevelDialog(null);setTab('principal');setError('');setNotice('');setSessionRevision(n=>n+1);}}/></div>
+ {confirmed&&<><CharacterHeader name={input.name} level={input.level} species={SPECIES_NAMES[input.species]} background={BACKGROUNDS[input.background].name} className="Paladín" subclass={input.subclass===PALADIN_SUBCLASS.id?PALADIN_SUBCLASS.name:undefined} valid={!!sheet} portraitDataUrl={input.profile?.portraitDataUrl} onEdit={startEditing} onLevelUp={sheet&&input.level<PALADIN_IMPLEMENTED_MAX_LEVEL?()=>setLevelDialog('up'):undefined} onLevelDown={sheet&&input.level>1?()=>setLevelDialog('down'):undefined}/><p className="wizard-progression-hint">{input.level===1?'Siguiente: Estilo de combate y Castigo del Paladín (nivel 2).':input.level===2?'Siguiente: Canalizar divinidad y Juramento de Devoción (nivel 3).':'Siguiente: Mejora de característica o dote (nivel 4, pendiente).'}</p></>}
+ <div className="character-sheet-content" hidden={!confirmed&&routeMode==='creation'}><SaveLoadPanel characterClass="paladin" snapshot={snapshot} validate={validatePaladinSnapshot} onPendingChange={pending=>{pendingSaveNavigation.current=pending;}} onLoad={saved=>{setSacredWeapon(null);setInput(saved.input);setState(saved.paladinState);setConfirmed(true);setDraft(null);setLevelDialog(null);setTab('principal');setError('');setNotice('');setSessionRevision(n=>n+1);}}/></div>
  {confirmed&&sheet&&<SpellAttackEffectsProvider key={sessionRevision} ability={sheet.spells.find(g=>g.id==='shillelagh')?.spellcastingAbility??'charisma'}><CharacterTabs activeTab={tab} onChange={setTab}/><div className="character-sheet-content">
  <section id="sheet-panel-principal" role="tabpanel" aria-labelledby="sheet-tab-principal" className="sheet-tab-panel" hidden={hidden('principal')}>
  <SharedPrincipalSheet abilityScores={sheet.abilityScores} abilityModifiers={sheet.abilityModifiers} proficiencyBonus={sheet.proficiencyBonus} skillBonuses={sheet.skillBonuses} savingThrowBonuses={sheet.savingThrowBonuses} trainedSkills={sheet.trainedSkills} trainedSaves={sheet.trainedSaves} skillModes={sheet.skillModes} saveModes={sheet.saveModes} initiative={sheet.initiative} initiativeMode={sheet.initiativeMode} armorClass={sheet.armorClass} armorDescription={sheet.armorDescription} hitDiceDescription={`${sheet.hitDice.total}d10 · Paladín`} mode={mode} onModeChange={setMode}
  hpContent={<SharedHealthControls current={state.hitPointsCurrent} temporary={state.temporaryHitPoints} maximum={sheet.maximumHitPoints} onAdjust={adjustHealth} onError={setError}/>}
- attacksContent={<PaladinAttackPanel input={input} sheet={sheet} state={state} mode={mode} onChange={setState}/>}
- resourcesContent={<section className="overview-panel panel"><h3>Recursos de Paladín</h3><PaladinResources input={input} state={state} onChange={setState}/><SharedRestButtons onShortRest={shortRest} onLongRest={longRest}/></section>}
+ attacksContent={<PaladinAttackPanel input={input} sheet={sheet} state={state} mode={mode} onChange={setState} sacredWeapon={sacredWeapon} onSacredWeaponActivate={id=>{const next=activatePaladinSacredWeapon(input,state,id);setState(next.state);setSacredWeapon(next.selectionId);}} onSacredWeaponEnd={()=>setSacredWeapon(null)}/>}
+ resourcesContent={<section className="overview-panel panel"><h3>Recursos de Paladín</h3><PaladinResources input={input} state={state} onChange={setState}/>{input.level>=3&&<PaladinChannelResources input={input} state={state} onChange={setState}/>}<SharedRestButtons onShortRest={shortRest} onLongRest={longRest}/></section>}
  spellSlotsContent={<section className="overview-panel panel"><h3>Espacios de conjuro</h3><SpellSlotDiamonds level={1} spent={Array.from({length:sheet.slotMaximum},(_,i)=>i>=state.spellSlotsRemaining)} onToggle={toggleSlot}/></section>}
  footerContent={<><SharedDefensesPanel damageResistances={sheet.damageResistances} damageImmunities={sheet.damageImmunities} conditionImmunities={sheet.conditionImmunities}/><section className="overview-panel panel"><h3>Percepción pasiva</h3><strong className="overview-spotlight">{10+sheet.skillBonuses.perception}</strong><p className="overview-panel-note">10 + bonificador de Percepción</p></section><section className="overview-panel panel"><h3>Movimiento y origen</h3><strong className="overview-spotlight">{sheet.speedFeet} <small>pies</small></strong><p className="overview-panel-note">Tamaño {sheet.size==='small'?'pequeño':'mediano'} · {SPECIES_NAMES[input.species]} · {BACKGROUNDS[input.background].name}</p></section><SharedDeathSavePanel marks={state.manualDeathMarks} onToggle={toggleDeathMark}/><SharedInspirationPanel checked={state.heroicInspiration} onChange={heroicInspiration=>setState(previous=>({...previous,heroicInspiration}))}/></>}
  warningContent={<>{error&&<p role="alert" className="overview-action-message is-error">{error}</p>}{notice&&<p role="status" className="overview-action-message">{notice}</p>}{sheet.advisories.map(advice=><p className="overview-warning" key={advice.id} role="note"><strong>{advice.summary}</strong> · {advice.explanation}</p>)}</>}/></section>
@@ -87,8 +93,9 @@ export default function PaladinPage(){
  <section id="sheet-panel-combate" role="tabpanel" aria-labelledby="sheet-tab-combate" className="sheet-tab-panel" hidden={hidden('combate')}><SheetPlaceholder eyebrow="COMBATE · DESARROLLO FUTURO" title="Coming Soon" description="Las tiradas y los recursos están en Principal. La resolución táctica llegará en una fase posterior." actionLabel="Volver a Principal" onAction={()=>setTab('principal')}/></section>
  </div></SpellAttackEffectsProvider>}
  {confirmed&&<footer className="footer">Paladín {input.level} · D&D 2024 · Guardado manual de las elecciones y el inventario.</footer>}</div>
- {confirmed&&sheet&&levelDialog==='up'&&<PaladinLevelUpWizard input={input} state={state} onClose={()=>setLevelDialog(null)} onConfirm={changeLevel}/>}
- {confirmed&&sheet&&levelDialog==='down'&&<LevelDownDialog preview={previewPaladinLevelDown(input,state)} onClose={()=>setLevelDialog(null)} onConfirm={()=>{const next=lowerPaladinToLevelOne(input,state);changeLevel(next.input,next.state);}}/>}
+ {confirmed&&sheet&&levelDialog==='up'&&input.level===1&&<PaladinLevelUpWizard input={input} state={state} onClose={()=>setLevelDialog(null)} onConfirm={changeLevel}/>}
+ {confirmed&&sheet&&levelDialog==='up'&&input.level===2&&<PaladinLevelThreeWizard input={input} state={state} onClose={()=>setLevelDialog(null)} onConfirm={changeLevel}/>}
+ {confirmed&&sheet&&levelDialog==='down'&&input.level>1&&<LevelDownDialog preview={input.level===3?previewPaladinLevelThreeDown(input,state):previewPaladinLevelDown(input,state)} onClose={()=>setLevelDialog(null)} onConfirm={()=>{const next=input.level===3?lowerPaladinToLevelTwo(input,state):lowerPaladinToLevelOne(input,state);changeLevel(next.input,next.state);}}/>}
  {editorVisible&&<CharacterCreationDialog characterClass="Paladín" isNew={!confirmed} valid={!!preview.sheet} error={preview.error} onSave={saveEditor} onCancel={cancelEditor}><PaladinOriginEditor input={editorInput} onChange={setDraft}/>{preview.sheet&&preview.sheet.advisories.map(a=><p key={a.id} className="muted-note"><strong>{a.summary}</strong> · {a.explanation}</p>)}</CharacterCreationDialog>}
  </main>;
 }

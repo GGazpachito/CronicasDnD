@@ -7,9 +7,11 @@ CrónicasDnD es una aplicación web en desarrollo para crear, actualizar y gesti
 - Guerrero y subclase Campeón: progresión de niveles 1 a 20.
 - Mago y subclase Evocador: progresión de niveles 1 a 20.
 - Brujo y Patrón Infernal: progresión implementada de nivel 1 a 20 (Maestro sobrenatural, beneficio épico, quince preparados ordinarios, diez conjuros adicionales del patrón desde nivel 9, cuatro Arcanum místicos, cuatro ranuras de Pacto y diez invocaciones). Las dotes alternativas y algunas elecciones repetibles del SRD aún están limitadas.
-- Druida y Círculo de la Tierra: progresión de niveles 1 a 20 modelada; auditoría integral en curso.
+- Druida y Círculo de la Tierra: progresión de niveles 1 a 20 y auditoría integral (pasos 121–124).
+- Monje y Guerrero de la Mano Abierta: progresión de niveles 1 a 20 y auditoría integral (paso 138).
+- Paladín y Juramento de Devoción: niveles 1–3 en el paso 141; pendiente de aceptación local de la entrega.
 - Hoja de personaje compartida, equipo, conjuros, tiradas, recursos, guardado y carga de personajes.
-- Creación y edición inicial de las cuatro clases mediante un diálogo modal reutilizable. La hoja se muestra tras confirmar las elecciones; los cambios posteriores de nivel se realizan desde «Subir de nivel».
+- Creación y edición inicial de las seis clases mediante un diálogo modal reutilizable. La hoja se muestra tras confirmar las elecciones; los cambios posteriores de nivel se realizan desde «Subir de nivel».
 - Bestiario y fichas de compañeros con datos reutilizables.
 - Motor de reglas en TypeScript separado de la interfaz Next.js.
 - Persistencia local con PostgreSQL y Prisma.
@@ -79,4 +81,6 @@ Los ajustes de aceptación del Druida y los contratos de descansos globales, rep
 
 El [paso 125](docs/implementation/PASO_125_EFECTOS_CONJUROS_ATAQUES.md) introduce efectos de ataque declarados por el jugador, reutilizados por las clases existentes y por las futuras clases. Su estado es de sesión; el inventario y los guardados conservan su estructura.
 
-Quinta clase en desarrollo: Monje, niveles 1–3, con hoja y guardado comunes. [Paso 126](docs/implementation/PASO_126_MONJE_NIVEL_1.md), [paso 127](docs/implementation/PASO_127_MONJE_NIVEL_2.md) y [paso 128](docs/implementation/PASO_128_MONJE_NIVEL_3.md): Guerrero de la Mano Abierta y Desviar ataques. Siguiente: nivel 4.
+El Monje completa su progresión hasta nivel 20 y su auditoría integral en el paso 138. El Paladín inicia su desarrollo en el paso 139, incorpora Estilo de combate y Castigo del Paladín en el paso 140 y recibe Canalizar divinidad, Sentido divino y Juramento de Devoción en el [paso 141](docs/implementation/PASO_141_PALADIN_NIVEL_3_DEVOCION.md).
+
+La planificación estratégica se conserva en [ROADMAP_CRONICASDND.md](docs/ROADMAP_CRONICASDND.md). Su seguimiento reciente se complementa mediante [ROADMAP_ESTADO_ACTUAL.md](docs/ROADMAP_ESTADO_ACTUAL.md), con el punto de continuación y el estado de aceptación. Siguiente paso: Paladín nivel 4, mejora de característica o dote.
