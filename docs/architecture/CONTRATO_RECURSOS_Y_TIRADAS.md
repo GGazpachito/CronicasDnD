@@ -34,3 +34,9 @@ Desde el paso 129, el formato de entrega es un ZIP incremental con archivos fuen
 - Evasión aparece en Rasgos desde nivel 7. Modifica el resultado de determinados efectos con salvación de Destreza, no concede resistencia permanente ni cambia el bonificador de salvación. No crea controles de daño, contador o tirada propios.
 - Las mejoras de nivel 4 y 8 se guardan por separado y se aplican cronológicamente al origen. Las dotes posteriores reciben el contexto de las anteriores; las competencias no se duplican y la magia conserva la instancia de nivel. La bajada 8→7 retira solo la segunda elección.
 - El máximo de Plenitud corporal depende de SAB vigente; los usos gastados se conservan en 6↔7↔8. Se mantiene la misma política de descanso y recursos de clase.
+
+## Paso 132: técnicas de concentración intensificadas
+
+- Movimiento acrobático (nivel 9) se proyecta según armadura/escudo, no según armas. No añade una velocidad de escalada o nado independiente. Autorrestauración (nivel 10) se describe como eliminación de una condición al final del turno y excepción de Agotamiento por falta de comida/bebida; no concede inmunidades permanentes.
+- Ráfaga de golpes y Paso del viento actualizan sus rasgos existentes. Defensa paciente intensificada añade una sola acción explícita en Recursos: 2 dados marciales de PG temporales por 1 punto del contador común. Usa el motor puro y WeaponRollCards; no crea un contador nuevo ni cura PG actuales. Los PG temporales no se acumulan: se conserva la cifra mayor. No se aplica automáticamente Esquivar ni Destrabarse.
+- Se preservan ambas dotes, los usos gastados y el esquema 6 al subir/bajar entre 8, 9 y 10. Los PG temporales existentes permanecen aunque se retire la capacidad que los generó. No se restablecen los dados de golpe en Recursos.
