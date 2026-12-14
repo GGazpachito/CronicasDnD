@@ -1,4 +1,4 @@
-/** Paso 137. Monje de niveles 1 a 20. Selección, proyección y estado de partida separados. */
+/** Paso 138. Monje de niveles 1 a 20, auditoría de cierre. Selección, proyección y estado de partida separados. */
 import {ABILITIES,abilityModifiers,type Ability} from './abilities';
 import {SKILLS,SKILL_ABILITIES,calculateSkillBonuses,calculateSavingThrows,type Skill} from './proficiencies';
 import {calculateCharacterOrigin,type CharacterOriginSelection} from './character-origin';
@@ -114,7 +114,7 @@ export function monkAttackProfiles(sheet:CalculatedMonk):readonly SheetAttackPro
  const mode:D20Mode=sheet.armorWorn?'disadvantage':'normal';
  const profiles:SheetAttackProfile[]=basicEquippedWeaponProfiles(sheet.inventory,sheet.abilityScores,pb).map(profile=>{
   const eligible=arts&&isMonkWeapon(profile.weaponId),trained=monkWeaponTrained(profile.weaponId);
-  const stat=eligible?ability:profile.ability,modifier=mods[stat],enchantment=profile.magicEnhancement;
+  const stat=eligible||WEAPON_STATS[profile.weaponId].finesse?ability:profile.ability,modifier=mods[stat],enchantment=profile.magicEnhancement;
   const native=profile.damageDice;
   const useDie=eligible&&(!native||die+1>=native.count*(native.sides+1));
   return {...profile,ability:stat,trained,attackBonus:modifier+(trained?pb:0)+enchantment,damageBonus:modifier+enchantment,
@@ -189,6 +189,15 @@ export function useMonkUncannyMetabolism(input:GuidedMonkInput,state:MonkState,r
 function preserveMissingHP(before:CalculatedMonk,after:CalculatedMonk,state:MonkState){
  // Una subida no resucita un personaje con cero PG; conserva el daño en los demás casos.
  return state.hitPointsCurrent===0?0:Math.max(0,Math.min(after.maximumHitPoints,after.maximumHitPoints-(before.maximumHitPoints-state.hitPointsCurrent)));
+}
+/** Una edición de origen no es una curación ni una transición de nivel.
+ * Conserva el daño y los recursos gastados, incluso si cambia Constitución o Sabiduría.
+ */
+export function reconcileMonkEditedState(input:GuidedMonkInput,next:GuidedMonkInput,state:MonkState):MonkState{
+ if(input.level!==next.level)throw new RangeError('La edición no puede cambiar el nivel');
+ validateMonkState(input,state);
+ const out:MonkState={...state,hitPointsCurrent:preserveMissingHP(calculateMonk(input),calculateMonk(next),state)};
+ validateMonkState(next,out);return out;
 }
 export function advanceMonkToLevelTwo(input:GuidedMonkInput,state:MonkState,hitDieRoll=5){
  if(input.level!==1)throw new RangeError('La transición es exclusivamente del nivel 1 al 2');
@@ -525,17 +534,17 @@ export function previewMonkLevelDown(input:GuidedMonkInput,state:MonkState):Leve
 }
 export function monkTraits(input:GuidedMonkInput,sheet:CalculatedMonk):TraitCollection{
  const trait=(id:string,title:string,summary:string,details:readonly string[],automation:CharacterTrait['automation']='manual',group:CharacterTrait['group']='class',source='Monje'):CharacterTrait=>({id,title,summary,details,automation,group,source,...(group==='class'||group==='subclass'?{level:id.startsWith('monk:level18:')?18:id.startsWith('monk:level17:')?17:id.startsWith('monk:level15:')?15:id.startsWith('monk:level14:')?14:id.startsWith('monk:level13:')?13:id.startsWith('monk:level11:')?11:id.startsWith('monk:level10:')?10:id.startsWith('monk:level9:')?9:id.startsWith('monk:level7:')?7:id.startsWith('monk:level6:')?6:id.startsWith('monk:level5:')?5:id.startsWith('monk:level4:')?4:id.startsWith('monk:level3:')?3:id.startsWith('monk:level2:')?2:1}:{})});
- const traits:CharacterTrait[]=[trait('monk:martial_arts','Artes marciales','Golpe sin armas adicional y ataques con armas de Monje usando el dado marcial.',[`Dado de Artes marciales: d${sheet.martialArtsDie}. Armas: sencillas cuerpo a cuerpo y marciales cuerpo a cuerpo ligeras.`,'Sin armadura, escudo ni armas incompatibles, puedes usar Destreza en lugar de Fuerza en ataque, daño y CD de agarre/empujón. Puedes hacer un golpe sin armas con tu acción adicional.'],'partial'),trait('monk:unarmored_defense','Defensa sin armadura','CA de base 10 + Destreza + Sabiduría sin armadura ni escudo.',['Se recalcula al modificar atributos o equipo. No se acumulan fórmulas base de CA.'],'calculated'),trait('monk:training','Competencias',sheet.disciplinedSurvivor?'Armas sencillas y marciales ligeras; competencia en todas las salvaciones.':'Armas sencillas y marciales ligeras; salvaciones de Fuerza y Destreza.',['No tienes entrenamiento con armaduras ni escudos.',...Array.from(sheet.origin.tools).map(t=>TOOL_NAMES[t])],'calculated')];
+ const traits:CharacterTrait[]=[trait('monk:martial_arts','Artes marciales','Golpe sin armas adicional y ataques con armas de Monje usando el dado marcial.',[`Dado de Artes marciales: d${sheet.martialArtsDie}. Armas: sencillas cuerpo a cuerpo y marciales cuerpo a cuerpo ligeras. ${sheet.martialArts?"Activo con el equipo actual.":"Inactivo con el equipo actual."}`,'Sin armadura, escudo ni armas incompatibles, puedes usar Destreza en lugar de Fuerza en ataque, daño y CD de agarre/empujón. Puedes hacer un golpe sin armas con tu acción adicional.'],'partial'),trait('monk:unarmored_defense','Defensa sin armadura','CA de base 10 + Destreza + Sabiduría sin armadura ni escudo.',['Se recalcula al modificar atributos o equipo. No se acumulan fórmulas base de CA.'],'calculated'),trait('monk:training','Competencias',sheet.disciplinedSurvivor?'Armas sencillas y marciales ligeras; competencia en todas las salvaciones.':'Armas sencillas y marciales ligeras; salvaciones de Fuerza y Destreza.',['No tienes entrenamiento con armaduras ni escudos.',...Array.from(sheet.origin.tools).map(t=>TOOL_NAMES[t])],'calculated')];
  if(input.level>=2)traits.push(
   trait('monk:level2:focus','Concentración del Monje',`${sheet.focusMaximum} puntos de concentración · CD ${sheet.focusSaveDC}.`,['Recuperas todos los puntos al finalizar un descanso corto o largo.','CD de salvación: 8 + competencia + Sabiduría.'],'calculated'),
   trait('monk:level2:flurry','Ráfaga de golpes',`1 punto · Acción adicional: ${sheet.flurryStrikes===3?'tres':'dos'} golpes sin armas.`,['Utiliza el ataque sin armas para cada golpe.'],'manual'),
   trait('monk:level2:patient','Defensa paciente','Acción adicional: Destrabarse.',['Por 1 punto de concentración, Destrabarse y Esquivar como una misma acción adicional.',...(sheet.heightenedFocus?[`Además, obtienes 2d${sheet.martialArtsDie} PG temporales.`]:[])],sheet.heightenedFocus?'partial':'manual'),
-  trait('monk:level2:wind','Paso del viento','Acción adicional: Correr.',['Por 1 punto de concentración, Destrabarse y Correr como una misma acción adicional; distancia de salto duplicada durante el turno.',...(sheet.heightenedFocus?['Puedes trasladar contigo a una criatura voluntaria de tamaño Grande o menor que esté a 5 pies de ti, hasta el final de tu turno. Su movimiento no provoca ataques de oportunidad.']:[])],'manual'),
+  trait('monk:level2:wind','Paso del viento','Acción adicional: Correr.',['Por 1 punto de concentración, Destrabarse y Correr como una misma acción adicional; distancia de salto duplicada durante el turno.',...(sheet.heightenedFocus?['Al gastar ese punto, puedes trasladar contigo a una criatura voluntaria de tamaño Grande o menor que esté a 5 pies de ti, hasta el final de tu turno. Su movimiento no provoca ataques de oportunidad.']:[])],'manual'),
   trait('monk:level2:movement','Movimiento sin armadura',`+${monkProgression(input.level).unarmoredMovement} pies a la velocidad sin armadura ni escudo.`,[],'calculated'),
   trait('monk:level2:metabolism','Metabolismo extraordinario','Al tirar iniciativa, recupera todos los puntos de concentración y PG iguales a nivel de Monje + dado de Artes marciales.',['Un uso por descanso largo.'],'partial')
  );
  if(input.level>=3)traits.push(
-  trait('monk:level3:deflect','Desviar ataques',sheet.deflectEnergy?'Reacción: reduce el daño total de un impacto de cualquier tipo de daño en 1d10 + DES + nivel de Monje.':'Reacción: reduce el daño total de un impacto que incluya daño contundente, perforante o cortante en 1d10 + DES + nivel de Monje.',['Si el daño queda en 0, puedes gastar 1 punto de concentración para redirigirlo.','Objetivo visible a 5 pies si el ataque era cuerpo a cuerpo; a 60 pies y sin cobertura total si era a distancia.',`Salvación de Destreza CD ${sheet.focusSaveDC}; al fallar, 2d${sheet.martialArtsDie} + DES de daño del mismo tipo que el ataque. Al superar, no recibe daño.`],'partial'),
+  trait('monk:level3:deflect','Desviar ataques',sheet.deflectEnergy?'Reacción: reduce el daño total al recibir un impacto de una tirada de ataque de cualquier tipo de daño en 1d10 + DES + nivel de Monje.':'Reacción: reduce el daño total al recibir un impacto de una tirada de ataque que incluya daño contundente, perforante o cortante en 1d10 + DES + nivel de Monje.',['Si el daño queda en 0, puedes gastar 1 punto de concentración para redirigirlo.','Objetivo visible a 5 pies si el ataque era cuerpo a cuerpo; a 60 pies y sin cobertura total si era a distancia.',`Salvación de Destreza CD ${sheet.focusSaveDC}; al fallar, 2d${sheet.martialArtsDie} + DES de daño del mismo tipo que el ataque. Al superar, no recibe daño.`],'partial'),
   trait('monk:level3:open_hand','Técnica de la Mano Abierta','Al impactar con cada ataque de Ráfaga de golpes, puedes elegir uno de estos efectos.',['Desconcertar: impide ataques de oportunidad hasta el comienzo del siguiente turno del objetivo.',`Empujar: salvación de Fuerza CD ${sheet.focusSaveDC} o empujón de hasta 15 pies.`,`Derribar: salvación de Destreza CD ${sheet.focusSaveDC} o queda Derribado.`],'manual','subclass',MONK_SUBCLASS.name)
  );
  if(input.level>=4)traits.push(trait('monk:level4:slow_fall','Caída lenta',`Reacción: reduce hasta ${sheet.slowFallReduction} puntos de daño de caída.`,['Reducción: 5 × nivel de Monje.'],'calculated'));
@@ -559,7 +568,7 @@ export function monkTraits(input:GuidedMonkInput,sheet:CalculatedMonk):TraitColl
  if(sheet.evasion)traits.push(trait('monk:level7:evasion','Evasión','Si una salvación de Destreza permite recibir la mitad del daño, recibes 0 si tienes éxito y la mitad si fallas.',['No se aplica mientras estés Incapacitado.'],'manual'));
  if(input.level>=9)traits.push(trait('monk:level9:acrobatic_movement','Movimiento acrobático','Sin armadura ni escudo, puedes desplazarte por superficies verticales y sobre líquidos durante tu turno sin caer mientras te mueves.',[sheet.acrobaticMovement?'Activo con el equipo actual.':'No disponible con armadura o escudo.'],'partial'));
  if(sheet.heightenedFocus)traits.push(
-  trait('monk:level10:heightened_focus','Concentración intensificada','Mejora Ráfaga de golpes, Defensa paciente y Paso del viento.',[`Ráfaga: ${sheet.flurryStrikes} golpes sin armas por 1 punto.`,`Defensa paciente: 2d${sheet.martialArtsDie} PG temporales al gastar 1 punto.`,`Paso del viento: puedes trasladar a una criatura voluntaria Grande o menor sin provocar ataques de oportunidad con su movimiento.`],'partial'),
+  trait('monk:level10:heightened_focus','Concentración intensificada','Mejora Ráfaga de golpes, Defensa paciente y Paso del viento.',[`Ráfaga: ${sheet.flurryStrikes} golpes sin armas por 1 punto.`,`Defensa paciente: 2d${sheet.martialArtsDie} PG temporales al gastar 1 punto.`,`Paso del viento: al gastar 1 punto, puedes trasladar a una criatura voluntaria Grande o menor sin provocar ataques de oportunidad con su movimiento.`],'partial'),
   trait('monk:level10:self_restoration','Autorrestauración','Al final de cada turno puedes eliminar de ti una condición: Hechizado, Asustado o Envenenado.',['No obtienes niveles de Agotamiento por prescindir de comida o bebida.'],'manual')
  );
  if(sheet.fleetStep)traits.push(trait('monk:level11:fleet_step','Paso veloz','Inmediatamente después de realizar una acción adicional distinta de Paso del viento, puedes utilizar también Paso del viento.',['Conserva las opciones y el coste habitual de Paso del viento.'],'manual','subclass',MONK_SUBCLASS.name));
