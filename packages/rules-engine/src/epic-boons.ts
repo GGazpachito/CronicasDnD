@@ -11,7 +11,7 @@ export const EPIC_BOONS={
 } as const;
 export type EpicBoonId=keyof typeof EPIC_BOONS;
 export type EpicBoonChoice=Readonly<{id:EpicBoonId;ability:Ability}>;
-export type EpicBoonContext='fighter'|'wizard'|'warlock'|'druid';
+export type EpicBoonContext='fighter'|'wizard'|'warlock'|'druid'|'monk';
 export function epicBoonAvailable(id:EpicBoonId,classId:EpicBoonContext):boolean{
   return id!=='spell_recall'||classId==='wizard'||classId==='druid';
 }
