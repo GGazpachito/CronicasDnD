@@ -29,6 +29,7 @@ type Props={
   initiativeMode?:D20Mode;
   /** Evento opcional, solo tras una tirada de iniciativa satisfactoria. */
   onInitiativeRolled?:()=>void;
+  initiativeOptions?:ReactNode;
   /** Acción opcional de clase sobre la última salvación; no altera las otras tiradas. */
   savingThrowReroll?:Readonly<{label:string;available:boolean;onReroll:(previous:D20Result,dieIndex:number)=>D20Result}>;
   armorClass:number;
@@ -90,7 +91,7 @@ export default function SharedPrincipalSheet(props:Props){
   <div className="overview-vitals" aria-label="Valores principales">
    <section className="overview-vital overview-vital-hp"><span>PUNTOS DE GOLPE</span>{props.hpContent}<div className="overview-mini-info"><span>{props.hitDiceDescription}</span></div></section>
    <section className="overview-vital"><span>CLASE DE ARMADURA</span><strong>{props.armorClass}</strong><p>{props.armorDescription}</p></section>
-   <section className="overview-vital overview-vital-initiative"><span>INICIATIVA</span><strong>{signed(props.initiative)}</strong><p>{modeLabel(initiativeMode)}</p><button type="button" className="overview-roll-button overview-roll-init" onClick={()=>throwDie("initiative","Iniciativa",props.initiative,initiativeMode)}>Tirar d20</button><RollOutput record={rolls.initiative} signature={signature}/></section>
+   <section className="overview-vital overview-vital-initiative"><span>INICIATIVA</span><strong>{signed(props.initiative)}</strong><p>{modeLabel(initiativeMode)}</p>{props.initiativeOptions}<button type="button" className="overview-roll-button overview-roll-init" onClick={()=>throwDie("initiative","Iniciativa",props.initiative,initiativeMode)}>Tirar d20</button><RollOutput record={rolls.initiative} signature={signature}/></section>
   </div>
   {props.warningContent}
   <section className="overview-abilities panel" aria-label="Características">
