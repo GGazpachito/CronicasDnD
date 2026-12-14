@@ -151,3 +151,8 @@ El adaptador character-origin calcula origen sin fabricar otra clase. El Monje u
 ### Paso 127 — Simplificación de elecciones y presentación
 
 Las decisiones de cálculo que tengan una alternativa claramente favorable se resuelven por defecto en el perfil derivado (Monje: mayor FUE/DES y dado de mayor daño medio cuando corresponde Artes marciales). No se duplican selectores de reglas ni se incluyen instrucciones genéricas sobre la adjudicación de la mesa en cada módulo. Los avisos útiles expresan las condiciones concretas; las elecciones de equipo no se bloquean por falta de entrenamiento. Se mantienen las elecciones que cambian el efecto, las tiradas y los recursos que realmente necesita el jugador. Esta simplificación no introduce automatización de turnos, objetivos o concentración.
+
+
+### Paso 128 — Reacciones y rasgos de subclase
+
+La reacción Desviar ataques ofrece una reducción y una redirección en Recursos, con gasto explícito del contador general. No se introduce un estado de turno, objetivo o daño recibido. Técnica de la Mano Abierta no tiene módulo propio: sus efectos se describen en Rasgos, con CD derivada. El identificador de subclase se valida al nivel de desbloqueo y se conserva en la instantánea.

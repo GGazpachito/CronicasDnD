@@ -285,3 +285,8 @@ Inicio del Monje, nivel 1 y guardado v6. Siguiente: nivel 2 (Concentración, mov
 ### Paso 127 — Monje nivel 2
 
 Concentración, movimiento sin armadura y Metabolismo extraordinario; progresión reversible 1↔2 con el asistente común. Ataques simplificados por perfil automático, sin opciones redundantes. Aceptación de integración pendiente. Siguiente: nivel 3, Guerrero de la Mano Abierta y Desviar ataques. Ver [PASO_127_MONJE_NIVEL_2.md](implementation/PASO_127_MONJE_NIVEL_2.md).
+
+
+### Paso 128 — Monje nivel 3
+
+Guerrero de la Mano Abierta, Desviar ataques y concentración máxima 3. Transición reversible, guardado v6 y galería. Corrección del test transversal 70 no versionada en el paso 127. Aceptación local pendiente. Siguiente: nivel 4, dote o mejora de característica y Caída lenta. Ver [PASO_128_MONJE_NIVEL_3.md](implementation/PASO_128_MONJE_NIVEL_3.md).

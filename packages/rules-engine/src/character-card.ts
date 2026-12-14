@@ -12,7 +12,7 @@ export function getCharacterCardDetails(snapshot:CharacterSnapshot|WizardCharact
  const isWizard=snapshot.schemaVersion===3;
  return {
   species,
-   subclass:snapshot.schemaVersion===6?null:snapshot.schemaVersion===5?null:snapshot.schemaVersion===4?(input.level>=3?'Infernal':null):isWizard?(input.level>=3?'Evocación':null):(input.level>=3?'Campeón':null),
+   subclass:snapshot.schemaVersion===6?(snapshot.input.subclass==='open_hand'?'Guerrero de la Mano Abierta':null):snapshot.schemaVersion===5?null:snapshot.schemaVersion===4?(input.level>=3?'Infernal':null):isWizard?(input.level>=3?'Evocación':null):(input.level>=3?'Campeón':null),
   portraitDataUrl:input.profile?.portraitDataUrl||undefined,
  };
 }

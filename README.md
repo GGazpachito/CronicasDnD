@@ -79,4 +79,4 @@ Los ajustes de aceptación del Druida y los contratos de descansos globales, rep
 
 El [paso 125](docs/implementation/PASO_125_EFECTOS_CONJUROS_ATAQUES.md) introduce efectos de ataque declarados por el jugador, reutilizados por las clases existentes y por las futuras clases. Su estado es de sesión; el inventario y los guardados conservan su estructura.
 
-Quinta clase en desarrollo: Monje, niveles 1 y 2, con hoja y guardado comunes. [Paso 126](docs/implementation/PASO_126_MONJE_NIVEL_1.md) y [paso 127](docs/implementation/PASO_127_MONJE_NIVEL_2.md): Artes marciales, Defensa sin armadura, concentración, movimiento sin armadura y Metabolismo extraordinario. Siguiente: nivel 3 y Guerrero de la Mano Abierta.
+Quinta clase en desarrollo: Monje, niveles 1–3, con hoja y guardado comunes. [Paso 126](docs/implementation/PASO_126_MONJE_NIVEL_1.md), [paso 127](docs/implementation/PASO_127_MONJE_NIVEL_2.md) y [paso 128](docs/implementation/PASO_128_MONJE_NIVEL_3.md): Guerrero de la Mano Abierta y Desviar ataques. Siguiente: nivel 4.
