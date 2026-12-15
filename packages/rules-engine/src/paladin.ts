@@ -1,4 +1,4 @@
-/** Paso 144. Paladín de niveles 1–6. Selección, proyección y estado de partida separados. */
+/** Paso 145. Paladín de niveles 1–8. Selección, proyección y estado de partida separados. */
 import {ABILITIES,abilityModifiers,type Ability} from './abilities';
 import {SKILLS,calculateSkillBonuses,calculateSavingThrows,type Skill} from './proficiencies';
 import {calculateCharacterOrigin,type CharacterOriginSelection} from './character-origin';
@@ -30,7 +30,7 @@ import {applyFighterAbilityImprovement,type FighterAbilityImprovement} from './p
 import {ALTERNATIVE_FEATS,ALTERNATIVE_FEAT_DESCRIPTIONS,featFightingStyles} from './feats';
 export const PALADIN_SKILL_OPTIONS=['athletics','insight','intimidation','medicine','persuasion','religion'] as const satisfies readonly Skill[];
 export type GuidedPaladinInput=CharacterOriginSelection & PaladinInventoryInput & Readonly<{
- classId:'paladin';level:1|2|3|4|5|6;level5PreparedIds?:readonly string[];level5BlessedCantripIds?:readonly string[];level4PreparedIds?:readonly string[];level4BlessedCantripIds?:readonly string[];level4Improvement?:FighterAbilityImprovement;level3PreparedIds?:readonly string[];level3BlessedCantripIds?:readonly string[];subclass?:typeof PALADIN_SUBCLASS.id;level2PreparedIds?:readonly string[];level2BlessedCantripIds?:readonly string[];fightingStyle?:PaladinFightingStyle;blessedCantripIds?:readonly string[];levelHitPointRolls?:readonly number[];level1PreparedIds?:readonly string[];name:string;paladinSkills:readonly Skill[];weaponMasteries:readonly WeaponId[];preparedIds:readonly string[];profile?:CharacterProfile;companions?:readonly CompanionSheet[];
+ classId:'paladin';level:1|2|3|4|5|6|7|8;level6PreparedIds?:readonly string[];level6BlessedCantripIds?:readonly string[];level7PreparedIds?:readonly string[];level7BlessedCantripIds?:readonly string[];level8Improvement?:FighterAbilityImprovement;level5PreparedIds?:readonly string[];level5BlessedCantripIds?:readonly string[];level4PreparedIds?:readonly string[];level4BlessedCantripIds?:readonly string[];level4Improvement?:FighterAbilityImprovement;level3PreparedIds?:readonly string[];level3BlessedCantripIds?:readonly string[];subclass?:typeof PALADIN_SUBCLASS.id;level2PreparedIds?:readonly string[];level2BlessedCantripIds?:readonly string[];fightingStyle?:PaladinFightingStyle;blessedCantripIds?:readonly string[];levelHitPointRolls?:readonly number[];level1PreparedIds?:readonly string[];name:string;paladinSkills:readonly Skill[];weaponMasteries:readonly WeaponId[];preparedIds:readonly string[];profile?:CharacterProfile;companions?:readonly CompanionSheet[];
 }>;
 export type PaladinDeathMarks=Readonly<{successes:readonly [boolean,boolean,boolean];failures:readonly [boolean,boolean,boolean]}>;
 export type PaladinState=Readonly<{hitPointsCurrent:number;temporaryHitPoints:number;layOnHandsRemaining:number;spellSlotsRemaining:number;spellSlotsLevelTwoRemaining?:number;freeSteedUsed?:boolean;steed?:PaladinSteed;auraIncapacitated?:boolean;freeSmiteUsed?:boolean;channelDivinityRemaining?:number;heroicInspiration:boolean;manualDeathMarks?:PaladinDeathMarks}>;
@@ -68,28 +68,41 @@ export function calculatePaladin(input:GuidedPaladinInput,session?:PaladinAuraCo
  if(input.level>=6){
   if(!Array.isArray(input.level5PreparedIds)||new Set(input.level5PreparedIds).size!==input.level5PreparedIds.length||input.level5PreparedIds.some(id=>!paladinAvailableSpellIds(5).includes(id)||paladinAlwaysPreparedIds(5).includes(id)))throw new RangeError('Historial de conjuros de nivel 5 inválido');
   validatePaladinStyle(input.fightingStyle,input.level5BlessedCantripIds);
-  if(input.fightingStyle==='blessed_warrior'&&!input.blessedCantripIds!.some(id=>input.level5BlessedCantripIds!.includes(id)))throw new RangeError('Solo puedes sustituir un truco de Guerrero bendecido al subir de nivel');
+  if(input.fightingStyle==='blessed_warrior'&&!(input.level>=7?input.level6BlessedCantripIds:input.blessedCantripIds)?.some(id=>input.level5BlessedCantripIds!.includes(id)))throw new RangeError('Solo puedes sustituir un truco de Guerrero bendecido al subir de nivel');
  }else if(input.level5PreparedIds!==undefined||input.level5BlessedCantripIds!==undefined)throw new RangeError('Elecciones de nivel 6 no disponibles');
+ if(input.level>=7){
+  if(!Array.isArray(input.level6PreparedIds)||new Set(input.level6PreparedIds).size!==input.level6PreparedIds.length||input.level6PreparedIds.some(id=>!paladinAvailableSpellIds(6).includes(id)||paladinAlwaysPreparedIds(6).includes(id)))throw new RangeError('Historial de conjuros de nivel 6 inválido');
+  validatePaladinStyle(input.fightingStyle,input.level6BlessedCantripIds);
+  if(input.fightingStyle==='blessed_warrior'&&!(input.level>=8?input.level7BlessedCantripIds:input.blessedCantripIds)?.some(id=>input.level6BlessedCantripIds!.includes(id)))throw new RangeError('Solo puedes sustituir un truco de Guerrero bendecido al subir de nivel');
+ }else if(input.level6PreparedIds!==undefined||input.level6BlessedCantripIds!==undefined)throw new RangeError('Elecciones de nivel 7 no disponibles');
+ if(input.level>=8){
+  if(!Array.isArray(input.level7PreparedIds)||new Set(input.level7PreparedIds).size!==input.level7PreparedIds.length||input.level7PreparedIds.some(id=>!paladinAvailableSpellIds(7).includes(id)||paladinAlwaysPreparedIds(7).includes(id)))throw new RangeError('Historial de conjuros de nivel 7 inválido');
+  validatePaladinStyle(input.fightingStyle,input.level7BlessedCantripIds);
+  if(input.fightingStyle==='blessed_warrior'&&!input.blessedCantripIds?.some(id=>input.level7BlessedCantripIds!.includes(id)))throw new RangeError('Solo puedes sustituir un truco de Guerrero bendecido al subir de nivel');
+ }else if(input.level7PreparedIds!==undefined||input.level7BlessedCantripIds!==undefined)throw new RangeError('Elecciones de nivel 8 no disponibles');
+ if(input.level>=8?!input.level8Improvement:input.level8Improvement!==undefined)throw new RangeError('Elección de dote de nivel 8 inválida o no disponible');
  if(input.profile!==undefined)validateCharacterProfile(input.profile);
  if(input.companions!==undefined)validateCompanionSheets(input.companions);
  const origin=calculateCharacterOrigin(input,input.level,input.paladinSkills,[]);
  const progression=paladinProgression(input.level);
- const choice=input.level4Improvement;
+ const choices=[input.level4Improvement,input.level8Improvement];
  const baseStyles=input.fightingStyle&&input.fightingStyle!=='blessed_warrior'?[input.fightingStyle]:[];
- if(choice){
+ for(const [index,choice] of choices.entries()){
+  if(!choice)continue;
+  const level=index===0?4:8;
   const humanFeat=input.species==='human'?input.humanFeat:undefined;
-  origin.scores={...applyFighterAbilityImprovement(origin.scores,choice,4,{classId:'paladin',backgroundFeat:origin.backgroundFeat,humanFeat,humanMagicList:humanFeat==='magic_initiate'?input.humanFeatDetails?.magicInitiate?.list:undefined,fightingStyles:baseStyles})};
+  origin.scores={...applyFighterAbilityImprovement(origin.scores,choice,level,{classId:'paladin',backgroundFeat:origin.backgroundFeat,humanFeat,humanMagicList:humanFeat==='magic_initiate'?input.humanFeatDetails?.magicInitiate?.list:undefined,fightingStyles:baseStyles,otherFeats:choices.slice(0,index)})};
   if(choice.mode==='feat'){
    if(choice.feat==='alert')origin.initiativeBonus=progression.proficiencyBonus;
    if(choice.feat==='skilled'||choice.feat==='magic_initiate'){
     const selected=validateHumanOriginFeat(choice.feat,choice.details,input.level);
     for(const skill of selected.skillProficiencies){if(origin.skills.has(skill))origin.warnings.push('Competencia repetida: '+skill+'. No se suma dos veces.');origin.skills.add(skill);}
     for(const tool of selected.toolProficiencies){if(origin.tools.has(tool))origin.warnings.push('Competencia repetida: '+TOOL_NAMES[tool]+'. No se suma dos veces.');origin.tools.add(tool);}
-    if(selected.magicInitiate)origin.spells.push(...grantsFromMagicInitiate(selected.magicInitiate,'level_feat').map(grant=>({...grant,sourceInstance:'nivel 4'})));
+    if(selected.magicInitiate)origin.spells.push(...grantsFromMagicInitiate(selected.magicInitiate,'level_feat').map(grant=>({...grant,sourceInstance:`nivel ${level}`})));
    }
   }
  }
- const fightingStyles=[...new Set([...baseStyles,...featFightingStyles([choice])])];
+ const fightingStyles=[...new Set([...baseStyles,...featFightingStyles(choices)])];
  const scores=origin.scores,mods=abilityModifiers(scores),pb=progression.proficiencyBonus;
  const inventory=paladinInventory(input),armor=equippedArmor(inventory),shield=hasEquippedShield(inventory);
  const magicBonuses=collectMagicWardBonuses(inventory.magicItems);
@@ -100,6 +113,7 @@ export function calculatePaladin(input:GuidedPaladinInput,session?:PaladinAuraCo
  const auraActive=auraAvailable&&session?.auraIncapacitated!==true&&session?.hitPointsCurrent!==0;
  const auraMaximumBonus=auraAvailable?Math.max(1,mods.charisma):0;
  const auraProtection={available:auraAvailable,active:auraActive,radiusFeet:auraAvailable?10:0,maximumBonus:auraMaximumBonus,bonus:auraActive?auraMaximumBonus:0};
+ const auraDevotion={available:input.level>=7,active:input.level>=7&&auraActive};
  const trainedSaves=new Set<Ability>(['wisdom','charisma']);
  const savingThrowBonuses={...calculateSavingThrows(scores,input.level,{savingThrows:[...trainedSaves]})};for(const ability of ABILITIES)savingThrowBonuses[ability]+=magicSave+auraProtection.bonus;
  const skillBonuses=calculateSkillBonuses(scores,input.level,{skills:[...origin.skills]});
@@ -113,10 +127,10 @@ export function calculatePaladin(input:GuidedPaladinInput,session?:PaladinAuraCo
  const damageImmunities=[...new Set(grants.filter(g=>g.kind==='immunity').map(g=>DAMAGE_NAMES[g.damageType]))];
  const damageResistances=[...new Set(grants.filter(g=>g.kind==='resistance').map(g=>DAMAGE_NAMES[g.damageType]))].filter(name=>!damageImmunities.includes(name));
  const maximumHitPoints=Math.max(1,10+mods.constitution)+(input.levelHitPointRolls??[]).reduce((sum,die)=>sum+Math.max(1,die+mods.constitution),0)+origin.bonusHitPointsPerLevel*input.level;
- return {level:input.level,abilityScores:scores,abilityModifiers:mods,proficiencyBonus:pb,skillBonuses,savingThrowBonuses,auraProtection,trainedSkills:origin.skills,trainedSaves,skillModes,saveModes,
+ return {level:input.level,abilityScores:scores,abilityModifiers:mods,proficiencyBonus:pb,skillBonuses,savingThrowBonuses,auraProtection,auraDevotion,trainedSkills:origin.skills,trainedSaves,skillModes,saveModes,
   initiative:mods.dexterity+origin.initiativeBonus,initiativeMode:'normal' as D20Mode,armorClass:ac.value,armorDescription:(armor?'Armadura equipada':'10 + DES')+(shield?' · escudo':'')+(magicAC?' · mejoras mágicas':'')+(fightingStyles.includes('defense')&&armor?' · Defensa +1':''),
   maximumHitPoints,hitDice:{total:input.level,die:10 as const},speedFeet:Math.max(0,origin.speedFeet-(ac.heavyArmorStrengthRequirementUnmet?10:0)),size:origin.size,
-  inventory,fightingStyle:input.fightingStyle,fightingStyles,level4Improvement:choice,blessedCantripIds:input.blessedCantripIds??[],alwaysPreparedIds:paladinAlwaysPreparedIds(input.level),subclass:input.subclass,channelDivinityMaximum:progression.channelDivinity,weaponMasteries:input.weaponMasteries,layOnHandsMaximum:progression.layOnHandsMaximum,slotMaximum:progression.slots[0],slotLevelTwoMaximum:progression.slots[1],attacksPerAction:input.level>=5?2:1,preparedMaximum:progression.prepared,spellAttackBonus:pb+mods.charisma,spellSaveDC:8+pb+mods.charisma,features:progression.features,origin,spells:origin.spells,damageImmunities,damageResistances,conditionImmunities:[] as string[],advisories:warnings,armorWorn:!!armor};
+  inventory,fightingStyle:input.fightingStyle,fightingStyles,level4Improvement:input.level4Improvement,level8Improvement:input.level8Improvement,blessedCantripIds:input.blessedCantripIds??[],alwaysPreparedIds:paladinAlwaysPreparedIds(input.level),subclass:input.subclass,channelDivinityMaximum:progression.channelDivinity,weaponMasteries:input.weaponMasteries,layOnHandsMaximum:progression.layOnHandsMaximum,slotMaximum:progression.slots[0],slotLevelTwoMaximum:progression.slots[1],attacksPerAction:input.level>=5?2:1,preparedMaximum:progression.prepared,spellAttackBonus:pb+mods.charisma,spellSaveDC:8+pb+mods.charisma,features:progression.features,origin,spells:origin.spells,damageImmunities,damageResistances,conditionImmunities:auraDevotion.active?['Hechizado']:[] as string[],advisories:warnings,armorWorn:!!armor};
 }
 export type CalculatedPaladin=ReturnType<typeof calculatePaladin>;
 /** Maestrías pasivas identificadas por arma; no adjudican efectos sobre objetivos. */
@@ -124,7 +138,7 @@ export function paladinAttackProfiles(sheet:CalculatedPaladin):readonly SheetAtt
  const m=sheet.abilityModifiers.strength;
  return [{selectionId:'paladin:unarmed',weaponId:'unarmed',name:'Golpe sin armas',ability:'strength',trained:true,attackBonus:m+sheet.proficiencyBonus,damageBonus:m,damageDice:null,fixedDamage:1,magicEnhancement:0,notes:[`Agarre o empujón: CD ${8+sheet.proficiencyBonus+m}.`]},...basicEquippedWeaponProfiles(sheet.inventory,sheet.abilityScores,sheet.proficiencyBonus,true).map(p=>{const ability=p.weaponId==='dart'&&sheet.abilityModifiers.strength>sheet.abilityModifiers.dexterity?'strength':p.ability;const bonus=sheet.abilityModifiers[ability];return {...p,ability,attackBonus:bonus+sheet.proficiencyBonus+p.magicEnhancement+(sheet.fightingStyles.includes('archery')&&WEAPON_STATS[p.weaponId].kind==='ranged'?2:0),damageBonus:bonus+p.magicEnhancement,notes:[...p.notes,...(sheet.weaponMasteries.includes(p.weaponId)?[`Maestría: ${WEAPONS[p.weaponId].mastery}${WEAPONS[p.weaponId].mastery==='Topple'?` · CD ${8+sheet.proficiencyBonus+bonus}`:''}`]:[])]};})];
 }
-const INPUT_KEYS=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','paladinSkills','weaponMasteries','preparedIds','equipmentChoice','backgroundEquipment','inventoryActions','backgroundMagicInitiate','humanSkill','humanFeat','humanFeatDetails','humanSize','elfLineage','elfSenseSkill','elfSpellAbility','profile','companions','fightingStyle','blessedCantripIds','levelHitPointRolls','level1PreparedIds','subclass','level2PreparedIds','level2BlessedCantripIds','level4Improvement','level3PreparedIds','level3BlessedCantripIds','level4PreparedIds','level4BlessedCantripIds','level5PreparedIds','level5BlessedCantripIds'];
+const INPUT_KEYS=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','paladinSkills','weaponMasteries','preparedIds','equipmentChoice','backgroundEquipment','inventoryActions','backgroundMagicInitiate','humanSkill','humanFeat','humanFeatDetails','humanSize','elfLineage','elfSenseSkill','elfSpellAbility','profile','companions','fightingStyle','blessedCantripIds','levelHitPointRolls','level1PreparedIds','subclass','level2PreparedIds','level2BlessedCantripIds','level4Improvement','level3PreparedIds','level3BlessedCantripIds','level4PreparedIds','level4BlessedCantripIds','level5PreparedIds','level5BlessedCantripIds','level6PreparedIds','level6BlessedCantripIds','level7PreparedIds','level7BlessedCantripIds','level8Improvement'];
 function record(raw:unknown,label:string):Record<string,unknown>{if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError(label+' inválido');return raw as Record<string,unknown>;}
 function onlyKeys(raw:Record<string,unknown>,keys:readonly string[],label:string){if(Object.keys(raw).some(k=>!keys.includes(k)))throw new RangeError(label+' contiene campos desconocidos');}
 function integer(n:unknown,min:number,max:number,label:string):number{if(typeof n!=='number'||!Number.isSafeInteger(n)||n<min||n>max)throw new RangeError(label+' inválido');return n;}
@@ -185,12 +199,14 @@ export function paladinTraits(input:GuidedPaladinInput,sheet:CalculatedPaladin):
  {...trait('paladin:extra_attack','Ataque adicional','Dos ataques al tomar la acción Atacar.',['Realiza cada tirada por separado desde Ataques. No concede acciones adicionales ni duplica los recursos.'],'partial'),level:5},
  {...trait('paladin:faithful_steed','Corcel fiel','Encontrar corcel siempre preparado; un lanzamiento gratuito por descanso largo.',['Invoca desde Compañeros, sin ocupar preparado ordinario. La montura usa su propia ficha, comparte iniciativa y sus acciones se deciden en mesa.'],'partial'),level:5});
  if(sheet.auraProtection.available)traits.push({...trait('paladin:aura_protection','Aura de protección',`Emanación de ${sheet.auraProtection.radiusFeet} pies; +${sheet.auraProtection.maximumBonus} a todas las salvaciones propias y de aliados dentro del aura mientras esté activa.`,['La hoja suma el modificador de Carisma, mínimo +1, a las seis salvaciones propias. No modifica habilidades, ataques ni CD de conjuros.','Se suspende al estar Incapacitado; la hoja presupone inconsciencia a 0 PG. No consume usos ni acciones.','Si hay varias auras de protección, cada criatura elige una: no se acumulan. Distancias y salvaciones de aliados se resuelven en mesa.','Estado actual: '+(sheet.auraProtection.active?'activa':'inactiva')+'.'],'partial'),level:6});
- const improvement=input.level4Improvement;
- if(improvement){
+ if(sheet.auraDevotion.available)traits.push({...trait('paladin:aura_devotion','Aura de devoción','Inmunidad a Hechizado para ti y tus aliados dentro del Aura de protección mientras esté activa.',['Una condición Hechizado previa de un aliado queda sin efecto mientras permanece en el aura; no se elimina automáticamente.','La inmunidad propia se muestra en Defensas y se suspende con el aura. Los aliados se gestionan en mesa.'],'partial','subclass','Juramento de Devoción'),level:7});
+ for(const level of [4,8] as const){
+  const improvement=level===4?input.level4Improvement:input.level8Improvement;
+  if(!improvement)continue;
   const names:Record<Ability,string>={strength:'Fuerza',dexterity:'Destreza',constitution:'Constitución',intelligence:'Inteligencia',wisdom:'Sabiduría',charisma:'Carisma'};
   const label=improvement.mode==='feat'?ALTERNATIVE_FEATS[improvement.feat!]:'Mejora de característica';
   const summary=improvement.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[improvement.feat!]:improvement.mode==='plus_two'?`+2 ${names[improvement.first]}`:`+1 ${names[improvement.first]} y +1 ${names[improvement.second!]}`;
-  traits.push({...trait('paladin:level4:improvement',label,summary,improvement.mode==='feat'&&improvement.feat==='grappler'?[`+1 ${names[improvement.first]}.`]:[],improvement.mode==='feat'&&['grappler','savage_attacker','magic_initiate'].includes(improvement.feat!)?'partial':'calculated','feats','Paladín · nivel 4'),level:4});
+  traits.push({...trait(`paladin:level${level}:improvement`,label,summary,improvement.mode==='feat'&&improvement.feat==='grappler'?[`+1 ${names[improvement.first]}.`]:[],improvement.mode==='feat'&&['grappler','savage_attacker','magic_initiate'].includes(improvement.feat!)?'partial':'calculated','feats',`Paladín · nivel ${level}`),level});
  }
  const species=input.species,source=SPECIES_NAMES[species];
  if(species==='human')traits.push(trait('species:human','Versatilidad humana','Habilidad y dote de origen adicionales; inspiración al terminar descanso largo.',[sheet.origin.humanFeat??'Dote elegida'],'partial','species',source));
