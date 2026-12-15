@@ -1,0 +1,14 @@
+'use client';
+import {type CalculatedPaladin,type PaladinState} from '../../../../packages/rules-engine/src/paladin';
+export default function PaladinAuraPanel({sheet,state,onIncapacitated}:{sheet:CalculatedPaladin;state:PaladinState;onIncapacitated:(value:boolean)=>void}){
+ const aura=sheet.auraProtection;
+ if(!aura.available)return null;
+ const zero=state.hitPointsCurrent===0;
+ return <section className="overview-panel panel" aria-label="Aura de protección">
+  <div className="overview-panel-heading"><h3>Aura de protección</h3><span>{aura.radiusFeet} pies</span></div>
+  <strong className="overview-spotlight">+{aura.bonus}</strong>
+  <p className="overview-panel-note" role="status">{aura.active?`Activa · +${aura.bonus} a tus seis salvaciones y a las de aliados dentro del aura.`:`Inactiva · no añade bonificación${zero?' (0 PG)':''}.`}</p>
+  <label className="overview-panel-note"><input type="checkbox" checked={!!state.auraIncapacitated} onChange={event=>onIncapacitated(event.target.checked)}/> Incapacitado (condición declarada)</label>
+  <p className="overview-panel-note">Sin coste ni límite de usos. La hoja suspende el aura a 0 PG suponiendo inconsciencia; desmarca la condición cuando termine. Los aliados aplican el bono en mesa y eligen una sola aura de protección si coinciden varias.</p>
+ </section>;
+}
