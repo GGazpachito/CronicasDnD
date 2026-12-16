@@ -10,7 +10,7 @@ export default function CreatePage(){
     <Link className="front-action-card" href="/warlock?new=1"><span className="front-action-symbol" aria-hidden="true">✺</span><h2>Brujo</h2><p>Progresión disponible hasta nivel 20. Invocaciones, Magia de Pacto, Maestro sobrenatural y Patrón Infernal a partir del nivel 3.</p><strong>Crear Brujo</strong></Link>
     <Link className="front-action-card" href="/druid?new=1"><span className="front-action-symbol" aria-hidden="true">❧</span><h2>Druida</h2><p>Progresión hasta nivel 20, magia natural y Forma salvaje vinculada al Bestiario.</p><strong>Crear Druida</strong></Link>
     <Link className="front-action-card" href="/monk?new=1"><span className="front-action-symbol" aria-hidden="true">✊</span><h2>Monje</h2><p>Progresión de niveles 1 a 20 y Guerrero de la Mano Abierta desde nivel 3.</p><strong>Crear Monje</strong></Link>
-    <Link className="front-action-card" href="/paladin?new=1"><span className="front-action-symbol" aria-hidden="true">✦</span><h2>Paladín</h2><p>Niveles 1–12: Imposición de manos, conjuros, Juramento de Devoción, Corcel fiel, auras y Golpes radiantes.</p><strong>Crear Paladín</strong></Link>
+    <Link className="front-action-card" href="/paladin?new=1"><span className="front-action-symbol" aria-hidden="true">✦</span><h2>Paladín</h2><p>Niveles 1–14: Imposición de manos, conjuros, Juramento de Devoción, Corcel fiel, auras, Golpes radiantes y Toque restaurador.</p><strong>Crear Paladín</strong></Link>
    </div>
   </div>
  </main>;
