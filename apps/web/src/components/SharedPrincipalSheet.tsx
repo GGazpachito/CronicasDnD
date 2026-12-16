@@ -24,6 +24,7 @@ type Props={
   trainedSkills:ReadonlySet<Skill>;
   trainedSaves:ReadonlySet<Ability>;
   skillModes?:Record<Skill,D20Mode>;
+  abilityCheckModes?:Record<Ability,D20Mode>;
   saveModes?:Record<Ability,D20Mode>;
   initiative:number;
   initiativeMode?:D20Mode;
@@ -58,13 +59,13 @@ function RollOutput({record,signature}:{record?:RecordOfRoll;signature:string}){
 
 /** Estructura y estilos idénticos para cualquier clase. Solo el contenido específico cambia. */
 export default function SharedPrincipalSheet(props:Props){
- const [rolls,setRolls]=useState<Partial<Record<"initiative"|"skills"|"saves",RecordOfRoll>>>({});
+ const [rolls,setRolls]=useState<Partial<Record<"initiative"|"skills"|"saves"|"abilities",RecordOfRoll>>>({});
  const [rollError,setRollError]=useState("");
  const skillModes=props.skillModes??normalSkills;
  const saveModes=props.saveModes??normalSaves;
  const initiativeMode=props.initiativeMode??"normal";
- const signature=JSON.stringify([props.abilityScores,props.skillBonuses,props.savingThrowBonuses,skillModes,saveModes,props.initiative,props.armorClass]);
- function throwDie(area:"initiative"|"skills"|"saves",label:string,bonus:number,sheetMode:D20Mode){
+ const signature=JSON.stringify([props.abilityScores,props.skillBonuses,props.savingThrowBonuses,skillModes,saveModes,props.abilityCheckModes,props.initiative,props.armorClass]);
+ function throwDie(area:"initiative"|"skills"|"saves"|"abilities",label:string,bonus:number,sheetMode:D20Mode){
   try{const result=rollD20(bonus,sheetMode,props.mode);setRolls(prev=>({...prev,[area]:{label,signature,result}}));setRollError("");if(area==="initiative")props.onInitiativeRolled?.();}
   catch(e){setRollError(e instanceof Error?e.message:"No se ha podido lanzar el dado");}
  }
@@ -96,7 +97,8 @@ export default function SharedPrincipalSheet(props:Props){
   {props.warningContent}
   <section className="overview-abilities panel" aria-label="Características">
    <div className="overview-panel-heading"><h3>Características</h3><span>Competencia <b>{signed(props.proficiencyBonus)}</b></span></div>
-   <div className="overview-ability-grid">{ABILITIES.map(a=><div className="overview-ability" key={a}><span>{ABILITY_NAMES[a]}</span><strong>{signed(props.abilityModifiers[a])}</strong><small>Puntuación {props.abilityScores[a]}</small></div>)}</div>
+   <div className="overview-ability-grid">{ABILITIES.map(a=><div className="overview-ability" key={a}><span>{ABILITY_NAMES[a]}</span><strong>{signed(props.abilityModifiers[a])}</strong><small>Puntuación {props.abilityScores[a]}</small>{props.abilityCheckModes&&<><small>{modeLabel(props.abilityCheckModes[a])}</small><button type="button" className="overview-roll-button" onClick={()=>throwDie("abilities",`Prueba de ${ABILITY_NAMES[a]}`,props.abilityModifiers[a],props.abilityCheckModes![a])}>Tirar</button></>}</div>)}</div>
+   <RollOutput record={rolls.abilities} signature={signature}/>
   </section>
   <div className="overview-columns">
    <section className="overview-panel panel" aria-label="Habilidades">

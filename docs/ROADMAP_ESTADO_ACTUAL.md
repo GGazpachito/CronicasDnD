@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 151 · 16/12/2026
+## Estado al paso 152 · 16/12/2026
 
-Base publicada: paso 150, commit `e891f800f7d1d34e562aee27309361074a10eb53`. CI completada con éxito (ejecución 49770678151). Paso 150 aceptado localmente; paso 151 incremental preparado sobre esa base, pendiente de aceptación y publicación.
+Base publicada: paso 151, commit `ca3c4c3f9460716e83f559e9b6e7a097ff5d0feb`. CI completada con éxito (49779381094). ZIP íntegro del repositorio aportado por el usuario; paso 152 preparado, pendiente de aceptación local.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -13,8 +13,9 @@ Base publicada: paso 150, commit `e891f800f7d1d34e562aee27309361074a10eb53`. CI 
 | Brujo | 1–20 | Patrón Infernal |
 | Druida | 1–20 | Círculo de la Tierra |
 | Monje | 1–20 | Guerrero de la Mano Abierta |
-| Paladín | 1–20 (151 pendiente de aceptación y auditoría) | Juramento de Devoción |
-| Bárbaro, Bardo, Clérigo, Explorador, Pícaro y Hechicero | Pendiente | Pendiente |
+| Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
+| Bárbaro | 1 | Senda del Berserker prevista a partir de 3 |
+| Bardo, Clérigo, Explorador, Pícaro y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
 
@@ -32,8 +33,8 @@ Base publicada: paso 150, commit `e891f800f7d1d34e562aee27309361074a10eb53`. CI 
 - [Paso 149](implementation/PASO_149_PALADIN_NIVELES_15_16.md): niveles 15 y 16, Castigo de protección (cobertura media hasta el comienzo del próximo turno tras Castigo divino), doce preparados ordinarios, espacios 4/3/3/2, cuarta mejora de característica o dote y Toque restaurador en desplegable multiselección.
 - [Paso 150](implementation/PASO_150_PALADIN_NIVELES_17_18.md): niveles 17 y 18, conjuros de nivel 5, competencia +6, escalado de corcel y castigos, y Expansión del aura a 30 pies.
 - [Paso 151](implementation/PASO_151_PALADIN_NIVELES_19_20.md): beneficio épico o dote y Halo sagrado.
-- Siguiente paso 152: auditoría integral del Paladín 1–20 y Juramento de Devoción.
-- Continuar Paladín hasta 20 y auditarlo antes de iniciar la siguiente clase. No se ha fijado qué clase seguirá.
+- [Paso 152](implementation/PASO_152_BARBARO_NIVEL_1.md): Bárbaro nivel 1, Furia, Defensa sin armadura, maestrías y guardado de esquema 8. El usuario acepta el Paladín y decide pasar directamente al Bárbaro; la auditoría exhaustiva restante se aplaza.
+- Siguiente paso 153: Bárbaro niveles 2 y 3, Senda del Berserker.
 
 ## Prioridades sin cambios
 
@@ -61,3 +62,8 @@ Paso 149 publicado y CI completada con éxito. Once pruebas nuevas y 49 de regre
 ## Aceptación del paso 151
 
 Paso 150 publicado y CI completada con éxito (49770678151). 23 hashes de base coincidentes, 29 fuentes TS/TSX sin errores de transpilación sintáctica, 14 pruebas nuevas y 60 de regresión de pasos 146–150 superadas en un ejecutor aislado (mocks de Vitest y dependencias compartidas). La descarga directa del repositorio sigue fallando por DNS. Pendientes: suite completa, comprobación de tipos, lint, build, interfaz y persistencia real. Sin migración, esquema 7. Los efectos de mesa y la duración de Halo sagrado se declaran manualmente. Paso 151 pendiente de aceptación; siguiente paso 152: auditoría integral del Paladín 1–20. No se ha modificado GitHub.
+
+
+## Aceptación del paso 152
+
+El usuario acepta el paso 151 y aplaza la auditoría exhaustiva del Paladín. Base íntegra aportada en ZIP, commit del paso 151 y CI comprobados. Motor de reglas completo: comprobación estricta de tipos superada. 14 casos nuevos y 1634 existentes superados con ejecutor compatible con aserciones de Vitest, sin mocks de dependencias internas. No equivale a Vitest real. La instalación de dependencias sigue bloqueada por DNS de npm; pendientes lint, suite real, build, interfaz y PostgreSQL. Esquema 8 sin migración. Paso 152 pendiente de aceptación; siguiente paso 153, Bárbaro niveles 2 y 3. No se ha modificado GitHub.

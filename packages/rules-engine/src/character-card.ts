@@ -5,16 +5,17 @@ import type { WarlockCharacterSnapshot } from './warlock';
 import type {DruidSnapshot} from './druid';
 import type {MonkSnapshot} from './monk';
 import type {PaladinSnapshot} from './paladin';
+import type {BarbarianSnapshot} from './barbarian';
 import {PALADIN_SUBCLASS} from './paladin-progression';
 
 /** Metadatos de la galería derivados de la misma fuente que se guarda en PostgreSQL. */
-export function getCharacterCardDetails(snapshot:CharacterSnapshot|WizardCharacterSnapshot|WarlockCharacterSnapshot|DruidSnapshot|MonkSnapshot|PaladinSnapshot){
+export function getCharacterCardDetails(snapshot:CharacterSnapshot|WizardCharacterSnapshot|WarlockCharacterSnapshot|DruidSnapshot|MonkSnapshot|PaladinSnapshot|BarbarianSnapshot){
  const {input}=snapshot;
  const species=SPECIES_NAMES[input.species]??String(input.species);
  const isWizard=snapshot.schemaVersion===3;
  return {
   species,
-   subclass:snapshot.schemaVersion===7?(snapshot.input.subclass===PALADIN_SUBCLASS.id?PALADIN_SUBCLASS.name:null):snapshot.schemaVersion===6?(snapshot.input.subclass==='open_hand'?'Guerrero de la Mano Abierta':null):snapshot.schemaVersion===5?null:snapshot.schemaVersion===4?(input.level>=3?'Infernal':null):isWizard?(input.level>=3?'Evocación':null):(input.level>=3?'Campeón':null),
+   subclass:snapshot.schemaVersion===8?null:snapshot.schemaVersion===7?(snapshot.input.subclass===PALADIN_SUBCLASS.id?PALADIN_SUBCLASS.name:null):snapshot.schemaVersion===6?(snapshot.input.subclass==='open_hand'?'Guerrero de la Mano Abierta':null):snapshot.schemaVersion===5?null:snapshot.schemaVersion===4?(input.level>=3?'Infernal':null):isWizard?(input.level>=3?'Evocación':null):(input.level>=3?'Campeón':null),
   portraitDataUrl:input.profile?.portraitDataUrl||undefined,
  };
 }

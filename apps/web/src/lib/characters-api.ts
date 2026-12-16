@@ -5,9 +5,12 @@ import {validateDruidSnapshot,type DruidSnapshot} from '../../../../packages/rul
 import {validateMonkSnapshot,type MonkSnapshot} from '../../../../packages/rules-engine/src/monk';
 import {validatePaladinSnapshot,type PaladinSnapshot} from '../../../../packages/rules-engine/src/paladin';
 
-export type StoredCharacterSnapshot=CharacterSnapshot|WizardCharacterSnapshot|WarlockCharacterSnapshot|DruidSnapshot|MonkSnapshot|PaladinSnapshot;
-export function storedCharacterClass(snapshot:StoredCharacterSnapshot){return snapshot.schemaVersion===7?'paladin':snapshot.schemaVersion===6?'monk':snapshot.schemaVersion===5?'druid':snapshot.schemaVersion===4?'warlock':snapshot.schemaVersion===3?'wizard':'fighter';}
+import {validateBarbarianSnapshot,type BarbarianSnapshot} from '../../../../packages/rules-engine/src/barbarian';
+
+export type StoredCharacterSnapshot=CharacterSnapshot|WizardCharacterSnapshot|WarlockCharacterSnapshot|DruidSnapshot|MonkSnapshot|PaladinSnapshot|BarbarianSnapshot;
+export function storedCharacterClass(snapshot:StoredCharacterSnapshot){return snapshot.schemaVersion===8?'barbarian':snapshot.schemaVersion===7?'paladin':snapshot.schemaVersion===6?'monk':snapshot.schemaVersion===5?'druid':snapshot.schemaVersion===4?'warlock':snapshot.schemaVersion===3?'wizard':'fighter';}
 export function validateStoredSnapshot(value:unknown):StoredCharacterSnapshot {
+  if(value&&typeof value==='object'&&!Array.isArray(value)&&(value as {schemaVersion?:unknown}).schemaVersion===8)return validateBarbarianSnapshot(value);
   if(value&&typeof value==='object'&&!Array.isArray(value)&&(value as {schemaVersion?:unknown}).schemaVersion===7)return validatePaladinSnapshot(value);
   if(value&&typeof value==='object'&&!Array.isArray(value)&&(value as {schemaVersion?:unknown}).schemaVersion===6)return validateMonkSnapshot(value);
   if(value&&typeof value==='object'&&!Array.isArray(value)&&(value as {schemaVersion?:unknown}).schemaVersion===5)

@@ -57,3 +57,8 @@ export * from './character-origin';
 export * from './monk';
 export * from './monk-inventory';
 export * from './monk-progression';
+
+// Paso 152: séptima clase, Bárbaro nivel 1.
+export * from './barbarian';
+export * from './barbarian-inventory';
+export * from './barbarian-progression';
