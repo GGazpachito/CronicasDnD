@@ -1,14 +1,15 @@
-/** SRD 5.2.1, pp. 53–57. Tabla de referencia; niveles 1–16 implementados. */
+/** SRD 5.2.1, pp. 53–57. Tabla de referencia; niveles 1–18 implementados. */
 import {proficiencyBonus} from './abilities';
-export const PALADIN_IMPLEMENTED_MAX_LEVEL=16 as const;
+export const PALADIN_IMPLEMENTED_MAX_LEVEL=18 as const;
 export const PALADIN_SUBCLASS={id:'devotion',name:'Juramento de Devoción',levels:[3,7,15,20]} as const;
 export const DEVOTION_LEVEL_THREE_SPELL_IDS=['protection_from_evil_and_good','shield_of_faith'] as const;
+export const DEVOTION_LEVEL_SEVENTEEN_SPELL_IDS=['commune','flame_strike'] as const;
 export const DEVOTION_LEVEL_THIRTEEN_SPELL_IDS=['freedom_of_movement','guardian_of_faith'] as const;
 export const DEVOTION_LEVEL_NINE_SPELL_IDS=['beacon_of_hope','dispel_magic'] as const;
 export const DEVOTION_LEVEL_FIVE_SPELL_IDS=['aid','zone_of_truth'] as const;
 /** Solo concesiones de niveles actualmente implementados. */
 export function paladinAlwaysPreparedIds(level:number):readonly string[]{
- return [...(level>=2?['divine_smite']:[]),...(level>=3?DEVOTION_LEVEL_THREE_SPELL_IDS:[]),...(level>=5?['find_steed',...DEVOTION_LEVEL_FIVE_SPELL_IDS]:[]),...(level>=9?DEVOTION_LEVEL_NINE_SPELL_IDS:[]),...(level>=13?DEVOTION_LEVEL_THIRTEEN_SPELL_IDS:[])];
+ return [...(level>=2?['divine_smite']:[]),...(level>=3?DEVOTION_LEVEL_THREE_SPELL_IDS:[]),...(level>=5?['find_steed',...DEVOTION_LEVEL_FIVE_SPELL_IDS]:[]),...(level>=9?DEVOTION_LEVEL_NINE_SPELL_IDS:[]),...(level>=13?DEVOTION_LEVEL_THIRTEEN_SPELL_IDS:[]),...(level>=17?DEVOTION_LEVEL_SEVENTEEN_SPELL_IDS:[])];
 }
 const PREPARED=[2,3,4,5,6,6,7,7,9,9,10,10,11,11,12,12,14,14,15,15] as const;
 const SLOTS=[[2,0,0,0,0],[2,0,0,0,0],[3,0,0,0,0],[3,0,0,0,0],[4,2,0,0,0],[4,2,0,0,0],[4,3,0,0,0],[4,3,0,0,0],[4,3,2,0,0],[4,3,2,0,0],[4,3,3,0,0],[4,3,3,0,0],[4,3,3,1,0],[4,3,3,1,0],[4,3,3,2,0],[4,3,3,2,0],[4,3,3,3,1],[4,3,3,3,1],[4,3,3,3,2],[4,3,3,3,2]] as const;

@@ -40,7 +40,7 @@ export function paladinHitSpellSpec(spell:PaladinHitSpell,slotLevel:number,criti
  throw new RangeError('Conjuro de impacto desconocido');
 }
 export function paladinCanUseSmite(profile:SheetAttackProfile){return profile.weaponId==='unarmed'||WEAPON_STATS[profile.weaponId].kind==='melee';}
-export function spendPaladinSmite(input:GuidedPaladinInput,state:PaladinState,spell:'divine_smite'|'searing_smite'|'shining_smite',payment:PaladinSmitePayment,slotLevel:1|2|3|4=1):PaladinState{
+export function spendPaladinSmite(input:GuidedPaladinInput,state:PaladinState,spell:'divine_smite'|'searing_smite'|'shining_smite',payment:PaladinSmitePayment,slotLevel:1|2|3|4|5=1):PaladinState{
  validatePaladinState(input,state);
  if(spell!=='divine_smite'&&spell!=='searing_smite'&&spell!=='shining_smite')throw new RangeError('Castigo desconocido');
  if(!(spell==='divine_smite'&&input.level>=2)&&!input.preparedIds.includes(spell))throw new RangeError('El castigo no está preparado');

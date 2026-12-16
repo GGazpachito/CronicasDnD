@@ -2,16 +2,16 @@
 import type {CompanionSheet} from './companions';
 export const STEED_TYPES={celestial:'Celestial',fey:'Feérico',fiend:'Infernal'} as const;
 export type SteedType=keyof typeof STEED_TYPES;
-export type PaladinSteed=Readonly<{type:SteedType;appearance:string;hitPoints:number;bonusUsed:boolean;spellLevel?:2|3|4}>;
+export type PaladinSteed=Readonly<{type:SteedType;appearance:string;hitPoints:number;bonusUsed:boolean;spellLevel?:2|3|4|5}>;
 export const STEED_MAX_HP=25; // nivel base, compatible con guardados anteriores
-export function steedMaximumHP(level:2|3|4=2){return 5+10*level;}
+export function steedMaximumHP(level:2|3|4|5=2){return 5+10*level;}
 export function validatePaladinSteed(raw:unknown):PaladinSteed{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError('Corcel inválido');
  const s=raw as Record<string,unknown>;
- if(Object.keys(s).some(k=>!['type','appearance','hitPoints','bonusUsed','spellLevel'].includes(k))||typeof s.type!=='string'||!Object.hasOwn(STEED_TYPES,s.type)||typeof s.appearance!=='string'||!s.appearance.trim()||s.appearance.length>120||typeof s.hitPoints!=='number'||!Number.isInteger(s.hitPoints)||s.hitPoints<1||s.hitPoints>steedMaximumHP(s.spellLevel===4?4:s.spellLevel===3?3:2)||(s.spellLevel!==undefined&&s.spellLevel!==2&&s.spellLevel!==3&&s.spellLevel!==4)||typeof s.bonusUsed!=='boolean')throw new RangeError('Datos de corcel inválidos');
+ if(Object.keys(s).some(k=>!['type','appearance','hitPoints','bonusUsed','spellLevel'].includes(k))||typeof s.type!=='string'||!Object.hasOwn(STEED_TYPES,s.type)||typeof s.appearance!=='string'||!s.appearance.trim()||s.appearance.length>120||typeof s.hitPoints!=='number'||!Number.isInteger(s.hitPoints)||s.hitPoints<1||s.hitPoints>steedMaximumHP(s.spellLevel===5?5:s.spellLevel===4?4:s.spellLevel===3?3:2)||(s.spellLevel!==undefined&&s.spellLevel!==2&&s.spellLevel!==3&&s.spellLevel!==4&&s.spellLevel!==5)||typeof s.bonusUsed!=='boolean')throw new RangeError('Datos de corcel inválidos');
  return s as unknown as PaladinSteed;
 }
-export function steedBonusDescription(type:SteedType,dc:number,level:2|3|4=2){return type==='celestial'?`Toque curativo: una criatura a 5 pies recupera 2d8 + ${level} PG.`:type==='fey'?'Paso feérico: teletransporte de hasta 60 pies, incluido el jinete.':`Mirada funesta: una criatura visible a 60 pies realiza salvación de SAB CD ${dc}; si falla, Asustado hasta el final de tu siguiente turno.`;}
+export function steedBonusDescription(type:SteedType,dc:number,level:2|3|4|5=2){return type==='celestial'?`Toque curativo: una criatura a 5 pies recupera 2d8 + ${level} PG.`:type==='fey'?'Paso feérico: teletransporte de hasta 60 pies, incluido el jinete.':`Mirada funesta: una criatura visible a 60 pies realiza salvación de SAB CD ${dc}; si falla, Asustado hasta el final de tu siguiente turno.`;}
 export function paladinSteedSheet(steed:PaladinSteed,stats:Readonly<{proficiencyBonus:number;spellAttackBonus:number;spellSaveDC:number}>):CompanionSheet{
  validatePaladinSteed(steed);
  const level=steed.spellLevel??2;
