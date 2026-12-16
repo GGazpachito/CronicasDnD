@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 161 · 16/12/2026
+## Estado al paso 162 · 16/12/2026
 
-Base publicada: paso 160, commit `e8c09fda258e5051823b1436fd62393ae8846634`. CI completada con éxito (49889768290). El usuario solicita continuar con Pícaro; paso 161 pendiente de validación local.
+Base publicada: paso 161, commit `a1673ae814ab1f2c11fb2c362ead56d134d6876f`. CI completada con éxito (49895807734). Paso 161 aceptado; paso 162 pendiente de validación local.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -15,7 +15,7 @@ Base publicada: paso 160, commit `e8c09fda258e5051823b1436fd62393ae8846634`. CI 
 | Monje | 1–20 | Guerrero de la Mano Abierta |
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
 | Bárbaro | 1–20 (auditado y publicado) | Senda del Berserker |
-| Pícaro | 1 | Ladrón (previsto desde nivel 3) |
+| Pícaro | 1–3 | Ladrón |
 | Bardo, Clérigo, Explorador y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -44,7 +44,8 @@ Base publicada: paso 160, commit `e8c09fda258e5051823b1436fd62393ae8846634`. CI 
 - [Paso 159](implementation/PASO_159_BARBARO_NIVELES_18_20.md): Poder indomable, beneficio épico o dote alternativa, Campeón primigenio y corrección de la disponibilidad de Furia persistente.
 - [Paso 160](implementation/PASO_160_AUDITORIA_BARBARO.md): auditoría 1–20, reinicio de marcas de muerte al recuperar PG reales y asociación de Golpe brutal y Ofensiva irresistible al ataque declarado.
 - [Paso 161](implementation/PASO_161_PICARO_NIVEL_1.md): Pícaro nivel 1, Pericia, Ataque furtivo, idiomas, herramientas y dos maestrías; esquema 9.
-- Siguiente propuesta: niveles 2 y 3, Acción astuta, Puntería firme y Ladrón.
+- [Paso 162](implementation/PASO_162_PICARO_NIVELES_2_3.md): Acción astuta, Puntería firme, Ladrón, progresión reversible y botón de daño furtivo independiente.
+- Siguiente propuesta: niveles 4 y 5, mejora o dote, Golpe astuto y Esquiva asombrosa.
 
 ## Prioridades sin cambios
 
@@ -115,3 +116,7 @@ Paso 159 aceptado y publicado; CI 49887761306 satisfactoria. Paso 160 preparado 
 ## Aceptación del paso 161
 
 Base publicada del paso 160 y CI 49889768290 satisfactoria. Coinciden los 15 hashes de partida de los archivos existentes modificados. Tipado estricto del motor superado. 20 casos nuevos y 1781 anteriores (1801) ejecutados con el ejecutor compatible con aserciones de Vitest y código interno real. Pendientes Vitest original, ESLint, build web, navegador y PostgreSQL. Esquema 9 en la columna JSON existente, sin migración. No se ha modificado GitHub.
+
+## Aceptación del paso 162
+
+Paso 161 aceptado y publicado; CI 49895807734 satisfactoria. 13 hashes de base verificados. Tipado estricto del motor superado; 15 casos nuevos y 1801 anteriores (1816) mediante el ejecutor compatible con aserciones de Vitest y código interno real. Quedan pendientes Vitest original, ESLint, build web, navegador y PostgreSQL. Esquema 9 sin migración. Por decisión del usuario, Ataque furtivo se tira independientemente del arma; las condiciones, tipo de daño y límite por turno son manuales. Se reutiliza el selector de ventaja para Puntería firme. No se ha modificado GitHub.

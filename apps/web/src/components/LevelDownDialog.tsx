@@ -4,7 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 import type {LevelDownSummary} from '../../../../packages/rules-engine/src/level-down';
 
 type Props=Readonly<{
- preview:(Omit<LevelDownSummary,'className'>&{className:LevelDownSummary['className']|'Paladín'|'Bárbaro'})|null;
+ preview:(Omit<LevelDownSummary,'className'>&{className:LevelDownSummary['className']|'Paladín'|'Bárbaro'|'Pícaro'})|null;
  error?:string;
  onClose:()=>void;
  onConfirm:()=>void;
