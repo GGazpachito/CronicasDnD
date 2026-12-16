@@ -1,0 +1,9 @@
+import {rollDie} from './dice';
+import {validatePaladinState,type GuidedPaladinInput,type PaladinState} from './paladin';
+export function paladinEpicFate(input:GuidedPaladinInput,state:PaladinState,draw:(sides:number)=>number=rollDie){
+ validatePaladinState(input,state);if(input.epicBoon?.id!=='fate'||state.epicFateUsed)throw new RangeError('Destino no disponible');const dice=[draw(4),draw(4)];if(dice.some(d=>!Number.isInteger(d)||d<1||d>4))throw new RangeError('Dado inválido');return {state:{...state,epicFateUsed:true},dice,total:dice[0]!+dice[1]!};
+}
+export function resetPaladinEpicFate(input:GuidedPaladinInput,state:PaladinState):PaladinState{validatePaladinState(input,state);return input.epicBoon?.id==='fate'?{...state,epicFateUsed:false}:state;}
+export function setPaladinEpicProwess(input:GuidedPaladinInput,state:PaladinState,used:boolean):PaladinState{validatePaladinState(input,state);if(input.epicBoon?.id!=='combat_prowess'||typeof used!=='boolean'||used&&state.epicProwessUsed)throw new RangeError('Pericia en combate no disponible');return {...state,epicProwessUsed:used};}
+export function setPaladinEpicNight(input:GuidedPaladinInput,state:PaladinState,dark:boolean):PaladinState{validatePaladinState(input,state);if(input.epicBoon?.id!=='night_spirit'||typeof dark!=='boolean')throw new RangeError('Espíritu nocturno no disponible');return {...state,epicNightDark:dark};}
+export function paladinSpellRecall(input:GuidedPaladinInput,slot:number,draw:(sides:number)=>number=rollDie){if(input.epicBoon?.id!=='spell_recall'||!Number.isInteger(slot)||slot<1||slot>4)throw new RangeError('Recuperación de conjuros requiere un espacio de nivel 1–4');const die=draw(4);if(!Number.isInteger(die)||die<1||die>4)throw new RangeError('Dado inválido');return {die,slotLevel:slot,keepsSlot:die===slot};}

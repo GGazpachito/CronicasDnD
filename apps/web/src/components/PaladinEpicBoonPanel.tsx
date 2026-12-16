@@ -1,0 +1,17 @@
+'use client';
+import {useState} from 'react';
+import {EPIC_BOONS} from '../../../../packages/rules-engine/src/epic-boons';
+import {PALADIN_EPIC_DESCRIPTIONS} from '../../../../packages/rules-engine/src/paladin-epic-descriptions';
+import {paladinEpicFate,paladinSpellRecall,setPaladinEpicProwess,setPaladinEpicNight} from '../../../../packages/rules-engine/src/paladin-epic-resources';
+import type {CalculatedPaladin,GuidedPaladinInput,PaladinState} from '../../../../packages/rules-engine/src/paladin';
+export default function PaladinEpicBoonPanel({input,sheet,state,onChange}:{input:GuidedPaladinInput;sheet:CalculatedPaladin;state:PaladinState;onChange:(state:PaladinState)=>void}){
+ const [result,setResult]=useState(''),[error,setError]=useState(''),[slot,setSlot]=useState(1);const boon=input.epicBoon;if(!boon)return null;
+ function act(fn:()=>void){try{fn();setError('');}catch(e){setError(e instanceof Error?e.message:'No se pudo resolver el beneficio');}}
+ return <div className="overview-panel-note"><strong>{EPIC_BOONS[boon.id]}</strong><p>{PALADIN_EPIC_DESCRIPTIONS[boon.id]}</p>
+ {boon.id==='combat_prowess'&&<div className="overview-quick-actions"><button type="button" disabled={!!state.epicProwessUsed} onClick={()=>act(()=>{onChange(setPaladinEpicProwess(input,state,true));setResult('Fallo convertido en impacto. Resuelve el daño manualmente.');})}>Convertir fallo en impacto</button><button type="button" disabled={!state.epicProwessUsed} onClick={()=>act(()=>{onChange(setPaladinEpicProwess(input,state,false));setResult('');})}>Inicio de mi turno · recuperar</button></div>}
+ {boon.id==='fate'&&<><button type="button" disabled={!!state.epicFateUsed} onClick={()=>act(()=>{const r=paladinEpicFate(input,state);onChange(r.state);setResult(`${r.dice.join(' + ')} = ${r.total}. Añade o resta ${r.total} a la prueba elegida.`);})}>Destino · tirar 2d4</button><small>{state.epicFateUsed?'Gastado':'Disponible'} · recupera al tirar iniciativa o descansar.</small></>}
+ {boon.id==='spell_recall'&&<><label className="field"><span>Nivel del espacio usado</span><select value={slot} onChange={e=>{setSlot(Number(e.target.value));setResult('');}}>{[1,2,3,4].map(n=><option key={n} value={n}>{n}</option>)}</select></label><button type="button" onClick={()=>act(()=>{const r=paladinSpellRecall(input,slot);setResult(`d4: ${r.die}. ${r.keepsSlot?'El espacio no se gasta; si ya lo marcaste, recupéralo.':'Gasta el espacio correspondiente si todavía no lo marcaste.'}`);})}>Tirar recuperación · 1d4</button><small>Una tirada por lanzamiento; el gasto o recuperación del espacio se marca en la reserva correspondiente.</small></>}
+ {boon.id==='night_spirit'&&<><label><input type="checkbox" checked={!!state.epicNightDark} onChange={e=>act(()=>onChange(setPaladinEpicNight(input,state,e.target.checked)))}/> En penumbra u oscuridad</label><p>{sheet.epicNightActive?'Resistencias activas.':sheet.holyNimbus.active?'Sin resistencias del beneficio: Halo sagrado produce luz solar.':'Resistencias del beneficio inactivas.'} Invisibilidad y su finalización se declaran en mesa.</p></>}
+ {boon.id==='truesight'&&<p>Visión verdadera: {sheet.truesightFeet} pies.</p>}{boon.id==='irresistible_offense'&&<p>Daño fijo opcional en 20 natural: +{sheet.abilityScores[boon.ability]} del tipo del ataque. Aplica la excepción de resistencias al resolver el impacto en mesa.</p>}
+ {result&&<p role="status">{result}</p>}{error&&<p role="alert" className="overview-dice-error">{error}</p>}</div>;
+}

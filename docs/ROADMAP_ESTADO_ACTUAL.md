@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 150 · 16/12/2026
+## Estado al paso 151 · 16/12/2026
 
-Base publicada: paso 149, commit `f82aba64411939edd46fe937fd55cbd8173de177`. CI completada con éxito (ejecución 49768882522). Paso 150 preparado como archivos completos, pendiente de aceptación local y publicación.
+Base publicada: paso 150, commit `e891f800f7d1d34e562aee27309361074a10eb53`. CI completada con éxito (ejecución 49770678151). Paso 150 aceptado localmente; paso 151 incremental preparado sobre esa base, pendiente de aceptación y publicación.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -13,7 +13,7 @@ Base publicada: paso 149, commit `f82aba64411939edd46fe937fd55cbd8173de177`. CI 
 | Brujo | 1–20 | Patrón Infernal |
 | Druida | 1–20 | Círculo de la Tierra |
 | Monje | 1–20 | Guerrero de la Mano Abierta |
-| Paladín | 1–18 (150 pendiente de aceptación) | Juramento de Devoción |
+| Paladín | 1–20 (151 pendiente de aceptación y auditoría) | Juramento de Devoción |
 | Bárbaro, Bardo, Clérigo, Explorador, Pícaro y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -31,7 +31,8 @@ Base publicada: paso 149, commit `f82aba64411939edd46fe937fd55cbd8173de177`. CI 
 - [Paso 148](implementation/PASO_148_PALADIN_NIVELES_13_14.md): niveles 13 y 14, competencia +5, once preparados ordinarios, Libertad de movimiento y Guardián de la fe siempre preparados, espacios 4/3/3/1, escalado de castigos y corcel volador, Toque restaurador con coste de 5 por condición.
 - [Paso 149](implementation/PASO_149_PALADIN_NIVELES_15_16.md): niveles 15 y 16, Castigo de protección (cobertura media hasta el comienzo del próximo turno tras Castigo divino), doce preparados ordinarios, espacios 4/3/3/2, cuarta mejora de característica o dote y Toque restaurador en desplegable multiselección.
 - [Paso 150](implementation/PASO_150_PALADIN_NIVELES_17_18.md): niveles 17 y 18, conjuros de nivel 5, competencia +6, escalado de corcel y castigos, y Expansión del aura a 30 pies.
-- Siguiente paso 151: niveles 19 y 20, beneficio épico o dote y Halo sagrado; después auditoría integral.
+- [Paso 151](implementation/PASO_151_PALADIN_NIVELES_19_20.md): beneficio épico o dote y Halo sagrado.
+- Siguiente paso 152: auditoría integral del Paladín 1–20 y Juramento de Devoción.
 - Continuar Paladín hasta 20 y auditarlo antes de iniciar la siguiente clase. No se ha fijado qué clase seguirá.
 
 ## Prioridades sin cambios
@@ -56,3 +57,7 @@ Paso 148 publicado; CI previa completada con éxito. Se verifican los hashes de 
 ## Aceptación del paso 150
 
 Paso 149 publicado y CI completada con éxito. Once pruebas nuevas y 49 de regresión de pasos 146–149 superadas en un ejecutor aislado con mocks de Vitest y dependencias compartidas. 28 archivos TS/TSX sin errores de transpilación sintáctica. Pendientes: suite completa, comprobación de tipos, lint, build, interfaz y PostgreSQL. La descarga directa de GitHub falla por resolución DNS. Se mantiene el esquema 7; sin migración. No se han modificado archivos en GitHub.
+
+## Aceptación del paso 151
+
+Paso 150 publicado y CI completada con éxito (49770678151). 23 hashes de base coincidentes, 29 fuentes TS/TSX sin errores de transpilación sintáctica, 14 pruebas nuevas y 60 de regresión de pasos 146–150 superadas en un ejecutor aislado (mocks de Vitest y dependencias compartidas). La descarga directa del repositorio sigue fallando por DNS. Pendientes: suite completa, comprobación de tipos, lint, build, interfaz y persistencia real. Sin migración, esquema 7. Los efectos de mesa y la duración de Halo sagrado se declaran manualmente. Paso 151 pendiente de aceptación; siguiente paso 152: auditoría integral del Paladín 1–20. No se ha modificado GitHub.
