@@ -31,6 +31,7 @@ type Props={
   saveModes?:Record<Ability,D20Mode>;
   initiative:number;
   initiativeMode?:D20Mode;
+  initiativeModeSources?:readonly D20Mode[];
   /** Evento opcional, solo tras una tirada de iniciativa satisfactoria. */
   onInitiativeRolled?:()=>void;
   initiativeOptions?:ReactNode;
@@ -68,7 +69,7 @@ export default function SharedPrincipalSheet(props:Props){
  const saveModes=props.saveModes??normalSaves;
  const abilityCheckModes=props.abilityCheckModes??normalSaves;
  const initiativeMode=props.initiativeMode??"normal";
- const signature=JSON.stringify([props.abilityScores,props.skillBonuses,props.savingThrowBonuses,skillModes,saveModes,abilityCheckModes,props.skillAbilities,props.skillModeSources,props.saveModeSources,props.initiative,props.armorClass]);
+ const signature=JSON.stringify([props.abilityScores,props.skillBonuses,props.savingThrowBonuses,skillModes,saveModes,abilityCheckModes,props.skillAbilities,props.skillModeSources,props.saveModeSources,props.initiative,initiativeMode,props.initiativeModeSources,props.armorClass]);
  function throwDie(area:"initiative"|"skills"|"saves"|"abilities",label:string,bonus:number,sheetMode:D20Mode,sources?:readonly D20Mode[]){
   try{const result=sources?rollD20(bonus,combineD20Sources(...sources,props.mode),'normal'):rollD20(bonus,sheetMode,props.mode);setRolls(prev=>({...prev,[area]:{label,signature,result}}));setRollError("");if(area==="initiative")props.onInitiativeRolled?.();}
   catch(e){setRollError(e instanceof Error?e.message:"No se ha podido lanzar el dado");}
@@ -96,7 +97,7 @@ export default function SharedPrincipalSheet(props:Props){
   <div className="overview-vitals" aria-label="Valores principales">
    <section className="overview-vital overview-vital-hp"><span>PUNTOS DE GOLPE</span>{props.hpContent}<div className="overview-mini-info"><span>{props.hitDiceDescription}</span></div></section>
    <section className="overview-vital"><span>CLASE DE ARMADURA</span><strong>{props.armorClass}</strong><p>{props.armorDescription}</p></section>
-   <section className="overview-vital overview-vital-initiative"><span>INICIATIVA</span><strong>{signed(props.initiative)}</strong><p>{modeLabel(initiativeMode)}</p>{props.initiativeOptions}<button type="button" className="overview-roll-button overview-roll-init" onClick={()=>throwDie("initiative","Iniciativa",props.initiative,initiativeMode)}>Tirar d20</button><RollOutput record={rolls.initiative} signature={signature}/></section>
+   <section className="overview-vital overview-vital-initiative"><span>INICIATIVA</span><strong>{signed(props.initiative)}</strong><p>{modeLabel(initiativeMode)}</p>{props.initiativeOptions}<button type="button" className="overview-roll-button overview-roll-init" onClick={()=>throwDie("initiative","Iniciativa",props.initiative,initiativeMode,props.initiativeModeSources)}>Tirar d20</button><RollOutput record={rolls.initiative} signature={signature}/></section>
   </div>
   {props.warningContent}
   <section className="overview-abilities panel" aria-label="Características">
