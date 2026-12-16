@@ -1,6 +1,6 @@
-/** Tabla de progresión SRD 5.2.1, p. 28. Niveles 1–14 disponibles en el paso 157. */
+/** Tabla de progresión SRD 5.2.1, p. 28. Niveles 1–17 disponibles en el paso 158. */
 import {proficiencyBonus} from './abilities';
-export const BARBARIAN_IMPLEMENTED_MAX_LEVEL=14;
+export const BARBARIAN_IMPLEMENTED_MAX_LEVEL=17;
 export const BARBARIAN_SUBCLASS={id:'berserker',name:'Senda del Berserker'} as const;
 export function barbarianProgression(level:number){
  if(!Number.isInteger(level)||level<1||level>20)throw new RangeError('Nivel de Bárbaro inválido');

@@ -14,7 +14,7 @@ Base publicada: paso 156, commit `d44e7014a22f97d1a7982d28f9e1ac022427d559`. CI 
 | Druida | 1–20 | Círculo de la Tierra |
 | Monje | 1–20 | Guerrero de la Mano Abierta |
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
-| Bárbaro | 1–14 | Senda del Berserker |
+| Bárbaro | 1–17 | Senda del Berserker |
 | Bardo, Clérigo, Explorador, Pícaro y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -39,7 +39,8 @@ Base publicada: paso 156, commit `d44e7014a22f97d1a7982d28f9e1ac022427d559`. CI 
 - [Paso 155](implementation/PASO_155_BARBARO_NIVELES_6_8.md): Furia inconsciente (inmunidades durante Furia), cuarto uso, Instinto salvaje, Abalanzamiento instintivo y segunda mejora o dote. Por decisión del usuario, entregas de tres niveles; ascensos y descensos siguen siendo individuales.
 - [Paso 156](implementation/PASO_156_BARBARO_NIVELES_9_11.md): Golpe brutal, Furia +3, Frenesí 3d6, competencia +4, Represalia y cuarta maestría; Furia implacable con CD creciente y recuperación en descansos.
 - [Paso 157](implementation/PASO_157_BARBARO_NIVELES_12_14.md): tercera mejora o dote, quinto uso de Furia, competencia +5, dos efectos nuevos de Golpe brutal, Presencia intimidatoria y retirada del botón de Represalia.
-- Siguiente paso 158: Bárbaro niveles 15–17, Furia persistente, cuarta mejora o dote y Golpe brutal mejorado (2d10 y dos efectos).
+- [Paso 158](implementation/PASO_158_BARBARO_NIVELES_15_17.md): Furia persistente, cuarta mejora o dote, Furia +4, Frenesí 4d6, sexto uso, competencia +6 y Golpe brutal mejorado (2d10 y hasta dos efectos distintos).
+- Siguiente paso 159: Bárbaro niveles 18–20, Poder indomable, beneficio épico o dote y Campeón primigenio.
 
 ## Prioridades sin cambios
 
@@ -94,3 +95,7 @@ Paso 155 aceptado y publicado; CI 49796816851 satisfactoria. Paso 156 pendiente 
 ## Aceptación del paso 157
 
 Paso 156 publicado; CI 49870091759 satisfactoria. Paso 157 pendiente de aceptación local. Coinciden los 15 hashes de base de los archivos existentes modificados. Tipado estricto de todas las fuentes del motor superado; 14 casos nuevos y 1707 anteriores superados (1721) con ejecutor compatible con aserciones de Vitest y código interno real. Quedan pendientes Vitest original, lint, build web, interfaz y PostgreSQL. Esquema 8 sin migración. Represalia se resuelve con el ataque habitual; se mantiene la gestión manual de objetivos, reacciones, turnos y condiciones. Presencia intimidatoria se recupera con descanso largo o gasto explícito de Furia, independientemente de su activación. No se ha modificado GitHub.
+
+## Aceptación del paso 158
+
+Paso 157 aceptado y publicado con la corrección de lint; CI 49882203871 satisfactoria. Paso 158 preparado y pendiente de aceptación. Tipado estricto del motor superado, 14 casos nuevos y 1721 anteriores superados (1735) mediante ejecutor compatible con aserciones de Vitest y código interno real. Quedan pendientes Vitest original, lint, build web, interfaz y PostgreSQL. Furia persistente es una elección explícita asociada a la tirada de iniciativa, no una recuperación automática por cada tirada; descanso largo restablece su disponibilidad. El jugador mantiene el control de condiciones, duración y efectos sobre terceros. Esquema 8 sin migración. No se ha modificado GitHub.
