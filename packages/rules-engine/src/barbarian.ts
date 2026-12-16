@@ -1,4 +1,4 @@
-/** Paso 159 · Bárbaro niveles 1–20. SRD 5.2.1, pp. 28–30. */
+/** Paso 160 · Bárbaro niveles 1–20 auditado. SRD 5.2.1, pp. 28–30. */
 import {ABILITIES,abilityModifiers,type Ability} from './abilities';
 import {SKILLS,SKILL_ABILITIES,calculateSkillBonuses,calculateSavingThrows,type Skill} from './proficiencies';
 import {calculateCharacterOrigin,type CharacterOriginSelection} from './character-origin';
@@ -165,7 +165,11 @@ export function adjustBarbarianRageUses(input:GuidedBarbarianInput,state:Barbari
 export function adjustBarbarianHealth(input:GuidedBarbarianInput,state:BarbarianState,delta:number,temporary=false):BarbarianState{
  const sheet=calculateBarbarian(input);integer(delta,-100000,100000,'Variación de PG');validateBarbarianState(input,state);
  if(temporary)return {...state,temporaryHitPoints:Math.max(0,Math.min(9999,state.temporaryHitPoints+delta))};
- if(delta>=0)return {...(delta>0?withoutRelentlessPending(state):state),hitPointsCurrent:Math.min(sheet.maximumHitPoints,state.hitPointsCurrent+delta)};
+ if(delta>=0){
+  const hitPointsCurrent=Math.min(sheet.maximumHitPoints,state.hitPointsCurrent+delta);
+  const healed=hitPointsCurrent>state.hitPointsCurrent;
+  return {...(healed?withoutBarbarianDeathMarks(withoutRelentlessPending(state)):state),hitPointsCurrent};
+ }
  const absorbed=Math.min(-delta,state.temporaryHitPoints),hitPointsCurrent=Math.max(0,state.hitPointsCurrent+delta+absorbed);
  const pending=input.level>=11&&state.rageActive&&state.hitPointsCurrent>0&&hitPointsCurrent===0;
  return {...withoutRelentlessPending(state),temporaryHitPoints:state.temporaryHitPoints-absorbed,hitPointsCurrent,rageActive:hitPointsCurrent>0&&state.rageActive,...(pending?{relentlessPending:true as const}:{})};
@@ -174,7 +178,9 @@ export function shortRestBarbarian(input:GuidedBarbarianInput,state:BarbarianSta
  validateBarbarianState(input,state);const sheet=calculateBarbarian(input);
  if(!Array.isArray(rolls)||rolls.length>input.level-state.spentHitDice)throw new RangeError('No hay suficientes dados de golpe');
  const healing=rolls.reduce((sum,roll)=>sum+Math.max(0,integer(roll,1,12,'Dado de golpe d12')+sheet.abilityModifiers.constitution),0);
- return {...resetRelentlessRage(resetBarbarianEpicFate(state)),spentHitDice:state.spentHitDice+rolls.length,hitPointsCurrent:Math.min(sheet.maximumHitPoints,state.hitPointsCurrent+healing),rageRemaining:Math.min(sheet.rageMaximum,state.rageRemaining+1),rageActive:false};
+ const hitPointsCurrent=Math.min(sheet.maximumHitPoints,state.hitPointsCurrent+healing);
+ const rested=resetRelentlessRage(resetBarbarianEpicFate(state));
+ return {...(hitPointsCurrent>state.hitPointsCurrent?withoutBarbarianDeathMarks(rested):rested),spentHitDice:state.spentHitDice+rolls.length,hitPointsCurrent,rageRemaining:Math.min(sheet.rageMaximum,state.rageRemaining+1),rageActive:false};
 }
 /** Un cambio de maestría por descanso largo; la elección es opcional. */
 export function longRestBarbarian(input:GuidedBarbarianInput,state:BarbarianState,replacement?:Readonly<{from:WeaponId;to:WeaponId}>){
@@ -277,6 +283,8 @@ export function recoverBarbarianPersistentRage(input:GuidedBarbarianInput,state:
  return {...state,rageRemaining:sheet.rageMaximum,persistentRageUsed:true};
 }
 export function withoutPersistentRageUsed(state:BarbarianState):BarbarianState{const {persistentRageUsed,...rest}=state;void persistentRageUsed;return rest;}
+/** SRD p. 17: al recuperar PG reales se reinician éxitos y fallos. Estabilizarse sigue siendo manual. */
+export function withoutBarbarianDeathMarks(state:BarbarianState):BarbarianState{const {manualDeathMarks,...rest}=state;void manualDeathMarks;return rest;}
 export function withoutRelentlessPending(state:BarbarianState):BarbarianState{const {relentlessPending,...rest}=state;void relentlessPending;return rest;}
 export function resetRelentlessRage(state:BarbarianState):BarbarianState{const {relentlessDC,...rest}=withoutRelentlessPending(state);void relentlessDC;return rest;}
 export function dismissBarbarianRelentless(input:GuidedBarbarianInput,state:BarbarianState):BarbarianState{
@@ -320,4 +328,9 @@ export function withoutBarbarianEpicState(state:BarbarianState):BarbarianState{c
 export function rollBarbarianEpicFate(input:GuidedBarbarianInput,state:BarbarianState,draw:(sides:number)=>number=rollDie){validateBarbarianState(input,state);if(input.epicBoon?.id!=='fate'||state.epicFateUsed)throw new RangeError('Destino no disponible');const dice=[draw(4),draw(4)];if(dice.some(d=>!Number.isInteger(d)||d<1||d>4))throw new RangeError('Dado inválido');return {state:{...state,epicFateUsed:true as const},dice,total:dice[0]!+dice[1]!};}
 export function setBarbarianEpicFlag(input:GuidedBarbarianInput,state:BarbarianState,key:'epicProwessUsed'|'epicNightDark',active:boolean):BarbarianState{validateBarbarianState(input,state);if(input.epicBoon?.id!==(key==='epicProwessUsed'?'combat_prowess':'night_spirit')||typeof active!=='boolean'||key==='epicProwessUsed'&&active&&state.epicProwessUsed)throw new RangeError('Beneficio no disponible');const next={...state};if(active)next[key]=true;else delete next[key];return next;}
 
+/** Identidad del último ataque declarado. Tajo es otra tirada, aunque use la misma arma. */
+export type BarbarianAttackIdentity=Readonly<{selectionId:string;ability:Ability;damageType:string;cleave:boolean;lightExtra:boolean}>;
+export function barbarianSameAttack(pending:BarbarianAttackIdentity|null,actual:BarbarianAttackIdentity):boolean{
+ return pending!==null&&pending.selectionId===actual.selectionId&&pending.ability===actual.ability&&pending.damageType===actual.damageType&&pending.cleave===actual.cleave&&pending.lightExtra===actual.lightExtra;
+}
 export function barbarianIrresistibleDamage(sheet:CalculatedBarbarian,chosen:number):number{return sheet.epicBoon?.id==='irresistible_offense'&&chosen===20?sheet.abilityScores[sheet.epicBoon.ability]:0;}
