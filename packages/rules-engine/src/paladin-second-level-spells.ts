@@ -1,12 +1,13 @@
 import {PALADIN_LEVEL_ONE_IDS,PALADIN_FIRST_LEVEL_RULES} from './paladin-spells';
+import {PALADIN_LEVEL_THREE_IDS,PALADIN_THIRD_LEVEL_RULES} from './paladin-third-level-spells';
 import type {WizardSpellRule} from './wizard-spell-details';
 export const PALADIN_LEVEL_TWO_IDS=['aid','find_steed','gentle_repose','lesser_restoration','locate_object','magic_weapon','prayer_of_healing','protection_from_poison','shining_smite','warding_bond','zone_of_truth'] as const;
-export function paladinAvailableSpellIds(level:number):readonly string[]{return level>=5?[...PALADIN_LEVEL_ONE_IDS,...PALADIN_LEVEL_TWO_IDS]:PALADIN_LEVEL_ONE_IDS;}
+export function paladinAvailableSpellIds(level:number):readonly string[]{return level>=9?[...PALADIN_LEVEL_ONE_IDS,...PALADIN_LEVEL_TWO_IDS,...PALADIN_LEVEL_THREE_IDS]:level>=5?[...PALADIN_LEVEL_ONE_IDS,...PALADIN_LEVEL_TWO_IDS]:PALADIN_LEVEL_ONE_IDS;}
 const rule=(id:string,name:string,school:string,description:string,castingTime:string,range:string,components:string,duration:string,rolls:WizardSpellRule['rolls']=[],ritual=false):WizardSpellRule=>({id,name,level:2,school,description,castingTime,range,components,duration,rolls,ritual,attack:false,cantripScales:false});
 // SRD 5.2.1, pp. 55–56 y descripciones de conjuros. Resúmenes propios de apoyo.
 export const PALADIN_SECOND_LEVEL_RULES:readonly WizardSpellRule[]=[
  rule('aid','Ayuda','abjuration','Hasta tres criaturas aumentan sus PG actuales y máximos en 5 durante 8 horas; +5 por nivel de espacio superior al segundo.','Acción','30 pies','V, S, M','8 horas'),
- rule('find_steed','Encontrar corcel','conjuration','Invoca o sustituye una montura de otro mundo, de tipo celestial, feérico o infernal. Usa la ficha específica en Compañeros. Comparte tu iniciativa; desaparece con 0 PG o si mueres.','Acción','30 pies','V, S','Instantáneo'),
+ rule('find_steed','Encontrar corcel','conjuration','Invoca o sustituye una montura de otro mundo, de tipo celestial, feérico o infernal. Sus estadísticas dependen del nivel del lanzamiento: CA 10 + nivel, PG 5 + 10 por nivel, daño 1d8 + nivel. Usa la ficha específica en Compañeros. Comparte tu iniciativa; desaparece con 0 PG o si mueres.','Acción','30 pies','V, S','Instantáneo'),
  rule('gentle_repose','Reposo apacible','necromancy','Protege un cadáver de la descomposición y de convertirse en muerto viviente; detiene el cómputo de los límites temporales de resurrección.','Acción o ritual','Toque','V, S, M (dos monedas de cobre)','10 días',[],true),
  rule('lesser_restoration','Restablecimiento menor','abjuration','Elimina Cegado, Ensordecido, Paralizado o Envenenado de la criatura tocada.','Acción adicional','Toque','V, S','Instantáneo'),
  rule('locate_object','Localizar objeto','divination','Percibe la dirección de un objeto conocido o del más cercano de un tipo descrito, hasta 1000 pies. El plomo bloquea la detección.','Acción','Personal','V, S, M','Concentración, hasta 10 minutos'),
@@ -17,4 +18,4 @@ export const PALADIN_SECOND_LEVEL_RULES:readonly WizardSpellRule[]=[
  rule('warding_bond','Vínculo protector','abjuration','Otra criatura voluntaria a 60 pies o menos recibe +1 a CA y salvaciones y resistencia a todo daño; tú sufres el mismo daño que reciba. Termina si llegas a 0 PG, os alejáis más de 60 pies o se vuelve a lanzar sobre cualquiera de los dos.','Acción','Toque','V, S, M (dos anillos de platino de al menos 50 po cada uno)','1 hora'),
  rule('zone_of_truth','Zona de verdad','enchantment','Esfera de 15 pies de radio; salvación de Carisma al entrar por primera vez en un turno o comenzarlo allí. Si falla, la criatura no puede mentir deliberadamente dentro de la zona; sabes si supera la salvación.','Acción','60 pies','V, S','10 minutos'),
 ];
-export function paladinPreparedRules(level:number):readonly WizardSpellRule[]{return level>=5?[...PALADIN_FIRST_LEVEL_RULES,...PALADIN_SECOND_LEVEL_RULES]:PALADIN_FIRST_LEVEL_RULES;}
+export function paladinPreparedRules(level:number):readonly WizardSpellRule[]{return level>=9?[...PALADIN_FIRST_LEVEL_RULES,...PALADIN_SECOND_LEVEL_RULES,...PALADIN_THIRD_LEVEL_RULES]:level>=5?[...PALADIN_FIRST_LEVEL_RULES,...PALADIN_SECOND_LEVEL_RULES]:PALADIN_FIRST_LEVEL_RULES;}

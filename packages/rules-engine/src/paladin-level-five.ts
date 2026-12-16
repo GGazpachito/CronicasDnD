@@ -2,7 +2,7 @@
 import {calculatePaladin,validatePaladinState,adjustPaladinSlot,type GuidedPaladinInput,type PaladinState} from './paladin';
 import {paladinAlwaysPreparedIds,paladinProgression} from './paladin-progression';
 import {paladinAvailableSpellIds} from './paladin-second-level-spells';
-import {STEED_MAX_HP,validatePaladinSteed,type SteedType} from './paladin-steed';
+import {steedMaximumHP,validatePaladinSteed,type SteedType} from './paladin-steed';
 export function defaultLevelFivePrepared(input:GuidedPaladinInput):string[]{
  const locked=paladinAlwaysPreparedIds(5),ids=input.preparedIds.filter(id=>!locked.includes(id));
  for(const id of paladinAvailableSpellIds(5))if(ids.length<paladinProgression(5).prepared&&!locked.includes(id)&&!ids.includes(id))ids.push(id);
@@ -28,12 +28,13 @@ export function previewPaladinLevelFiveDown(input:GuidedPaladinInput,state:Palad
  const next=lowerPaladinToLevelFour(input,state),before=calculatePaladin(input),after=calculatePaladin(next.input);
  return {className:'Paladín' as const,fromLevel:5,toLevel:4,lost:[{title:'Ataque adicional y Corcel fiel',description:'Se retiran el segundo ataque, Encontrar corcel, su uso gratuito y la montura invocada.'},{title:'Conjuros de nivel 2',description:'Se retiran los espacios de nivel 2, Ayuda y Zona de verdad; se restauran preparados y trucos históricos.'}],changes:[{title:'PG máximos',description:`${before.maximumHitPoints} → ${after.maximumHitPoints}`},{title:'PG actuales',description:`${state.hitPointsCurrent} → ${next.state.hitPointsCurrent}`},{title:'Competencia',description:' +3 → +2'},{title:'Imposición de manos',description:`${state.layOnHandsRemaining}/25 → ${next.state.layOnHandsRemaining}/20`},{title:'Espacios de nivel 1',description:`${state.spellSlotsRemaining}/4 → ${next.state.spellSlotsRemaining}/3`}],preserved:['Origen, equipo, subclase, dote de nivel 4, compañeros manuales, Canalizar divinidad, Castigo gratuito, PG temporales y daño sufrido.']};
 }
-export function summonPaladinSteed(input:GuidedPaladinInput,state:PaladinState,type:SteedType,appearance:string,payment:'free'|'slot'):PaladinState{
+export function summonPaladinSteed(input:GuidedPaladinInput,state:PaladinState,type:SteedType,appearance:string,payment:'free'|'slot',slotLevel:2|3=2):PaladinState{
  validatePaladinState(input,state);if(input.level<5)throw new RangeError('Corcel fiel requiere nivel 5');
- const steed=validatePaladinSteed({type,appearance,hitPoints:STEED_MAX_HP,bonusUsed:false});
+ if(slotLevel!==2&&slotLevel!==3||payment==='free'&&slotLevel!==2)throw new RangeError('Nivel de invocación inválido');
+ const steed=validatePaladinSteed({type,appearance,hitPoints:steedMaximumHP(slotLevel),bonusUsed:false,...(slotLevel===3?{spellLevel:3}:{})});
  let next:PaladinState;
  if(payment==='free'){if(state.freeSteedUsed!==false)throw new RangeError('Uso gratuito gastado');next={...state,freeSteedUsed:true};}
- else if(payment==='slot')next=adjustPaladinSlot(input,state,-1,2);
+ else if(payment==='slot')next=adjustPaladinSlot(input,state,-1,slotLevel);
  else throw new RangeError('Coste de invocación inválido');
  return validatePaladinState(input,{...next,steed});
 }
@@ -42,7 +43,7 @@ export function dismissPaladinSteed(input:GuidedPaladinInput,state:PaladinState)
 }
 export function adjustPaladinSteedHealth(input:GuidedPaladinInput,state:PaladinState,delta:number):PaladinState{
  validatePaladinState(input,state);if(!state.steed||!Number.isSafeInteger(delta))throw new RangeError('Ajuste de PG de corcel inválido');
- const hitPoints=Math.max(0,Math.min(STEED_MAX_HP,state.steed.hitPoints+delta));return hitPoints===0?dismissPaladinSteed(input,state):{...state,steed:{...state.steed,hitPoints}};
+ const hitPoints=Math.max(0,Math.min(steedMaximumHP(state.steed.spellLevel),state.steed.hitPoints+delta));return hitPoints===0?dismissPaladinSteed(input,state):{...state,steed:{...state.steed,hitPoints}};
 }
 export function setPaladinSteedBonusUsed(input:GuidedPaladinInput,state:PaladinState,used:boolean):PaladinState{
  validatePaladinState(input,state);if(!state.steed||typeof used!=='boolean')throw new RangeError('No hay corcel activo');return {...state,steed:{...state.steed,bonusUsed:used}};

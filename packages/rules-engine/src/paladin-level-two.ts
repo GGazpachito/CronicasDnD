@@ -40,12 +40,12 @@ export function paladinHitSpellSpec(spell:PaladinHitSpell,slotLevel:number,criti
  throw new RangeError('Conjuro de impacto desconocido');
 }
 export function paladinCanUseSmite(profile:SheetAttackProfile){return profile.weaponId==='unarmed'||WEAPON_STATS[profile.weaponId].kind==='melee';}
-export function spendPaladinSmite(input:GuidedPaladinInput,state:PaladinState,spell:'divine_smite'|'searing_smite'|'shining_smite',payment:PaladinSmitePayment,slotLevel:1|2=1):PaladinState{
+export function spendPaladinSmite(input:GuidedPaladinInput,state:PaladinState,spell:'divine_smite'|'searing_smite'|'shining_smite',payment:PaladinSmitePayment,slotLevel:1|2|3=1):PaladinState{
  validatePaladinState(input,state);
  if(spell!=='divine_smite'&&spell!=='searing_smite'&&spell!=='shining_smite')throw new RangeError('Castigo desconocido');
  if(!(spell==='divine_smite'&&input.level>=2)&&!input.preparedIds.includes(spell))throw new RangeError('El castigo no está preparado');
  if(payment==='free'){if(slotLevel!==1||spell!=='divine_smite'||input.level<2||state.freeSmiteUsed!==false)throw new RangeError('Uso gratuito no disponible');return {...state,freeSmiteUsed:true};}
- if(payment!=='slot')throw new RangeError('Coste de castigo inválido');if(spell==='shining_smite'&&slotLevel!==2)throw new RangeError('Castigo brillante requiere nivel 2');return adjustPaladinSlot(input,state,-1,slotLevel);
+ if(payment!=='slot')throw new RangeError('Coste de castigo inválido');if(spell==='shining_smite'&&slotLevel<2)throw new RangeError('Castigo brillante requiere nivel 2');return adjustPaladinSlot(input,state,-1,slotLevel);
 }
 export function setPaladinFreeSmiteUsed(input:GuidedPaladinInput,state:PaladinState,used:boolean):PaladinState{
  validatePaladinState(input,state);if(input.level<2||typeof used!=='boolean')throw new RangeError('Uso gratuito no disponible');return {...state,freeSmiteUsed:used};
