@@ -44,8 +44,8 @@ export function spendPaladinSmite(input:GuidedPaladinInput,state:PaladinState,sp
  validatePaladinState(input,state);
  if(spell!=='divine_smite'&&spell!=='searing_smite'&&spell!=='shining_smite')throw new RangeError('Castigo desconocido');
  if(!(spell==='divine_smite'&&input.level>=2)&&!input.preparedIds.includes(spell))throw new RangeError('El castigo no está preparado');
- if(payment==='free'){if(slotLevel!==1||spell!=='divine_smite'||input.level<2||state.freeSmiteUsed!==false)throw new RangeError('Uso gratuito no disponible');return {...state,freeSmiteUsed:true};}
- if(payment!=='slot')throw new RangeError('Coste de castigo inválido');if(spell==='shining_smite'&&slotLevel<2)throw new RangeError('Castigo brillante requiere nivel 2');return adjustPaladinSlot(input,state,-1,slotLevel);
+ if(payment==='free'){if(slotLevel!==1||spell!=='divine_smite'||input.level<2||state.freeSmiteUsed!==false)throw new RangeError('Uso gratuito no disponible');return {...state,freeSmiteUsed:true,...(input.level>=15?{smiteProtectionActive:true}:{})};}
+ if(payment!=='slot')throw new RangeError('Coste de castigo inválido');if(spell==='shining_smite'&&slotLevel<2)throw new RangeError('Castigo brillante requiere nivel 2');const next=adjustPaladinSlot(input,state,-1,slotLevel);return spell==='divine_smite'&&input.level>=15?{...next,smiteProtectionActive:true}:next;
 }
 export function setPaladinFreeSmiteUsed(input:GuidedPaladinInput,state:PaladinState,used:boolean):PaladinState{
  validatePaladinState(input,state);if(input.level<2||typeof used!=='boolean')throw new RangeError('Uso gratuito no disponible');return {...state,freeSmiteUsed:used};

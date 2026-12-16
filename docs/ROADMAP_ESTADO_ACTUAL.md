@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 148 · 16/12/2026
+## Estado al paso 149 · 16/12/2026
 
-Base publicada: paso 147, commit `9d89976601b6543a40054e543bf899b8d1be8b12`. CI completada con éxito (ejecución 49764097781). Paso 148 preparado como archivos completos, pendiente de aceptación local y publicación.
+Base publicada: paso 148, commit `72ab360bd2c5232cdb58787903773eaf7f82d2a2`. CI completada con éxito (ejecución 49766732426). Paso 149 preparado como archivos completos, pendiente de aceptación local y publicación.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -13,7 +13,7 @@ Base publicada: paso 147, commit `9d89976601b6543a40054e543bf899b8d1be8b12`. CI 
 | Brujo | 1–20 | Patrón Infernal |
 | Druida | 1–20 | Círculo de la Tierra |
 | Monje | 1–20 | Guerrero de la Mano Abierta |
-| Paladín | 1–14 (148 pendiente de aceptación) | Juramento de Devoción |
+| Paladín | 1–16 (149 pendiente de aceptación) | Juramento de Devoción |
 | Bárbaro, Bardo, Clérigo, Explorador, Pícaro y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -29,7 +29,8 @@ Base publicada: paso 147, commit `9d89976601b6543a40054e543bf899b8d1be8b12`. CI 
 - [Paso 146](implementation/PASO_146_PALADIN_NIVELES_9_10.md): niveles 9 y 10, Abjurar enemigos, competencia +4, nueve preparados ordinarios y ocho siempre preparados, espacios 4/3/2, escalado de castigos y corcel, Aura de valor.
 - [Paso 147](implementation/PASO_147_PALADIN_NIVELES_11_12.md): niveles 11 y 12, Golpes radiantes (+1d8 radiante por impacto elegible, 2d8 en crítico), tres usos de Canalizar divinidad, tres espacios de nivel 3, diez preparados ordinarios, tercera mejora de característica o dote, flechas para la cantidad de Imposición de manos y traslado de Arma sagrada a Recursos.
 - [Paso 148](implementation/PASO_148_PALADIN_NIVELES_13_14.md): niveles 13 y 14, competencia +5, once preparados ordinarios, Libertad de movimiento y Guardián de la fe siempre preparados, espacios 4/3/3/1, escalado de castigos y corcel volador, Toque restaurador con coste de 5 por condición.
-- Siguiente paso 149: niveles 15 y 16, Castigo de protección y cuarta mejora de característica o dote.
+- [Paso 149](implementation/PASO_149_PALADIN_NIVELES_15_16.md): niveles 15 y 16, Castigo de protección (cobertura media hasta el comienzo del próximo turno tras Castigo divino), doce preparados ordinarios, espacios 4/3/3/2, cuarta mejora de característica o dote y Toque restaurador en desplegable multiselección.
+- Siguiente paso 150: niveles 17 y 18, conjuros de nivel 5, competencia +6, corcel y castigos de nivel 5 y Expansión del aura.
 - Continuar Paladín hasta 20 y auditarlo antes de iniciar la siguiente clase. No se ha fijado qué clase seguirá.
 
 ## Prioridades sin cambios
@@ -45,3 +46,8 @@ Paso 146 aceptado por el usuario en local. La consulta de `main` durante la prep
 ## Aceptación del paso 148
 
 Base publicada del paso 147 verificada por hash para los archivos existentes modificados. CI anterior completada con éxito. Doce pruebas nuevas y 24 de regresión de los pasos 146 y 147 superadas en ejecución aislada con mocks de Vitest y dependencias compartidas no disponibles. No equivale a la suite completa. Pendientes: `pnpm lint`, `pnpm test`, `pnpm build`, revisión visual y guardado/carga real. Se mantiene el esquema 7, no hay migración. No se ha modificado GitHub.
+
+
+## Aceptación del paso 149
+
+Paso 148 publicado; CI previa completada con éxito. Se verifican los hashes de los archivos base modificados con el árbol de `main`. 13 pruebas nuevas y 36 de regresión de pasos 146–148 superadas en un ejecutor aislado con mocks de Vitest y dependencias compartidas. Transpilación sintáctica de 21 archivos TS/TSX sin errores. No equivalen a suite completa, comprobación integral de tipos, lint, build o prueba de la interfaz y PostgreSQL. La descarga directa de GitHub falla por resolución DNS. Se mantiene el esquema 7; no hay migración. El turno y la aplicación de cobertura a aliados se adjudican en mesa. No se han modificado archivos en GitHub.
