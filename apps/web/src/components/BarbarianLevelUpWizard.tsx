@@ -1,0 +1,20 @@
+'use client';
+import {useState} from 'react';
+import {calculateBarbarian,BARBARIAN_SKILL_OPTIONS,type GuidedBarbarianInput,type BarbarianState} from '../../../../packages/rules-engine/src/barbarian';
+import {advanceBarbarian,barbarianPrimalSkillOptions} from '../../../../packages/rules-engine/src/barbarian-level-two-three';
+import {SKILL_NAMES,type Skill} from '../../../../packages/rules-engine/src/proficiencies';
+import LevelUpDialogFrame from './LevelUpDialogFrame';
+import LevelUpHitPointsPicker from './LevelUpHitPointsPicker';
+export default function BarbarianLevelUpWizard({input,state,onClose,onConfirm}:{input:GuidedBarbarianInput;state:BarbarianState;onClose:()=>void;onConfirm:(input:GuidedBarbarianInput,state:BarbarianState)=>void}){
+ const target=input.level+1,isThree=target===3,options=isThree?barbarianPrimalSkillOptions(input):[];
+ const [stage,setStage]=useState<0|1|2>(0),[hitDieRoll,setHitDieRoll]=useState(7),[skill,setSkill]=useState<Skill|''>(()=>options[0]??'');
+ let preview:ReturnType<typeof advanceBarbarian>|null=null,error='';
+ try{preview=advanceBarbarian(input,state,{hitDieRoll,...(isThree?{primalSkill:skill||undefined}:{})});}catch(e){error=e instanceof Error?e.message:'Elección inválida';}
+ const before=calculateBarbarian(input),after=preview?calculateBarbarian(preview.input):null;
+ return <LevelUpDialogFrame eyebrow="PROGRESIÓN · BÁRBARO" title={`Subir al nivel ${target}`} subtitle={isThree?'Senda del Berserker y Conocimiento primigenio':'Sentido del peligro y Ataque temerario'} stage={stage} onClose={onClose} footer={<><button type="button" className="level-wizard-cancel" onClick={onClose}>Cancelar</button><div className="level-wizard-actions-right">{stage>0&&<button type="button" onClick={()=>setStage(stage===2?1:0)}>Atrás</button>}{stage<2?<button type="button" disabled={stage===1&&!preview} onClick={()=>setStage(stage===0?1:2)}>Continuar</button>:<button type="button" disabled={!preview} onClick={()=>{if(preview)onConfirm(preview.input,preview.state);}}>Confirmar subida al nivel {target}</button>}</div></>}>
+ {stage===0&&<section className="level-wizard-section"><h3>Nuevos rasgos</h3>{isThree?<ul className="level-wizard-milestones"><li><strong>Senda del Berserker</strong><p>Frenesí: 2d6 adicionales en el primer impacto con Fuerza del turno, si utilizas Furia y Ataque temerario.</p></li><li><strong>Conocimiento primigenio</strong><p>Una competencia adicional; durante Furia puedes usar Fuerza en cinco habilidades.</p></li><li>Tres usos de Furia.</li></ul>:<ul className="level-wizard-milestones"><li><strong>Sentido del peligro</strong><p>Ventaja en salvaciones de Destreza salvo Incapacitado.</p></li><li><strong>Ataque temerario</strong><p>Ventaja en ataques con Fuerza, y contra ti, hasta el inicio del siguiente turno.</p></li></ul>}</section>}
+ {stage===1&&<><LevelUpHitPointsPicker characterClass="barbarian" value={hitDieRoll} onChange={setHitDieRoll}/>{isThree&&<fieldset className="level-wizard-fieldset"><legend>Conocimiento primigenio · Senda del Berserker</legend><label className="field"><span>Nueva competencia de habilidad</span><select value={skill} onChange={e=>setSkill(e.target.value as Skill|'')}><option value="">Elige una habilidad</option>{options.map(s=><option key={s} value={s}>{SKILL_NAMES[s]}</option>)}</select></label>{options.some(s=>!(BARBARIAN_SKILL_OPTIONS as readonly Skill[]).includes(s))&&<p className="muted-note">Todas las competencias de Bárbaro ya están concedidas. Se permite una habilidad no competente de otra lista como excepción de mesa.</p>}</fieldset>}</>}
+ {stage===2&&preview&&after&&<section className="level-wizard-section"><h3>Resumen</h3><ul className="level-wizard-milestones"><li>PG máximos: {before.maximumHitPoints} → {after.maximumHitPoints}</li><li>PG actuales: {state.hitPointsCurrent} → {preview.state.hitPointsCurrent}</li><li>Furia disponible: {preview.state.rageRemaining}/{after.rageMaximum}</li>{isThree&&skill&&<li>Competencia: {SKILL_NAMES[skill]}</li>}</ul></section>}
+ {stage>0&&error&&<p role="alert" className="level-wizard-error">{error}</p>}
+ </LevelUpDialogFrame>;
+}

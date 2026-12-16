@@ -10,6 +10,7 @@ import CharacterCreationDialog from '../../components/CharacterCreationDialog';
 import useCharacterRouteMode from '../../components/useCharacterRouteMode';
 import SaveLoadPanel from '../../components/SaveLoadPanel';
 import SharedPrincipalSheet from '../../components/SharedPrincipalSheet';
+import {armorAbilityCheckModes} from '../../../../../packages/rules-engine/src/defense';
 import SharedHealthControls from '../../components/SharedHealthControls';
 import SharedInspirationPanel from '../../components/SharedInspirationPanel';
 import SharedDeathSavePanel from '../../components/SharedDeathSavePanel';
@@ -47,7 +48,7 @@ import {WEAPONS,type WeaponId} from '../../../../../packages/rules-engine/src/ma
 import {WEAPON_STATS} from '../../../../../packages/rules-engine/src/attacks';
 import {WARLOCK_EQUIPMENT_OPTIONS} from '../../../../../packages/rules-engine/src/warlock-inventory';
 import {WARLOCK_LEVEL_ONE_CANTRIPS,WARLOCK_LEVEL_ONE_SPELLS,WARLOCK_SPELLS_THROUGH_LEVEL_TWO,WARLOCK_SPELLS_THROUGH_LEVEL_THREE,WARLOCK_SPELLS_THROUGH_LEVEL_FOUR,WARLOCK_SPELLS_THROUGH_LEVEL_FIVE,WARLOCK_FIEND_LEVEL_THREE_IDS,WARLOCK_FIEND_THROUGH_LEVEL_FIVE_IDS,WARLOCK_FIEND_THROUGH_LEVEL_SEVEN_IDS,WARLOCK_FIEND_ALWAYS_PREPARED_IDS,TOME_CANTRIP_OPTIONS,TOME_RITUAL_OPTIONS,warlockSpellRule} from '../../../../../packages/rules-engine/src/warlock-spells';
-import {type InventoryAction} from '../../../../../packages/rules-engine/src/inventory';
+import {equippedArmor,type InventoryAction} from '../../../../../packages/rules-engine/src/inventory';
 import {type D20Mode} from '../../../../../packages/rules-engine/src/d20';
 import {previewWarlockLevelDown} from '../../../../../packages/rules-engine/src/warlock-level-up';
 import {
@@ -388,7 +389,7 @@ function WarlockPageContent(){
    <section id="sheet-panel-principal" role="tabpanel" aria-labelledby="sheet-tab-principal" hidden={tab!=='principal'} className="sheet-tab-panel">
     <div className="sheet-section-heading"><div><span className="eyebrow">PRINCIPAL</span><h2>Hoja del Brujo</h2><p>Valores pasivos automáticos, ataques y tiradas manuales.</p></div></div>
     {!sheet?<div className="panel overview-unavailable" role="alert"><h3>Revisa tu creación</h3><p>{calculated.error}</p><button type="button" onClick={openEditor}>Editar personaje</button></div>:<SharedPrincipalSheet
-     abilityScores={sheet.abilityScores} abilityModifiers={sheet.abilityModifiers} proficiencyBonus={sheet.proficiencyBonus}
+     abilityCheckModes={armorAbilityCheckModes(equippedArmor(sheet.inventory),['light'])} abilityScores={sheet.abilityScores} abilityModifiers={sheet.abilityModifiers} proficiencyBonus={sheet.proficiencyBonus}
      skillBonuses={sheet.skillBonuses} savingThrowBonuses={sheet.savingThrowBonuses}
      trainedSkills={new Set(sheet.skillProficiencies)} trainedSaves={new Set<Ability>(['wisdom','charisma'])}
      initiative={sheet.initiative} armorClass={sheet.armorClass} armorDescription={sheet.armorDescription}

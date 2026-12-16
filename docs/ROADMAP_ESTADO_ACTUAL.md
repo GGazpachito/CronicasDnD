@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 152 · 16/12/2026
+## Estado al paso 153 · 16/12/2026
 
-Base publicada: paso 151, commit `ca3c4c3f9460716e83f559e9b6e7a097ff5d0feb`. CI completada con éxito (49779381094). ZIP íntegro del repositorio aportado por el usuario; paso 152 preparado, pendiente de aceptación local.
+Base publicada: paso 152, commit `6f60e08780d712b30eb5583251d43d4b6d4d202a`. CI completada con éxito (49783790243). Paso 152 aceptado por el usuario; paso 153 preparado, pendiente de aceptación local.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -14,7 +14,7 @@ Base publicada: paso 151, commit `ca3c4c3f9460716e83f559e9b6e7a097ff5d0feb`. CI 
 | Druida | 1–20 | Círculo de la Tierra |
 | Monje | 1–20 | Guerrero de la Mano Abierta |
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
-| Bárbaro | 1 | Senda del Berserker prevista a partir de 3 |
+| Bárbaro | 1–3 | Senda del Berserker |
 | Bardo, Clérigo, Explorador, Pícaro y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -34,7 +34,8 @@ Base publicada: paso 151, commit `ca3c4c3f9460716e83f559e9b6e7a097ff5d0feb`. CI 
 - [Paso 150](implementation/PASO_150_PALADIN_NIVELES_17_18.md): niveles 17 y 18, conjuros de nivel 5, competencia +6, escalado de corcel y castigos, y Expansión del aura a 30 pies.
 - [Paso 151](implementation/PASO_151_PALADIN_NIVELES_19_20.md): beneficio épico o dote y Halo sagrado.
 - [Paso 152](implementation/PASO_152_BARBARO_NIVEL_1.md): Bárbaro nivel 1, Furia, Defensa sin armadura, maestrías y guardado de esquema 8. El usuario acepta el Paladín y decide pasar directamente al Bárbaro; la auditoría exhaustiva restante se aplaza.
-- Siguiente paso 153: Bárbaro niveles 2 y 3, Senda del Berserker.
+- [Paso 153](implementation/PASO_153_BARBARO_NIVELES_2_3.md): Sentido del peligro, Ataque temerario, Berserker, Conocimiento primigenio y Frenesí; Furia con activación y cargas independientes; tiradas de característica compartidas por las siete clases.
+- Siguiente paso 154: Bárbaro niveles 4 y 5, mejora o dote, Ataque adicional y Movimiento rápido.
 
 ## Prioridades sin cambios
 
@@ -67,3 +68,8 @@ Paso 150 publicado y CI completada con éxito (49770678151). 23 hashes de base c
 ## Aceptación del paso 152
 
 El usuario acepta el paso 151 y aplaza la auditoría exhaustiva del Paladín. Base íntegra aportada en ZIP, commit del paso 151 y CI comprobados. Motor de reglas completo: comprobación estricta de tipos superada. 14 casos nuevos y 1634 existentes superados con ejecutor compatible con aserciones de Vitest, sin mocks de dependencias internas. No equivale a Vitest real. La instalación de dependencias sigue bloqueada por DNS de npm; pendientes lint, suite real, build, interfaz y PostgreSQL. Esquema 8 sin migración. Paso 152 pendiente de aceptación; siguiente paso 153, Bárbaro niveles 2 y 3. No se ha modificado GitHub.
+
+
+## Aceptación del paso 153
+
+Paso 152 aceptado y publicado; CI 49783790243 satisfactoria. Paso 153 incluye niveles 2–3, controles compactos y tiradas compartidas. Se conserva esquema 8 y se elimina el antiguo estado de incapacidad del Bárbaro en lectura de guardados. Se verifica el motor completo sin mocks internos con el ejecutor compatible con Vitest; quedan pendientes Vitest real, lint, build, interfaz y PostgreSQL. Furia y Ataque temerario se declaran manualmente; Sentido del peligro puede suspenderse directamente sin un estado general de incapacidad. El usuario debe confirmar el primer impacto de Frenesí. Próximo paso 154 tras aceptación.

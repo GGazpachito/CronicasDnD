@@ -30,6 +30,13 @@ export function combineD20Modes(sheetMode: D20Mode, circumstanceMode: D20Mode): 
   return sheetMode === circumstanceMode ? sheetMode : 'normal';
 }
 
+/** Todas las fuentes se consideran a la vez: cualquier ventaja y desventaja se anulan. */
+export function combineD20Sources(...modes:readonly D20Mode[]):D20Mode{
+ for(const mode of modes)validateMode(mode);
+ const advantage=modes.includes('advantage'),disadvantage=modes.includes('disadvantage');
+ return advantage===disadvantage?'normal':advantage?'advantage':'disadvantage';
+}
+
 /** Resuelve exactamente los resultados lanzados. No decide éxitos ni altera recursos. */
 export function resolveD20(
   modifier: number,

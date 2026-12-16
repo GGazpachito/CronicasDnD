@@ -1,5 +1,6 @@
 /** Paso 04: puntos de golpe máximos y clase de armadura. D&D 2024, sin estado mutable. */
-import { abilityModifier } from './abilities';
+import { abilityModifier, type Ability } from './abilities';
+import type {D20Mode} from './d20';
 
 export type HitPointProgression = Readonly<{
   fighterLevel: number;
@@ -103,4 +104,12 @@ export function calculateArmorClass(input: ArmorClassInput): ArmorClassResult {
     stealthDisadvantageFromArmor: armor?.stealthDisadvantage ?? false,
     heavyArmorStrengthRequirementUnmet: armor?.strengthRequirement !== undefined && strength < armor.strengthRequirement,
   };
+}
+
+/** Modos de pruebas puras de característica por armadura vestida (SRD 5.2.1, p. 92).
+ * No confundir con Sigilo, salvaciones u otros rasgos. Un escudo sin entrenamiento solo pierde su CA.
+ */
+export function armorAbilityCheckModes(armor:ArmorId|null,trained:readonly ArmorType[]):Record<Ability,D20Mode>{
+ const physical:D20Mode=armor!==null&&!trained.includes(ARMORS[armor].type)?'disadvantage':'normal';
+ return {strength:physical,dexterity:physical,constitution:'normal',intelligence:'normal',wisdom:'normal',charisma:'normal'};
 }

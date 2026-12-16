@@ -38,6 +38,7 @@ import CharacterCreationDialog from '../../components/CharacterCreationDialog';
 import useCharacterRouteMode from '../../components/useCharacterRouteMode';
 import CharacterProfilePanel from '../../components/CharacterProfilePanel';
 import SharedPrincipalSheet from '../../components/SharedPrincipalSheet';
+import {armorAbilityCheckModes} from '../../../../../packages/rules-engine/src/defense';
 import {type Ability} from '../../../../../packages/rules-engine/src/abilities';
 import {SKILLS,type Skill} from '../../../../../packages/rules-engine/src/proficiencies';
 import {BACKGROUNDS,SPECIES_NAMES,type BackgroundId,type SpeciesId} from '../../../../../packages/rules-engine/src/guided';
@@ -297,7 +298,7 @@ function WizardPageContent(){
    <section id="sheet-panel-principal" role="tabpanel" aria-labelledby="sheet-tab-principal" hidden={tab!=='principal'} className="sheet-tab-panel">
     <div className="sheet-section-heading"><div><span className="eyebrow">PÁGINA PRINCIPAL</span><h2>Tu hoja de personaje</h2><p>Valores calculados, tiradas manuales y estado de partida. La misma estructura para todas las clases.</p></div></div>
     {!sheet?<section className="overview-unavailable panel" role="alert"><h3>Revisa las elecciones de creación</h3><p>{computed.error}</p><button type="button" onClick={openEditor}>Editar personaje</button></section>:<SharedPrincipalSheet
-      abilityScores={sheet.abilityScores} abilityModifiers={sheet.abilityModifiers} proficiencyBonus={wizardProgression(input.level,input.level>=3?'evoker':undefined).proficiencyBonus}
+      abilityCheckModes={armorAbilityCheckModes(equippedArmor(sheet.inventory),[])} abilityScores={sheet.abilityScores} abilityModifiers={sheet.abilityModifiers} proficiencyBonus={wizardProgression(input.level,input.level>=3?'evoker':undefined).proficiencyBonus}
       skillBonuses={sheet.skillBonuses} savingThrowBonuses={sheet.savingThrowBonuses}
       trainedSkills={new Set<Skill>(sheet.skillProficiencies)} trainedSaves={new Set<Ability>(['intelligence','wisdom'])}
       armorClass={sheet.armorClass} armorDescription={equippedArmor(sheet.inventory)?`Armadura equipada: ${INVENTORY_NAMES[equippedArmor(sheet.inventory)!]} · Sin entrenamiento en armaduras`:'10 + modificador de Destreza · sin armadura'}
