@@ -1,4 +1,4 @@
-/** Paso 158 · Bárbaro niveles 1–17. SRD 5.2.1, pp. 28–30. */
+/** Paso 159 · Bárbaro niveles 1–20. SRD 5.2.1, pp. 28–30. */
 import {ABILITIES,abilityModifiers,type Ability} from './abilities';
 import {SKILLS,SKILL_ABILITIES,calculateSkillBonuses,calculateSavingThrows,type Skill} from './proficiencies';
 import {calculateCharacterOrigin,type CharacterOriginSelection} from './character-origin';
@@ -15,7 +15,7 @@ import {collectDamageDefenses} from './damage-defenses';
 import {basicEquippedWeaponProfiles,type SheetAttackProfile} from './basic-weapon-profile';
 import {WEAPON_STATS} from './attacks';
 import {WEAPONS,type WeaponId} from './martial';
-import {MASTERY_EXPLANATIONS} from './rules-explanations';
+import {MASTERY_EXPLANATIONS,EPIC_BOON_EXPLANATIONS} from './rules-explanations';
 import {combineD20Sources,rollD20,type D20Mode} from './d20';
 import type {IncomingDamageType} from './incoming';
 import type {RuleAdvisory} from './rule-advisories';
@@ -24,11 +24,13 @@ import {BACKGROUNDS,SPECIES_NAMES} from './guided';
 import {TOOL_NAMES,validateHumanOriginFeat} from './origin-feats';
 import {grantsFromMagicInitiate} from './origin-magic';
 import {ALTERNATIVE_FEATS,ALTERNATIVE_FEAT_DESCRIPTIONS} from './feats';
+import {applyLevel19Choice,type Level19Choice} from './level19-feats';
+import {EPIC_BOONS} from './epic-boons';
 import {applyFighterAbilityImprovement,type FighterAbilityImprovement} from './progression';
 export const BARBARIAN_SKILL_OPTIONS=['animal_handling','athletics','intimidation','nature','perception','survival'] as const satisfies readonly Skill[];
 export const BARBARIAN_MASTERY_OPTIONS=(Object.keys(WEAPONS) as WeaponId[]).filter(id=>WEAPON_STATS[id].kind==='melee');
 export type GuidedBarbarianInput=CharacterOriginSelection & BarbarianInventoryInput & Readonly<{
- classId:'barbarian';level:1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17;level4Improvement?:FighterAbilityImprovement;level8Improvement?:FighterAbilityImprovement;level12Improvement?:FighterAbilityImprovement;level16Improvement?:FighterAbilityImprovement;name:string;levelHitPointRolls?:readonly number[];subclass?:'berserker';primalSkill?:Skill;barbarianSkills:readonly Skill[];weaponMasteries:readonly WeaponId[];profile?:CharacterProfile;companions?:readonly CompanionSheet[];
+ classId:'barbarian';level:1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20;epicBoon?:Level19Choice['epicBoon'];level19Feat?:FighterAbilityImprovement;level4Improvement?:FighterAbilityImprovement;level8Improvement?:FighterAbilityImprovement;level12Improvement?:FighterAbilityImprovement;level16Improvement?:FighterAbilityImprovement;name:string;levelHitPointRolls?:readonly number[];subclass?:'berserker';primalSkill?:Skill;barbarianSkills:readonly Skill[];weaponMasteries:readonly WeaponId[];profile?:CharacterProfile;companions?:readonly CompanionSheet[];
 }>;
 export function barbarianPrimalProficiencyOptions(input:GuidedBarbarianInput):readonly Skill[]{
  const trained=calculateCharacterOrigin(input,input.level,input.barbarianSkills,[]).skills;
@@ -36,12 +38,12 @@ export function barbarianPrimalProficiencyOptions(input:GuidedBarbarianInput):re
  return recommended.length?recommended:SKILLS.filter(skill=>!trained.has(skill));
 }
 export type BarbarianDeathMarks=Readonly<{successes:readonly [boolean,boolean,boolean];failures:readonly [boolean,boolean,boolean]}>;
-export type BarbarianState=Readonly<{hitPointsCurrent:number;temporaryHitPoints:number;spentHitDice:number;heroicInspiration:boolean;manualDeathMarks?:BarbarianDeathMarks;rageRemaining:number;rageActive:boolean;relentlessDC?:number;relentlessPending?:true;intimidatingPresenceUsed?:true;persistentRageUsed?:true}>;
+export type BarbarianState=Readonly<{hitPointsCurrent:number;temporaryHitPoints:number;spentHitDice:number;heroicInspiration:boolean;manualDeathMarks?:BarbarianDeathMarks;rageRemaining:number;rageActive:boolean;relentlessDC?:number;relentlessPending?:true;intimidatingPresenceUsed?:true;persistentRageUsed?:true;epicFateUsed?:true;epicProwessUsed?:true;epicNightDark?:true}>;
 export type BarbarianSnapshot=Readonly<{schemaVersion:8;ruleset:'dnd-2024';input:GuidedBarbarianInput;barbarianState:BarbarianState}>;
 const DAMAGE_NAMES:Record<IncomingDamageType,string>={acid:'Ácido',bludgeoning:'Contundente',cold:'Frío',fire:'Fuego',force:'Fuerza',lightning:'Relámpago',necrotic:'Necrótico',piercing:'Perforante',poison:'Veneno',psychic:'Psíquico',radiant:'Radiante',slashing:'Cortante',thunder:'Trueno'};
 const advisory=(id:string,summary:string,explanation:string):RuleAdvisory=>({id:'barbarian:'+id,summary,explanation,source:'SRD 5.2.1'});
 export function defaultBarbarianInput():GuidedBarbarianInput{return {classId:'barbarian',level:1,name:'',background:'soldier',species:'human',assignedAbilities:{strength:15,dexterity:14,constitution:13,intelligence:8,wisdom:12,charisma:10},abilityGenerationMethod:'standard_array',increaseMode:'two_plus_one',plusTwoAbility:'strength',plusOneAbility:'constitution',barbarianSkills:['nature','survival'],weaponMasteries:['greataxe','handaxe'],equipmentChoice:'equipment',backgroundEquipment:{startingPackage:'a',gamingSet:'dice_set'},humanSize:'medium',humanSkill:'perception',humanFeat:'alert'};}
-export function calculateBarbarian(input:GuidedBarbarianInput,state?:Pick<BarbarianState,'rageActive'|'hitPointsCurrent'>,dangerSenseEnabled=true){
+export function calculateBarbarian(input:GuidedBarbarianInput,state?:Pick<BarbarianState,'rageActive'|'hitPointsCurrent'|'epicNightDark'>,dangerSenseEnabled=true){
  if(!input||typeof input!=='object'||input.classId!=='barbarian'||(!Number.isInteger(input.level)||input.level<1||input.level>BARBARIAN_IMPLEMENTED_MAX_LEVEL))throw new RangeError('Bárbaro: nivel no implementado');
  if(typeof input.name!=='string'||!input.name.trim()||input.name.length>120)throw new RangeError('Introduce un nombre válido');
  if(!Array.isArray(input.barbarianSkills)||input.barbarianSkills.length!==2||new Set(input.barbarianSkills).size!==2||input.barbarianSkills.some(s=>!SKILLS.includes(s)))throw new RangeError('Elige dos habilidades distintas');
@@ -54,10 +56,13 @@ export function calculateBarbarian(input:GuidedBarbarianInput,state?:Pick<Barbar
  else if(input.subclass!==undefined||input.primalSkill!==undefined)throw new RangeError('Subclase y Conocimiento primigenio requieren nivel 3');
  const origin=input.primalSkill?{...baseOrigin,skills:new Set([...baseOrigin.skills,input.primalSkill])}:baseOrigin;
  const progression=barbarianProgression(input.level);
- const improvements=[[4,input.level4Improvement],[8,input.level8Improvement],[12,input.level12Improvement],[16,input.level16Improvement]] as const;
+ if(input.level<19&&(input.epicBoon!==undefined||input.level19Feat!==undefined))throw new RangeError('Elección de nivel 19 no disponible');
+ if(input.level>=19&&((input.epicBoon!==undefined)===(input.level19Feat!==undefined)||input.epicBoon===null||input.level19Feat===null))throw new RangeError('Elige exclusivamente un beneficio épico u otra dote de nivel 19');
+ const improvements=[[4,input.level4Improvement],[8,input.level8Improvement],[12,input.level12Improvement],[16,input.level16Improvement],[19,input.level19Feat]] as const;
  const prior:FighterAbilityImprovement[]=[];
  for(const [level,choice] of improvements){
   if(input.level<level){if(choice!==undefined)throw new RangeError(`Mejora de nivel ${level} no disponible`);continue;}
+  if(level===19&&input.epicBoon){origin.scores=applyLevel19Choice(origin.scores,{epicBoon:input.epicBoon},{classId:'barbarian',otherFeats:prior});continue;}
   if(!choice)throw new RangeError(`Elige una mejora de característica o dote de nivel ${level}`);
   const humanFeat=input.species==='human'?input.humanFeat:undefined;
   origin.scores=applyFighterAbilityImprovement(origin.scores,choice,level,{classId:'barbarian',backgroundFeat:origin.backgroundFeat,humanFeat,humanMagicList:humanFeat==='magic_initiate'?input.humanFeatDetails?.magicInitiate?.list:undefined,otherFeats:prior});
@@ -72,6 +77,7 @@ export function calculateBarbarian(input:GuidedBarbarianInput,state?:Pick<Barbar
   }
   prior.push(choice);
  }
+ if(input.level===20)origin.scores={...origin.scores,strength:Math.max(origin.scores.strength,Math.min(25,origin.scores.strength+4)),constitution:Math.max(origin.scores.constitution,Math.min(25,origin.scores.constitution+4))};
  const scores=origin.scores,mods=abilityModifiers(scores),pb=progression.proficiencyBonus;
  const inventory=barbarianInventory(input),armor=equippedArmor(inventory),shield=hasEquippedShield(inventory);
  const heavyArmor=armor!==null&&ARMORS[armor].type==='heavy';
@@ -94,13 +100,14 @@ export function calculateBarbarian(input:GuidedBarbarianInput,state?:Pick<Barbar
  if(ac.heavyArmorStrengthRequirementUnmet)warnings.push(advisory('strength','Requisito de Fuerza de la armadura','Velocidad reducida 10 pies.'));
  const grants=collectDamageDefenses({species:input.species,inventory});
  const damageImmunities=[...new Set(grants.filter(g=>g.kind==='immunity').map(g=>DAMAGE_NAMES[g.damageType]))];
- const damageResistances=[...new Set([...grants.filter(g=>g.kind==='resistance').map(g=>DAMAGE_NAMES[g.damageType]),...(rageActive?['Contundente','Perforante','Cortante']:[])])].filter(name=>!damageImmunities.includes(name));
+ const epicNightActive=input.epicBoon?.id==='night_spirit'&&state?.epicNightDark===true;
+ const damageResistances=[...new Set([...(epicNightActive?Object.entries(DAMAGE_NAMES).filter(([id])=>id!=='psychic'&&id!=='radiant').map(([,name])=>name):[]),...grants.filter(g=>g.kind==='resistance').map(g=>DAMAGE_NAMES[g.damageType]),...(rageActive?['Contundente','Perforante','Cortante']:[])])].filter(name=>!damageImmunities.includes(name));
  const mindlessRage=input.level>=6;
  const feralInstinct=input.level>=7;
  const initiativeModeSources:readonly D20Mode[]=[...(feralInstinct?['advantage' as const]:[]),...(heavyArmor?['disadvantage' as const]:[])];
  const speedFeet=Math.max(0,origin.speedFeet+(input.level>=5&&!heavyArmor?10:0)-(ac.heavyArmorStrengthRequirementUnmet?10:0));
  const maximumHitPoints=Math.max(1,12+mods.constitution)+(input.levelHitPointRolls??Array<number>(input.level-1).fill(7)).reduce((sum,roll)=>sum+Math.max(1,roll+mods.constitution),0)+origin.bonusHitPointsPerLevel*input.level;
- return {level:input.level,abilityScores:scores,abilityModifiers:mods,proficiencyBonus:pb,skillBonuses,savingThrowBonuses,trainedSkills:origin.skills,trainedSaves,skillModes,saveModes,abilityCheckModes,dangerSense,recklessAttack:input.level>=2,frenzy:input.level>=3,primalKnowledge:input.level>=3,subclass:input.subclass,brutalStrike:input.level>=9,retaliation:input.level>=10,relentlessRage:input.level>=11,improvedBrutalStrike:input.level>=13,intimidatingPresence:input.level>=14,persistentRage:input.level>=15,brutalDamageDice:input.level>=17?2:input.level>=9?1:0,brutalEffectMaximum:input.level>=17?2:input.level>=9?1:0,intimidatingPresenceDC:8+mods.strength+pb,
+ return {level:input.level,abilityScores:scores,abilityModifiers:mods,proficiencyBonus:pb,skillBonuses,savingThrowBonuses,trainedSkills:origin.skills,trainedSaves,skillModes,saveModes,abilityCheckModes,dangerSense,recklessAttack:input.level>=2,frenzy:input.level>=3,primalKnowledge:input.level>=3,subclass:input.subclass,brutalStrike:input.level>=9,retaliation:input.level>=10,relentlessRage:input.level>=11,improvedBrutalStrike:input.level>=13,intimidatingPresence:input.level>=14,persistentRage:input.level>=15,indomitableMight:input.level>=18,primalChampion:input.level===20,epicBoon:input.epicBoon,epicNightActive,truesightFeet:input.epicBoon?.id==='truesight'?60:0,brutalDamageDice:input.level>=17?2:input.level>=9?1:0,brutalEffectMaximum:input.level>=17?2:input.level>=9?1:0,intimidatingPresenceDC:8+mods.strength+pb,
   initiative:mods.dexterity+origin.initiativeBonus,initiativeMode:combineD20Sources(...initiativeModeSources),initiativeModeSources,mindlessRage,feralInstinct,instinctivePounceFeet:feralInstinct?Math.floor(speedFeet/2):0,armorClass:ac.value,armorDescription:(useUnarmoredFormula?'Defensa sin armadura: 10 + DES + CON':armor?'Armadura equipada':'10 + DES')+(shield?' · escudo':'')+(magicAC?' · mejoras mágicas':''),
   maximumHitPoints,hitDice:{total:input.level,die:12 as const},speedFeet,attacksPerAction:input.level>=5?2:1,masteryMaximum:progression.masteryMaximum,level4Improvement:input.level4Improvement,level8Improvement:input.level8Improvement,level12Improvement:input.level12Improvement,level16Improvement:input.level16Improvement,size:origin.size,
   inventory,heavyArmor,rageActive,rageMaximum:progression.rageMaximum,rageDamage:progression.rageDamage,spellcastingBlocked:rageActive||heavyArmor,weaponMasteries:input.weaponMasteries,origin,spells:origin.spells,damageImmunities,damageResistances,conditionImmunities:mindlessRage&&rageActive?['Hechizado','Asustado']:[] as string[],advisories:warnings};
@@ -120,14 +127,14 @@ export function barbarianAttackProfiles(sheet:CalculatedBarbarian,finesseDex:Rea
  });
  return [{selectionId:'barbarian:unarmed',weaponId:'unarmed',name:'Golpe sin armas',ability:'strength',trained:true,attackBonus:mods.strength+pb,damageBonus:mods.strength,damageDice:null,fixedDamage:1,magicEnhancement:0,attackMode:mode,notes:[`Agarre o empujón: CD ${8+pb+mods.strength}.`]},...profiles];
 }
-const INPUT_KEYS=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','barbarianSkills','weaponMasteries','equipmentChoice','backgroundEquipment','inventoryActions','backgroundMagicInitiate','humanSkill','humanFeat','humanFeatDetails','humanSize','elfLineage','elfSenseSkill','elfSpellAbility','profile','companions','levelHitPointRolls','subclass','primalSkill','level4Improvement','level8Improvement','level12Improvement','level16Improvement'];
+const INPUT_KEYS=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','barbarianSkills','weaponMasteries','equipmentChoice','backgroundEquipment','inventoryActions','backgroundMagicInitiate','humanSkill','humanFeat','humanFeatDetails','humanSize','elfLineage','elfSenseSkill','elfSpellAbility','profile','companions','levelHitPointRolls','subclass','primalSkill','level4Improvement','level8Improvement','level12Improvement','level16Improvement','epicBoon','level19Feat'];
 function record(raw:unknown,label:string):Record<string,unknown>{if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError(label+' inválido');return raw as Record<string,unknown>;}
 function onlyKeys(raw:Record<string,unknown>,keys:readonly string[],label:string){if(Object.keys(raw).some(k=>!keys.includes(k)))throw new RangeError(label+' contiene campos desconocidos');}
 function integer(n:unknown,min:number,max:number,label:string):number{if(typeof n!=='number'||!Number.isSafeInteger(n)||n<min||n>max)throw new RangeError(label+' inválido');return n;}
 export function initialBarbarianState(input:GuidedBarbarianInput):BarbarianState{const sheet=calculateBarbarian(input);return {hitPointsCurrent:sheet.maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:input.species==='human',rageRemaining:sheet.rageMaximum,rageActive:false};}
 export function validateBarbarianState(input:GuidedBarbarianInput,raw:unknown):BarbarianState{
  const s=record(raw,'Estado del Bárbaro'),sheet=calculateBarbarian(input);
- onlyKeys(s,['hitPointsCurrent','temporaryHitPoints','spentHitDice','heroicInspiration','manualDeathMarks','rageRemaining','rageActive','incapacitated','relentlessDC','relentlessPending','intimidatingPresenceUsed','persistentRageUsed'],'Estado del Bárbaro');
+ onlyKeys(s,['hitPointsCurrent','temporaryHitPoints','spentHitDice','heroicInspiration','manualDeathMarks','rageRemaining','rageActive','incapacitated','relentlessDC','relentlessPending','intimidatingPresenceUsed','persistentRageUsed','epicFateUsed','epicProwessUsed','epicNightDark'],'Estado del Bárbaro');
  integer(s.hitPointsCurrent,0,sheet.maximumHitPoints,'PG actuales');integer(s.temporaryHitPoints,0,9999,'PG temporales');integer(s.spentHitDice,0,input.level,'Dados de golpe gastados');integer(s.rageRemaining,0,sheet.rageMaximum,'Usos de Furia');
  for(const field of ['heroicInspiration','rageActive'])if(typeof s[field]!=='boolean')throw new RangeError(field+' inválido');
  if(s.incapacitated!==undefined&&typeof s.incapacitated!=='boolean')throw new RangeError('Estado antiguo de incapacidad inválido');
@@ -137,6 +144,7 @@ export function validateBarbarianState(input:GuidedBarbarianInput,raw:unknown):B
  if(s.relentlessPending!==undefined&&(s.relentlessPending!==true||s.hitPointsCurrent!==0||s.rageActive||sheet.heavyArmor))throw new RangeError('Furia implacable pendiente incompatible con el estado');
  if(s.intimidatingPresenceUsed!==undefined&&(input.level<14||s.intimidatingPresenceUsed!==true))throw new RangeError('Uso de Presencia intimidatoria inválido');
  if(s.persistentRageUsed!==undefined&&(input.level<15||s.persistentRageUsed!==true))throw new RangeError('Uso de Furia persistente inválido');
+ for(const [key,boon] of [['epicFateUsed','fate'],['epicProwessUsed','combat_prowess'],['epicNightDark','night_spirit']] as const)if(s[key]!==undefined&&(s[key]!==true||input.epicBoon?.id!==boon))throw new RangeError('Estado de beneficio épico inválido');
  if(s.manualDeathMarks!==undefined){const marks=record(s.manualDeathMarks,'Salvaciones de muerte');onlyKeys(marks,['successes','failures'],'Salvaciones de muerte');for(const key of ['successes','failures'])if(!Array.isArray(marks[key])||(marks[key] as unknown[]).length!==3||(marks[key] as unknown[]).some(v=>typeof v!=='boolean'))throw new RangeError('Salvaciones de muerte inválidas');}
  // Campo legado del paso 152: se acepta en lectura, pero no se conserva.
  const {incapacitated,...current}=s;void incapacitated;return current as unknown as BarbarianState;
@@ -166,13 +174,13 @@ export function shortRestBarbarian(input:GuidedBarbarianInput,state:BarbarianSta
  validateBarbarianState(input,state);const sheet=calculateBarbarian(input);
  if(!Array.isArray(rolls)||rolls.length>input.level-state.spentHitDice)throw new RangeError('No hay suficientes dados de golpe');
  const healing=rolls.reduce((sum,roll)=>sum+Math.max(0,integer(roll,1,12,'Dado de golpe d12')+sheet.abilityModifiers.constitution),0);
- return {...resetRelentlessRage(state),spentHitDice:state.spentHitDice+rolls.length,hitPointsCurrent:Math.min(sheet.maximumHitPoints,state.hitPointsCurrent+healing),rageRemaining:Math.min(sheet.rageMaximum,state.rageRemaining+1),rageActive:false};
+ return {...resetRelentlessRage(resetBarbarianEpicFate(state)),spentHitDice:state.spentHitDice+rolls.length,hitPointsCurrent:Math.min(sheet.maximumHitPoints,state.hitPointsCurrent+healing),rageRemaining:Math.min(sheet.rageMaximum,state.rageRemaining+1),rageActive:false};
 }
 /** Un cambio de maestría por descanso largo; la elección es opcional. */
 export function longRestBarbarian(input:GuidedBarbarianInput,state:BarbarianState,replacement?:Readonly<{from:WeaponId;to:WeaponId}>){
  validateBarbarianState(input,state);let next=input;
  if(replacement!==undefined){if(!input.weaponMasteries.includes(replacement.from)||input.weaponMasteries.includes(replacement.to)||!BARBARIAN_MASTERY_OPTIONS.includes(replacement.to))throw new RangeError('Cambio de maestría no válido');next={...input,weaponMasteries:input.weaponMasteries.map(w=>w===replacement.from?replacement.to:w)};}
- const {manualDeathMarks,...rest}=resetRelentlessRage(withoutPersistentRageUsed(withoutIntimidatingPresenceUsed(state)));void manualDeathMarks;
+ const {manualDeathMarks,...rest}=resetRelentlessRage(withoutPersistentRageUsed(withoutIntimidatingPresenceUsed(resetBarbarianEpicFate(state))));void manualDeathMarks;
  const out:BarbarianState={...rest,hitPointsCurrent:calculateBarbarian(next).maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:next.species==='human'||state.heroicInspiration,rageRemaining:barbarianProgression(next.level).rageMaximum,rageActive:false};
  validateBarbarianState(next,out);return {input:next,state:out};
 }
@@ -199,6 +207,10 @@ export function barbarianTraits(input:GuidedBarbarianInput,sheet:CalculatedBarba
  if(sheet.persistentRage)traits.push({...trait('barbarian:persistent_rage','Furia persistente','Al tirar iniciativa puedes recuperar todas las cargas de Furia una vez por descanso largo.',['Furia dura 10 minutos sin prolongarla; termina antes por Inconsciente o armadura pesada. La recuperación al tirar iniciativa es opcional; no activa Furia.'],'partial'),level:15});
  if(input.level>=16&&input.level16Improvement){const c=input.level16Improvement;traits.push({...trait('barbarian:level16:feat',c.mode==='feat'?ALTERNATIVE_FEATS[c.feat!]:'Mejora de característica',c.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[c.feat!]:'Mejora de las puntuaciones elegidas.',['Elección de nivel 16.'],c.mode==='feat'?'partial':'calculated','feats','Bárbaro'),level:16});}
  if(input.level>=17)traits.push({...trait('barbarian:brutal_strike_17','Golpe brutal mejorado (nivel 17)','2d10 adicionales del mismo tipo de daño.',['Puedes elegir dos efectos distintos en el mismo ataque declarado; los dados no se multiplican por el número de efectos.'],'partial'),level:17});
+ if(sheet.indomitableMight)traits.push({...trait('barbarian:indomitable_might','Poder indomable','Puedes sustituir el total inferior de una prueba o salvación de Fuerza por tu puntuación de Fuerza.',[`Mínimo opcional ${sheet.abilityScores.strength}. Incluye habilidades que utilicen Fuerza; no ataques.`],'calculated'),level:18});
+ if(input.epicBoon)traits.push({...trait('barbarian:epic_boon',EPIC_BOONS[input.epicBoon.id],EPIC_BOON_EXPLANATIONS[input.epicBoon.id],[`+1 a ${{strength:'Fuerza',dexterity:'Destreza',constitution:'Constitución',intelligence:'Inteligencia',wisdom:'Sabiduría',charisma:'Carisma'}[input.epicBoon.ability]} (máx. 30).`],'partial','feats'),level:19});
+ if(input.level19Feat){const c=input.level19Feat;traits.push({...trait('barbarian:level19:feat',c.mode==='feat'?ALTERNATIVE_FEATS[c.feat!]:'Mejora de característica',c.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[c.feat!]:'Mejora de las puntuaciones elegidas.',['Elección de nivel 19.'],'partial','feats'),level:19});}
+ if(sheet.primalChampion)traits.push({...trait('barbarian:primal_champion','Campeón primigenio','Fuerza y Constitución +4, máximo 25.',[`FUE ${sheet.abilityScores.strength}; CON ${sheet.abilityScores.constitution}. Incluido en todos los valores derivados.`],'calculated'),level:20});
  if(sheet.intimidatingPresence)traits.push({...trait('barbarian:berserker:intimidating_presence','Presencia intimidatoria','Acción adicional: criaturas elegidas en una emanación de 30 pies realizan salvación de Sabiduría.',[`CD ${sheet.intimidatingPresenceDC}. Si fallan, quedan Asustadas durante 1 minuto; repiten la salvación al final de cada turno para terminar el efecto propio.`, 'Un uso por descanso largo; puedes gastar una carga de Furia para recuperarlo sin acción. No requiere Furia activa. Objetivos y salvaciones en mesa.'],'partial','subclass','Senda del Berserker'),level:14});
  const species=input.species,source=SPECIES_NAMES[species];
  if(species==='human')traits.push(trait('species:human','Versatilidad humana','Habilidad y dote de origen adicionales; inspiración al terminar descanso largo.',[sheet.origin.humanFeat??'Dote elegida'],'partial','species',source));
@@ -293,3 +305,19 @@ export function restoreBarbarianIntimidatingPresence(input:GuidedBarbarianInput,
  if(input.level<14||!state.intimidatingPresenceUsed||state.rageRemaining<1)throw new RangeError('Necesitas un uso de Furia para recuperar Presencia intimidatoria gastada');
  return {...withoutIntimidatingPresenceUsed(state),rageRemaining:state.rageRemaining-1};
 }
+
+/** Iniciativa: recuperación opcional, sin gastar el rasgo si no faltan cargas. */
+export function barbarianPersistentRageAvailable(input:Pick<GuidedBarbarianInput,'level'>,state:Pick<BarbarianState,'persistentRageUsed'>):boolean{return input.level>=15&&!state.persistentRageUsed;}
+export function resolveBarbarianInitiativeResources(input:GuidedBarbarianInput,state:BarbarianState,recover:boolean):BarbarianState{
+ validateBarbarianState(input,state);
+ const next=resetBarbarianEpicFate(state);
+ return recover&&barbarianPersistentRageAvailable(input,next)&&next.rageRemaining<barbarianProgression(input.level).rageMaximum?recoverBarbarianPersistentRage(input,next):next;
+}
+export function barbarianStrengthTestMinimum(sheet:CalculatedBarbarian):number|undefined{return sheet.indomitableMight?sheet.abilityScores.strength:undefined;}
+export function barbarianIndomitableTotal(sheet:CalculatedBarbarian,ability:Ability,total:number):number{const minimum=ability==='strength'?barbarianStrengthTestMinimum(sheet):undefined;return minimum===undefined?total:Math.max(total,minimum);}
+export function resetBarbarianEpicFate(state:BarbarianState):BarbarianState{const {epicFateUsed,...rest}=state;void epicFateUsed;return rest;}
+export function withoutBarbarianEpicState(state:BarbarianState):BarbarianState{const {epicFateUsed,epicProwessUsed,epicNightDark,...rest}=state;void epicFateUsed;void epicProwessUsed;void epicNightDark;return rest;}
+export function rollBarbarianEpicFate(input:GuidedBarbarianInput,state:BarbarianState,draw:(sides:number)=>number=rollDie){validateBarbarianState(input,state);if(input.epicBoon?.id!=='fate'||state.epicFateUsed)throw new RangeError('Destino no disponible');const dice=[draw(4),draw(4)];if(dice.some(d=>!Number.isInteger(d)||d<1||d>4))throw new RangeError('Dado inválido');return {state:{...state,epicFateUsed:true as const},dice,total:dice[0]!+dice[1]!};}
+export function setBarbarianEpicFlag(input:GuidedBarbarianInput,state:BarbarianState,key:'epicProwessUsed'|'epicNightDark',active:boolean):BarbarianState{validateBarbarianState(input,state);if(input.epicBoon?.id!==(key==='epicProwessUsed'?'combat_prowess':'night_spirit')||typeof active!=='boolean'||key==='epicProwessUsed'&&active&&state.epicProwessUsed)throw new RangeError('Beneficio no disponible');const next={...state};if(active)next[key]=true;else delete next[key];return next;}
+
+export function barbarianIrresistibleDamage(sheet:CalculatedBarbarian,chosen:number):number{return sheet.epicBoon?.id==='irresistible_offense'&&chosen===20?sheet.abilityScores[sheet.epicBoon.ability]:0;}

@@ -2,6 +2,7 @@
 import {useState} from 'react';
 import {BARBARIAN_MASTERY_OPTIONS,BARBARIAN_PRIMAL_SKILLS,calculateBarbarian,startBarbarianRage,endBarbarianRage,adjustBarbarianRageUses,activateBarbarianIntimidatingPresence,restoreBarbarianIntimidatingPresence,type GuidedBarbarianInput,type BarbarianState,type BarbarianPrimalSkill} from '../../../../packages/rules-engine/src/barbarian';
 import {WEAPONS,type WeaponId} from '../../../../packages/rules-engine/src/martial';
+import BarbarianEpicBoonPanel from './BarbarianEpicBoonPanel';
 import SharedRestButtons from './SharedRestButtons';
 import BarbarianToggle from './BarbarianToggle';
 import {SKILL_NAMES} from '../../../../packages/rules-engine/src/proficiencies';
@@ -29,5 +30,5 @@ export default function BarbarianResources({input,state,onChange,onShortRest,onL
  <details className="overview-panel-note"><summary>Opciones de descanso</summary><label className="field"><span>Dados de golpe para descanso corto ({input.level-state.spentHitDice} disponibles)</span><select value={dice} onChange={e=>setRestDice(Number(e.target.value))}>{Array.from({length:input.level-state.spentHitDice+1},(_,i)=><option key={i} value={i}>{i}d12</option>)}</select></label>
  <p>En descanso largo puedes sustituir una maestría.</p><label className="field"><span>Maestría que sustituir</span><select value={selectedFrom} onChange={e=>{setFrom(e.target.value as WeaponId|'');setTo('');}}><option value="">Mantener las actuales</option>{input.weaponMasteries.map(w=><option key={w} value={w}>{WEAPONS[w].name}</option>)}</select></label>
  {selectedFrom&&<label className="field"><span>Nueva arma</span><select value={selectedTo} onChange={e=>setTo(e.target.value as WeaponId|'')}><option value="">Elige otra arma cuerpo a cuerpo</option>{BARBARIAN_MASTERY_OPTIONS.filter(w=>!input.weaponMasteries.includes(w)).map(w=><option value={w} key={w}>{WEAPONS[w].name} · {WEAPONS[w].mastery}</option>)}</select></label>}</details>
- <SharedRestButtons onShortRest={()=>{onShortRest(dice);setRestDice(0);}} onLongRest={()=>{if(selectedFrom&&!selectedTo){onError('Elige la nueva maestría o conserva las actuales');return;}if(onLongRest(selectedFrom&&selectedTo?{from:selectedFrom,to:selectedTo}:undefined)){setFrom('');setTo('');setRestDice(0);}}}/></>;
+ <BarbarianEpicBoonPanel input={input} state={state} onChange={onChange}/><SharedRestButtons onShortRest={()=>{onShortRest(dice);setRestDice(0);}} onLongRest={()=>{if(selectedFrom&&!selectedTo){onError('Elige la nueva maestría o conserva las actuales');return;}if(onLongRest(selectedFrom&&selectedTo?{from:selectedFrom,to:selectedTo}:undefined)){setFrom('');setTo('');setRestDice(0);}}}/></>;
 }

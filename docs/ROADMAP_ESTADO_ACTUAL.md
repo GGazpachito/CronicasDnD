@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 157 · 16/12/2026
+## Estado al paso 159 · 16/12/2026
 
-Base publicada: paso 156, commit `d44e7014a22f97d1a7982d28f9e1ac022427d559`. CI completada con éxito (49870091759). Paso 156 publicado; el usuario solicita avanzar y eliminar el botón de Represalia. Paso 157 preparado, pendiente de aceptación local.
+Base publicada: paso 158, commit `0d69729f958577ea8b93f8cd250078ce18968af1`. CI completada con éxito (49884449717). Paso 158 aceptado salvo la incidencia del interruptor de Furia persistente. Paso 159 preparado, pendiente de aceptación local.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -14,7 +14,7 @@ Base publicada: paso 156, commit `d44e7014a22f97d1a7982d28f9e1ac022427d559`. CI 
 | Druida | 1–20 | Círculo de la Tierra |
 | Monje | 1–20 | Guerrero de la Mano Abierta |
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
-| Bárbaro | 1–17 | Senda del Berserker |
+| Bárbaro | 1–20 (pendiente de aceptación y auditoría) | Senda del Berserker |
 | Bardo, Clérigo, Explorador, Pícaro y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -40,7 +40,8 @@ Base publicada: paso 156, commit `d44e7014a22f97d1a7982d28f9e1ac022427d559`. CI 
 - [Paso 156](implementation/PASO_156_BARBARO_NIVELES_9_11.md): Golpe brutal, Furia +3, Frenesí 3d6, competencia +4, Represalia y cuarta maestría; Furia implacable con CD creciente y recuperación en descansos.
 - [Paso 157](implementation/PASO_157_BARBARO_NIVELES_12_14.md): tercera mejora o dote, quinto uso de Furia, competencia +5, dos efectos nuevos de Golpe brutal, Presencia intimidatoria y retirada del botón de Represalia.
 - [Paso 158](implementation/PASO_158_BARBARO_NIVELES_15_17.md): Furia persistente, cuarta mejora o dote, Furia +4, Frenesí 4d6, sexto uso, competencia +6 y Golpe brutal mejorado (2d10 y hasta dos efectos distintos).
-- Siguiente paso 159: Bárbaro niveles 18–20, Poder indomable, beneficio épico o dote y Campeón primigenio.
+- [Paso 159](implementation/PASO_159_BARBARO_NIVELES_18_20.md): Poder indomable, beneficio épico o dote alternativa, Campeón primigenio y corrección de la disponibilidad de Furia persistente.
+- Siguiente propuesta: auditoría del Bárbaro 1–20 antes de comenzar otra clase.
 
 ## Prioridades sin cambios
 
@@ -99,3 +100,7 @@ Paso 156 publicado; CI 49870091759 satisfactoria. Paso 157 pendiente de aceptaci
 ## Aceptación del paso 158
 
 Paso 157 aceptado y publicado con la corrección de lint; CI 49882203871 satisfactoria. Paso 158 preparado y pendiente de aceptación. Tipado estricto del motor superado, 14 casos nuevos y 1721 anteriores superados (1735) mediante ejecutor compatible con aserciones de Vitest y código interno real. Quedan pendientes Vitest original, lint, build web, interfaz y PostgreSQL. Furia persistente es una elección explícita asociada a la tirada de iniciativa, no una recuperación automática por cada tirada; descanso largo restablece su disponibilidad. El jugador mantiene el control de condiciones, duración y efectos sobre terceros. Esquema 8 sin migración. No se ha modificado GitHub.
+
+## Aceptación del paso 159
+
+Paso 158 aceptado salvo incidencia del interruptor de Furia persistente; CI 49884449717 satisfactoria. El paso 159 completa la progresión 1–20 y corrige el bloqueo con reserva llena sin consumir el beneficio si no se recuperan cargas. Pendiente de aceptación local y auditoría integral. Coinciden 19 hashes de base; tipado estricto del motor superado y 18 pruebas nuevas más 1735 anteriores (1753) con el ejecutor compatible con Vitest y código interno real. Pendientes Vitest original, ESLint, build web, interfaz y PostgreSQL. Esquema 8 sin migración. No se ha modificado GitHub.

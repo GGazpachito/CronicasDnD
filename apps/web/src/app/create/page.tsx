@@ -10,7 +10,7 @@ export default function CreatePage(){
     <Link className="front-action-card" href="/warlock?new=1"><span className="front-action-symbol" aria-hidden="true">✺</span><h2>Brujo</h2><p>Progresión disponible hasta nivel 20. Invocaciones, Magia de Pacto, Maestro sobrenatural y Patrón Infernal a partir del nivel 3.</p><strong>Crear Brujo</strong></Link>
     <Link className="front-action-card" href="/druid?new=1"><span className="front-action-symbol" aria-hidden="true">❧</span><h2>Druida</h2><p>Progresión hasta nivel 20, magia natural y Forma salvaje vinculada al Bestiario.</p><strong>Crear Druida</strong></Link>
     <Link className="front-action-card" href="/monk?new=1"><span className="front-action-symbol" aria-hidden="true">✊</span><h2>Monje</h2><p>Progresión de niveles 1 a 20 y Guerrero de la Mano Abierta desde nivel 3.</p><strong>Crear Monje</strong></Link>
-    <Link className="front-action-card" href="/barbarian?new=1"><span className="front-action-symbol" aria-hidden="true">⚒</span><h2>Bárbaro</h2><p>Niveles 1–17: Senda del Berserker, Furia persistente y Golpe brutal mejorado.</p><strong>Crear Bárbaro</strong></Link>
+    <Link className="front-action-card" href="/barbarian?new=1"><span className="front-action-symbol" aria-hidden="true">⚒</span><h2>Bárbaro</h2><p>Niveles 1–20: Senda del Berserker, Poder indomable y Campeón primigenio.</p><strong>Crear Bárbaro</strong></Link>
     <Link className="front-action-card" href="/paladin?new=1"><span className="front-action-symbol" aria-hidden="true">✦</span><h2>Paladín</h2><p>Niveles 1–20: Imposición de manos, conjuros, Juramento de Devoción, Corcel fiel, auras, Golpes radiantes, Toque restaurador, Castigo de protección y Halo sagrado.</p><strong>Crear Paladín</strong></Link>
    </div>
   </div>
