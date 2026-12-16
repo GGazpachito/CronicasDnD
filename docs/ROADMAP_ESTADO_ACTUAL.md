@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 146 · 15/12/2026
+## Estado al paso 147 · 16/12/2026
 
-Base publicada: paso 145, commit `0ede0092023d9ff4b82f6a200f1cfb9d782eb58e`. CI completada con éxito (ejecución 49564091447). El usuario solicita continuar; paso 146 preparado como archivos completos, pendiente de aceptación local y publicación.
+Base publicada: paso 145, commit `0ede0092023d9ff4b82f6a200f1cfb9d782eb58e`. CI completada con éxito (ejecución 49564091447). El usuario ha aceptado el paso 146 en local; su publicación no consta en la consulta de `main`. Paso 147 preparado como archivos completos, pendiente de aceptación local y publicación.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -13,7 +13,7 @@ Base publicada: paso 145, commit `0ede0092023d9ff4b82f6a200f1cfb9d782eb58e`. CI 
 | Brujo | 1–20 | Patrón Infernal |
 | Druida | 1–20 | Círculo de la Tierra |
 | Monje | 1–20 | Guerrero de la Mano Abierta |
-| Paladín | 1–10 (146 pendiente de aceptación) | Juramento de Devoción |
+| Paladín | 1–12 (147 pendiente de aceptación) | Juramento de Devoción |
 | Bárbaro, Bardo, Clérigo, Explorador, Pícaro y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -27,13 +27,16 @@ Base publicada: paso 145, commit `0ede0092023d9ff4b82f6a200f1cfb9d782eb58e`. CI 
 - [Paso 144](implementation/PASO_144_PALADIN_NIVEL_6_AURA.md): nivel 6, Aura de protección de 10 pies; bonificación pasiva a las seis salvaciones propias, suspensión por incapacidad y 0 PG (suposición de inconsciencia), estado persistente y progresión reversible. Los aliados aplican el modificador en mesa. No se altera Imposición de manos como contador numérico.
 - [Paso 145](implementation/PASO_145_PALADIN_NIVELES_7_8.md): niveles 7 y 8, Aura de devoción, siete preparados ordinarios, tres espacios de nivel 2, segunda mejora de característica o dote y elecciones históricas. A petición del usuario, las entregas agrupan dos niveles; el personaje sigue avanzando y retrocediendo de uno en uno.
 - [Paso 146](implementation/PASO_146_PALADIN_NIVELES_9_10.md): niveles 9 y 10, Abjurar enemigos, competencia +4, nueve preparados ordinarios y ocho siempre preparados, espacios 4/3/2, escalado de castigos y corcel, Aura de valor.
-- Siguiente paso 147: niveles 11 y 12, Golpes radiantes (+1d8 radiante en impactos con armas cuerpo a cuerpo o golpes sin armas), tres usos de Canalizar divinidad, tres espacios de nivel 3, diez preparados ordinarios y tercera mejora de característica o dote.
+- [Paso 147](implementation/PASO_147_PALADIN_NIVELES_11_12.md): niveles 11 y 12, Golpes radiantes (+1d8 radiante por impacto elegible, 2d8 en crítico), tres usos de Canalizar divinidad, tres espacios de nivel 3, diez preparados ordinarios, tercera mejora de característica o dote, flechas para la cantidad de Imposición de manos y traslado de Arma sagrada a Recursos.
+- Siguiente paso 148: niveles 13 y 14, competencia +5, once preparados ordinarios, conjuros y espacios de nivel 4, escalado de castigos y corcel, Toque restaurador.
 - Continuar Paladín hasta 20 y auditarlo antes de iniciar la siguiente clase. No se ha fijado qué clase seguirá.
 
 ## Prioridades sin cambios
 
 Completar las doce clases del SRD; luego cuentas y aislamiento, infraestructura modular por usuario, validación modular privada autorizada. Mantener aplazado el combate táctico, multiclase y la bifurcación Homebrew/módulos privados hasta decisión explícita. Los catálogos transversales conservan sus limitaciones actuales. La herramienta apoya al jugador: efectos situacionales, turnos y objetivos se adjudican en mesa.
 
-## Aceptación del paso 146
+## Aceptación del paso 147
 
-11 pruebas nuevas y 13 de regresión del paso 145 superadas mediante un ejecutor aislado de aserciones; el motor de Paladín y los módulos modificados son reales, pero se simulan Vitest, origen, características, competencias, inventario y los catálogos de otras clases, entre otras dependencias ausentes. Pendientes: `pnpm lint`, `pnpm test`, `pnpm build`, revisión visual y guardado/carga real. El problema DNS impide obtener el repositorio íntegro; la CI del paso 145 no acredita el paso 146. No se ha modificado GitHub.
+Paso 146 aceptado por el usuario en local. La consulta de `main` durante la preparación devolvió el commit `0ede0092023d9ff4b82f6a200f1cfb9d782eb58e` (paso 145); se usa como base el ZIP entregado del paso 146 superpuesto a los anteriores. El paso 147 no sustituye al 146.
+
+13 pruebas nuevas y 11 de regresión del paso 146 superadas mediante un ejecutor aislado; ejecuta los módulos de Paladín y dotes reales de los ZIP, con mocks de Vitest y dependencias compartidas ausentes (incluidas las proyecciones de origen, inventario, armas y catálogo). No equivale a la suite completa. Pendientes: `pnpm lint`, `pnpm test`, `pnpm build`, revisión visual y guardado/carga real. El problema DNS impide obtener el repositorio íntegro en el contenedor. No se ha modificado GitHub.

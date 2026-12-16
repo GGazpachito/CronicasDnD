@@ -1,6 +1,6 @@
-/** SRD 5.2.1, pp. 53–57. Tabla de referencia; niveles 1–10 implementados. */
+/** SRD 5.2.1, pp. 53–57. Tabla de referencia; niveles 1–12 implementados. */
 import {proficiencyBonus} from './abilities';
-export const PALADIN_IMPLEMENTED_MAX_LEVEL=10 as const;
+export const PALADIN_IMPLEMENTED_MAX_LEVEL=12 as const;
 export const PALADIN_SUBCLASS={id:'devotion',name:'Juramento de Devoción',levels:[3,7,15,20]} as const;
 export const DEVOTION_LEVEL_THREE_SPELL_IDS=['protection_from_evil_and_good','shield_of_faith'] as const;
 export const DEVOTION_LEVEL_NINE_SPELL_IDS=['beacon_of_hope','dispel_magic'] as const;
