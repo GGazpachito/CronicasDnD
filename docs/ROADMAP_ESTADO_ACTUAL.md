@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 155 · 16/12/2026
+## Estado al paso 156 · 16/12/2026
 
-Base publicada: paso 154, commit `35a9dcac9b5c3aa0a3a92d8bd2903e036e7e20da`. CI completada con éxito (49789533452). Paso 154 aceptado por el usuario; paso 155 preparado, pendiente de aceptación local.
+Base publicada: paso 155, commit `7cb63000044dcfa79697d36bce50a797e6bcd77d`. CI completada con éxito (49796816851). Paso 155 aceptado por el usuario; paso 156 preparado, pendiente de aceptación local.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -14,7 +14,7 @@ Base publicada: paso 154, commit `35a9dcac9b5c3aa0a3a92d8bd2903e036e7e20da`. CI 
 | Druida | 1–20 | Círculo de la Tierra |
 | Monje | 1–20 | Guerrero de la Mano Abierta |
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
-| Bárbaro | 1–8 | Senda del Berserker |
+| Bárbaro | 1–11 | Senda del Berserker |
 | Bardo, Clérigo, Explorador, Pícaro y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -37,7 +37,8 @@ Base publicada: paso 154, commit `35a9dcac9b5c3aa0a3a92d8bd2903e036e7e20da`. CI 
 - [Paso 153](implementation/PASO_153_BARBARO_NIVELES_2_3.md): Sentido del peligro, Ataque temerario, Berserker, Conocimiento primigenio y Frenesí; Furia con activación y cargas independientes; tiradas de característica compartidas por las siete clases.
 - [Paso 154](implementation/PASO_154_BARBARO_NIVELES_4_5.md): primera mejora o dote y tercera maestría en nivel 4; Ataque adicional, competencia +3 y Movimiento rápido en nivel 5. Furia y Frenesí no escalan todavía.
 - [Paso 155](implementation/PASO_155_BARBARO_NIVELES_6_8.md): Furia inconsciente (inmunidades durante Furia), cuarto uso, Instinto salvaje, Abalanzamiento instintivo y segunda mejora o dote. Por decisión del usuario, entregas de tres niveles; ascensos y descensos siguen siendo individuales.
-- Siguiente paso 156: Bárbaro niveles 9–11, Golpe brutal, Represalia y Furia implacable.
+- [Paso 156](implementation/PASO_156_BARBARO_NIVELES_9_11.md): Golpe brutal, Furia +3, Frenesí 3d6, competencia +4, Represalia y cuarta maestría; Furia implacable con CD creciente y recuperación en descansos.
+- Siguiente paso 157: Bárbaro niveles 12–14, tercera mejora o dote, Golpe brutal mejorado y Presencia intimidatoria.
 
 ## Prioridades sin cambios
 
@@ -83,3 +84,8 @@ Paso 153 aceptado y publicado; CI 49787920234 satisfactoria. Paso 154 preparado 
 ## Aceptación del paso 155
 
 Paso 154 aceptado y publicado; CI 49789533452 satisfactoria. Paso 155 pendiente de aceptación. Coinciden los 13 hashes de archivos de base modificados. Comprobación estricta de tipos de todo el motor superada; 14 casos nuevos y 1675 anteriores superados mediante el ejecutor compatible con aserciones de Vitest, sin mocks de dependencias internas. La suite original y el build web no se han ejecutado. Se conserva esquema 8 y la gestión manual de Furia, condiciones y movimiento. No se ha modificado GitHub.
+
+
+## Aceptación del paso 156
+
+Paso 155 aceptado y publicado; CI 49796816851 satisfactoria. Paso 156 pendiente de aceptación local. Coinciden los 13 hashes de base de los archivos existentes modificados. Tipado estricto de todas las fuentes del motor superado; 18 casos nuevos y 1689 anteriores superados (1707) con el ejecutor compatible con aserciones de Vitest y código interno real. Quedan pendientes Vitest original, lint, build web, interfaz y PostgreSQL. Esquema 8 sin migración. Los efectos sobre objetivos, el límite por turno de Golpe brutal, la reacción de Represalia y la muerte instantánea se adjudican en mesa. No se ha modificado GitHub.
