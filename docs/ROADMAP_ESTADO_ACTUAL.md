@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 156 · 16/12/2026
+## Estado al paso 157 · 16/12/2026
 
-Base publicada: paso 155, commit `7cb63000044dcfa79697d36bce50a797e6bcd77d`. CI completada con éxito (49796816851). Paso 155 aceptado por el usuario; paso 156 preparado, pendiente de aceptación local.
+Base publicada: paso 156, commit `d44e7014a22f97d1a7982d28f9e1ac022427d559`. CI completada con éxito (49870091759). Paso 156 publicado; el usuario solicita avanzar y eliminar el botón de Represalia. Paso 157 preparado, pendiente de aceptación local.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -14,7 +14,7 @@ Base publicada: paso 155, commit `7cb63000044dcfa79697d36bce50a797e6bcd77d`. CI 
 | Druida | 1–20 | Círculo de la Tierra |
 | Monje | 1–20 | Guerrero de la Mano Abierta |
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
-| Bárbaro | 1–11 | Senda del Berserker |
+| Bárbaro | 1–14 | Senda del Berserker |
 | Bardo, Clérigo, Explorador, Pícaro y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -38,7 +38,8 @@ Base publicada: paso 155, commit `7cb63000044dcfa79697d36bce50a797e6bcd77d`. CI 
 - [Paso 154](implementation/PASO_154_BARBARO_NIVELES_4_5.md): primera mejora o dote y tercera maestría en nivel 4; Ataque adicional, competencia +3 y Movimiento rápido en nivel 5. Furia y Frenesí no escalan todavía.
 - [Paso 155](implementation/PASO_155_BARBARO_NIVELES_6_8.md): Furia inconsciente (inmunidades durante Furia), cuarto uso, Instinto salvaje, Abalanzamiento instintivo y segunda mejora o dote. Por decisión del usuario, entregas de tres niveles; ascensos y descensos siguen siendo individuales.
 - [Paso 156](implementation/PASO_156_BARBARO_NIVELES_9_11.md): Golpe brutal, Furia +3, Frenesí 3d6, competencia +4, Represalia y cuarta maestría; Furia implacable con CD creciente y recuperación en descansos.
-- Siguiente paso 157: Bárbaro niveles 12–14, tercera mejora o dote, Golpe brutal mejorado y Presencia intimidatoria.
+- [Paso 157](implementation/PASO_157_BARBARO_NIVELES_12_14.md): tercera mejora o dote, quinto uso de Furia, competencia +5, dos efectos nuevos de Golpe brutal, Presencia intimidatoria y retirada del botón de Represalia.
+- Siguiente paso 158: Bárbaro niveles 15–17, Furia persistente, cuarta mejora o dote y Golpe brutal mejorado (2d10 y dos efectos).
 
 ## Prioridades sin cambios
 
@@ -89,3 +90,7 @@ Paso 154 aceptado y publicado; CI 49789533452 satisfactoria. Paso 155 pendiente 
 ## Aceptación del paso 156
 
 Paso 155 aceptado y publicado; CI 49796816851 satisfactoria. Paso 156 pendiente de aceptación local. Coinciden los 13 hashes de base de los archivos existentes modificados. Tipado estricto de todas las fuentes del motor superado; 18 casos nuevos y 1689 anteriores superados (1707) con el ejecutor compatible con aserciones de Vitest y código interno real. Quedan pendientes Vitest original, lint, build web, interfaz y PostgreSQL. Esquema 8 sin migración. Los efectos sobre objetivos, el límite por turno de Golpe brutal, la reacción de Represalia y la muerte instantánea se adjudican en mesa. No se ha modificado GitHub.
+
+## Aceptación del paso 157
+
+Paso 156 publicado; CI 49870091759 satisfactoria. Paso 157 pendiente de aceptación local. Coinciden los 15 hashes de base de los archivos existentes modificados. Tipado estricto de todas las fuentes del motor superado; 14 casos nuevos y 1707 anteriores superados (1721) con ejecutor compatible con aserciones de Vitest y código interno real. Quedan pendientes Vitest original, lint, build web, interfaz y PostgreSQL. Esquema 8 sin migración. Represalia se resuelve con el ataque habitual; se mantiene la gestión manual de objetivos, reacciones, turnos y condiciones. Presencia intimidatoria se recupera con descanso largo o gasto explícito de Furia, independientemente de su activación. No se ha modificado GitHub.
