@@ -22,6 +22,7 @@ type Props={
   skillBonuses:Record<Skill,number>;
   savingThrowBonuses:Record<Ability,number>;
   trainedSkills:ReadonlySet<Skill>;
+  expertiseSkills?:ReadonlySet<Skill>;
   trainedSaves:ReadonlySet<Ability>;
   skillModes?:Record<Skill,D20Mode>;
   abilityCheckModes?:Record<Ability,D20Mode>;
@@ -111,7 +112,7 @@ export default function SharedPrincipalSheet(props:Props){
   <div className="overview-columns">
    <section className="overview-panel panel" aria-label="Habilidades">
     <div className="overview-panel-heading"><h3>Habilidades</h3><span>Bonificadores actuales</span></div>
-    <div className="overview-records">{SKILLS.map(skill=><div className="overview-record" key={skill}><span><i className={props.trainedSkills.has(skill)?"overview-proficient":"overview-untrained"} aria-hidden="true"/>{SKILL_NAMES[skill]} <small>({ABILITY_NAMES[props.skillAbilities?.[skill]??SKILL_ABILITIES[skill]].slice(0,3)})</small></span><span className="overview-roll-actions"><strong>{signed(props.skillBonuses[skill])}</strong>{skillModes[skill]!=="normal"&&<em>{modeLabel(skillModes[skill])}</em>}<button type="button" className="overview-roll-button" aria-label={`Tirar ${SKILL_NAMES[skill]}`} onClick={()=>throwDie("skills",`${SKILL_NAMES[skill]}${props.skillAbilities?.[skill]?` (${ABILITY_NAMES[props.skillAbilities[skill]!]})`:""}`,props.skillBonuses[skill],skillModes[skill],props.skillModeSources?.[skill],props.skillAbilities?.[skill]??SKILL_ABILITIES[skill])}>Tirar</button></span></div>)}</div>
+    <div className="overview-records">{SKILLS.map(skill=><div className="overview-record" key={skill}><span><i className={props.trainedSkills.has(skill)?"overview-proficient":"overview-untrained"} aria-hidden="true"/>{SKILL_NAMES[skill]} {props.expertiseSkills?.has(skill)&&<small title="Competencia duplicada">· Pericia</small>} <small>({ABILITY_NAMES[props.skillAbilities?.[skill]??SKILL_ABILITIES[skill]].slice(0,3)})</small></span><span className="overview-roll-actions"><strong>{signed(props.skillBonuses[skill])}</strong>{skillModes[skill]!=="normal"&&<em>{modeLabel(skillModes[skill])}</em>}<button type="button" className="overview-roll-button" aria-label={`Tirar ${SKILL_NAMES[skill]}`} onClick={()=>throwDie("skills",`${SKILL_NAMES[skill]}${props.skillAbilities?.[skill]?` (${ABILITY_NAMES[props.skillAbilities[skill]!]})`:""}`,props.skillBonuses[skill],skillModes[skill],props.skillModeSources?.[skill],props.skillAbilities?.[skill]??SKILL_ABILITIES[skill])}>Tirar</button></span></div>)}</div>
     <RollOutput record={rolls.skills} signature={signature} onMinimum={()=>applyMinimum("skills")}/>
     <p className="overview-panel-note">Punto dorado: competencia. Los modificadores proceden del motor de reglas.</p>
    </section>

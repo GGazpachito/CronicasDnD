@@ -1,0 +1,108 @@
+/** Paso 161. Pícaro nivel 1, SRD 5.2.1 pp. 20, 61–62. */
+import {ABILITIES,abilityModifiers,type Ability} from './abilities';
+import {SKILLS,SKILL_ABILITIES,calculateSkillBonuses,calculateSavingThrows,SKILL_NAMES,type Skill} from './proficiencies';
+import {calculateCharacterOrigin,type CharacterOriginSelection} from './character-origin';
+import {rogueInventory,type RogueInventoryInput} from './rogue-inventory';
+import {rogueProgression,ROGUE_IMPLEMENTED_MAX_LEVEL} from './rogue-progression';
+import {validateLevelHitPointRolls} from './level-hit-points';
+import {validateCharacterProfile,type CharacterProfile} from './character-profile';
+import {validateCompanionSheets,type CompanionSheet} from './companions';
+import {equippedArmor,hasEquippedShield} from './inventory';
+import {ARMORS,calculateArmorClass} from './defense';
+import {collectMagicWardBonuses} from './magic-wards';
+import {collectDamageDefenses} from './damage-defenses';
+import {basicEquippedWeaponProfiles,SIMPLE_WEAPON_IDS,type SheetAttackProfile} from './basic-weapon-profile';
+import {WEAPON_STATS} from './attacks';
+import {WEAPONS,type WeaponId} from './martial';
+import {MASTERY_EXPLANATIONS,ORIGIN_FEAT_EXPLANATIONS,SPECIES_TRAIT_EXPLANATIONS} from './rules-explanations';
+import {rollDie} from './dice';
+import {rollAttackDamagePart} from './attack-damage';
+import type {D20Mode} from './d20';
+import type {IncomingDamageType} from './incoming';
+import type {RuleAdvisory} from './rule-advisories';
+import type {TraitCollection,CharacterTrait} from './traits';
+import {BACKGROUNDS,SPECIES_NAMES} from './guided';
+import {TOOL_NAMES} from './origin-feats';
+export const ROGUE_SKILL_OPTIONS=['acrobatics','athletics','deception','insight','intimidation','investigation','perception','persuasion','sleight_of_hand','stealth'] as const satisfies readonly Skill[];
+export function rogueWeaponTrained(id:WeaponId){return SIMPLE_WEAPON_IDS.has(id)||WEAPON_STATS[id].finesse===true||WEAPON_STATS[id].light===true;}
+export const ROGUE_MASTERY_OPTIONS=(Object.keys(WEAPONS) as WeaponId[]).filter(rogueWeaponTrained);
+export const ROGUE_STANDARD_LANGUAGES={common_sign:'Lengua de signos común',draconic:'Dracónico',dwarvish:'Enano',elvish:'Élfico',giant:'Gigante',gnomish:'Gnómico',goblin:'Goblin',halfling:'Mediano',orc:'Orco'} as const;
+export const ROGUE_EXTRA_LANGUAGES={...ROGUE_STANDARD_LANGUAGES,abyssal:'Abisal',celestial:'Celestial',deep_speech:'Habla profunda',druidic:'Druídico',infernal:'Infernal',primordial:'Primordial',sylvan:'Silvano',undercommon:'Infracomún'} as const;
+export type RogueStandardLanguage=keyof typeof ROGUE_STANDARD_LANGUAGES;
+export type RogueExtraLanguage=keyof typeof ROGUE_EXTRA_LANGUAGES;
+export type GuidedRogueInput=CharacterOriginSelection & RogueInventoryInput & Readonly<{
+ classId:'rogue';level:1;name:string;rogueSkills:readonly Skill[];expertiseSkills:readonly Skill[];weaponMasteries:readonly WeaponId[];
+ standardLanguages:readonly RogueStandardLanguage[];extraLanguage:RogueExtraLanguage;profile?:CharacterProfile;companions?:readonly CompanionSheet[];levelHitPointRolls?:readonly number[];
+}>;
+export type RogueDeathMarks=Readonly<{successes:readonly [boolean,boolean,boolean];failures:readonly [boolean,boolean,boolean]}>;
+export type RogueState=Readonly<{hitPointsCurrent:number;temporaryHitPoints:number;spentHitDice:number;heroicInspiration:boolean;manualDeathMarks?:RogueDeathMarks}>;
+export type RogueSnapshot=Readonly<{schemaVersion:9;ruleset:'dnd-2024';input:GuidedRogueInput;rogueState:RogueState}>;
+export function defaultRogueInput():GuidedRogueInput{return {classId:'rogue',level:1,name:'',background:'criminal',species:'human',assignedAbilities:{strength:8,dexterity:15,constitution:14,intelligence:13,wisdom:12,charisma:10},abilityGenerationMethod:'standard_array',increaseMode:'two_plus_one',plusTwoAbility:'dexterity',plusOneAbility:'constitution',rogueSkills:['acrobatics','deception','investigation','perception'],expertiseSkills:['sleight_of_hand','stealth'],weaponMasteries:['dagger','shortbow'],standardLanguages:['elvish','dwarvish'],extraLanguage:'undercommon',equipmentChoice:'equipment',backgroundEquipment:{startingPackage:'a'},humanSize:'medium',humanSkill:'insight',humanFeat:'savage_attacker'};}
+export function rogueExpertiseOptions(input:GuidedRogueInput):readonly Skill[]{return [...calculateCharacterOrigin(input,input.level,input.rogueSkills,['thieves_tools']).skills];}
+const DAMAGE_NAMES:Record<IncomingDamageType,string>={acid:'Ácido',bludgeoning:'Contundente',cold:'Frío',fire:'Fuego',force:'Fuerza',lightning:'Relámpago',necrotic:'Necrótico',piercing:'Perforante',poison:'Veneno',psychic:'Psíquico',radiant:'Radiante',slashing:'Cortante',thunder:'Trueno'};
+const advisory=(id:string,summary:string,explanation:string):RuleAdvisory=>({id:'rogue:'+id,summary,explanation,source:'SRD 5.2.1'});
+function uniqueChoices<T extends string>(raw:readonly T[],count:number,allowed:readonly T[],label:string){if(!Array.isArray(raw)||raw.length!==count||new Set(raw).size!==count||raw.some(v=>!allowed.includes(v)))throw new RangeError(label);}
+export function calculateRogue(input:GuidedRogueInput){
+ if(!input||typeof input!=='object'||input.classId!=='rogue'||input.level!==ROGUE_IMPLEMENTED_MAX_LEVEL)throw new RangeError('Pícaro: nivel no implementado');
+ if(typeof input.name!=='string'||!input.name.trim()||input.name.length>120)throw new RangeError('Introduce un nombre válido');
+ uniqueChoices(input.rogueSkills,4,SKILLS,'Elige cuatro habilidades distintas');
+ uniqueChoices(input.weaponMasteries,2,ROGUE_MASTERY_OPTIONS,'Elige dos maestrías de armas competentes distintas');
+ uniqueChoices(input.standardLanguages,2,Object.keys(ROGUE_STANDARD_LANGUAGES) as RogueStandardLanguage[],'Elige dos idiomas comunes distintos');
+ if(!Object.hasOwn(ROGUE_EXTRA_LANGUAGES,input.extraLanguage)||input.standardLanguages.some(l=>l===input.extraLanguage))throw new RangeError('Elige un idioma adicional distinto');
+ if(input.profile!==undefined)validateCharacterProfile(input.profile);if(input.companions!==undefined)validateCompanionSheets(input.companions);
+ validateLevelHitPointRolls(input.level,input.levelHitPointRolls,8);
+ const origin=calculateCharacterOrigin(input,input.level,input.rogueSkills,['thieves_tools']);
+ uniqueChoices(input.expertiseSkills,2,[...origin.skills],'Elige dos habilidades competentes distintas para Pericia');
+ const progress=rogueProgression(input.level),scores=origin.scores,mods=abilityModifiers(scores),pb=progress.proficiencyBonus;
+ const inventory=rogueInventory(input),armor=equippedArmor(inventory),shield=hasEquippedShield(inventory);
+ const untrainedArmor=shield||(armor!==null&&ARMORS[armor].type!=='light');
+ const magic=collectMagicWardBonuses(inventory.magicItems),magicAC=magic.reduce((n,b)=>n+b.armorClass,0),magicSave=magic.reduce((n,b)=>n+b.savingThrows,0);
+ const ac=calculateArmorClass({strengthScore:scores.strength,dexterityScore:scores.dexterity,armor,shieldEquipped:shield,shieldTrained:false,additionalBonus:magicAC});
+ const trainedSaves=new Set<Ability>(['dexterity','intelligence']);
+ const savingThrowBonuses={...calculateSavingThrows(scores,input.level,{savingThrows:[...trainedSaves]})};for(const ability of ABILITIES)savingThrowBonuses[ability]+=magicSave;
+ const skillBonuses=calculateSkillBonuses(scores,input.level,{skills:[...origin.skills],expertiseSkills:input.expertiseSkills});
+ const abilityCheckModes=Object.fromEntries(ABILITIES.map(a=>[a,untrainedArmor&&(a==='strength'||a==='dexterity')?'disadvantage':'normal'])) as Record<Ability,D20Mode>;
+ const skillModes=Object.fromEntries(SKILLS.map(s=>[s,s==='stealth'&&ac.stealthDisadvantageFromArmor?'disadvantage':abilityCheckModes[SKILL_ABILITIES[s]]])) as Record<Skill,D20Mode>;
+ const advisories=origin.warnings.map((w,i)=>advisory('origin:'+i,'Competencia o dote de origen',w));
+ if(input.rogueSkills.some(s=>!(ROGUE_SKILL_OPTIONS as readonly Skill[]).includes(s)))advisories.push(advisory('skills','Habilidad fuera de la lista recomendada','El SRD contempla cuatro habilidades de la lista de Pícaro; excepción de mesa.'));
+ if(untrainedArmor)advisories.push(advisory('armor','Armadura o escudo sin entrenamiento','Desventaja en pruebas, salvaciones y ataques con Fuerza o Destreza. No puedes lanzar conjuros.'));
+ if(ac.heavyArmorStrengthRequirementUnmet)advisories.push(advisory('strength','Requisito de Fuerza de la armadura','Velocidad reducida 10 pies.'));
+ const grants=collectDamageDefenses({species:input.species,inventory});const damageImmunities=[...new Set(grants.filter(g=>g.kind==='immunity').map(g=>DAMAGE_NAMES[g.damageType]))];
+ const damageResistances=[...new Set(grants.filter(g=>g.kind==='resistance').map(g=>DAMAGE_NAMES[g.damageType]))].filter(n=>!damageImmunities.includes(n));
+ return {level:input.level,abilityScores:scores,abilityModifiers:mods,proficiencyBonus:pb,trainedSkills:origin.skills,expertiseSkills:new Set(input.expertiseSkills),trainedSaves,skillBonuses,savingThrowBonuses,skillModes,abilityCheckModes,saveModes:abilityCheckModes,initiative:mods.dexterity+origin.initiativeBonus,initiativeMode:abilityCheckModes.dexterity,armorClass:ac.value,armorDescription:(armor?'Armadura equipada':'10 + DES')+(shield?' · escudo sin entrenamiento':'')+(magicAC?' · mejoras mágicas':''),untrainedArmor,spellcastingBlocked:untrainedArmor,maximumHitPoints:Math.max(1,8+mods.constitution)+origin.bonusHitPointsPerLevel,hitDice:{total:input.level,die:8 as const},speedFeet:Math.max(0,origin.speedFeet-(ac.heavyArmorStrengthRequirementUnmet?10:0)),size:origin.size,inventory,origin,spells:origin.spells,damageImmunities,damageResistances,conditionImmunities:[] as string[],advisories,weaponMasteries:input.weaponMasteries,sneakAttackDice:progress.sneakAttackDice,languages:['Común',...input.standardLanguages.map(l=>ROGUE_STANDARD_LANGUAGES[l]),'Jerga de ladrones',ROGUE_EXTRA_LANGUAGES[input.extraLanguage]]};
+}
+export type CalculatedRogue=ReturnType<typeof calculateRogue>;
+export function rogueAttackProfiles(sheet:CalculatedRogue,finesseAbility:Readonly<Record<string,'strength'|'dexterity'>>={}):readonly SheetAttackProfile[]{
+ const mods=sheet.abilityModifiers,pb=sheet.proficiencyBonus,attackMode:D20Mode=sheet.untrainedArmor?'disadvantage':'normal';
+ const profiles=basicEquippedWeaponProfiles(sheet.inventory,sheet.abilityScores,pb).map(p=>{const stats=WEAPON_STATS[p.weaponId],ability=stats.finesse?(finesseAbility[p.selectionId]??p.ability):p.ability,trained=rogueWeaponTrained(p.weaponId);const mastery=sheet.weaponMasteries.includes(p.weaponId)?WEAPONS[p.weaponId].mastery:undefined,heavy=!!stats.heavy&&sheet.abilityScores[stats.kind==='melee'?'strength':'dexterity']<13;return {...p,ability,trained,attackMode:heavy?'disadvantage' as const:attackMode,attackBonus:mods[ability]+(trained?pb:0)+p.magicEnhancement,damageBonus:mods[ability]+p.magicEnhancement,notes:[...(trained?[]:['Sin competencia con esta arma.']),...(p.magicEnhancement?[`Bonificador mágico +${p.magicEnhancement} incluido en ataque y daño.`]:[]),...(heavy?['Arma pesada: desventaja por no alcanzar la puntuación requerida de 13.']:[]),...(mastery?[`Maestría ${mastery}: ${MASTERY_EXPLANATIONS[mastery]}`,...(mastery==='Topple'?[`CD ${8+pb+mods[ability]} de Constitución.`]:[])]:[])]};});
+ return [...profiles,{selectionId:'unarmed',weaponId:'unarmed',name:'Golpe sin armas',ability:'strength',trained:true,attackMode,attackBonus:mods.strength+pb,damageBonus:mods.strength,damageDice:null,fixedDamage:1,magicEnhancement:0,notes:[]}];
+}
+export type RogueAttackContext=Readonly<{selectionId:string;ability:Ability;damageType:string;cleave:boolean;lightExtra:boolean}>;
+/** La confirmación de daño pertenece al ataque declarado, no a otra modalidad. */
+export function rogueAttackContextMatches(a:RogueAttackContext,b:RogueAttackContext){return a.selectionId===b.selectionId&&a.ability===b.ability&&a.damageType===b.damageType&&a.cleave===b.cleave&&a.lightExtra===b.lightExtra;}
+export function rogueSneakAttackEligible(weapon:SheetAttackProfile['weaponId'],mode:D20Mode,nearbyAlly:boolean){if(weapon==='unarmed'||!Object.hasOwn(WEAPON_STATS,weapon))return false;const stats=WEAPON_STATS[weapon];return (stats.kind==='ranged'||stats.finesse===true)&&(mode==='advantage'||mode==='normal'&&nearbyAlly);}
+export function rollRogueSneakAttack(sheet:CalculatedRogue,weapon:SheetAttackProfile['weaponId'],mode:D20Mode,nearbyAlly:boolean,damageType:string,critical=false,draw:(sides:number)=>number=rollDie){if(!rogueSneakAttackEligible(weapon,mode,nearbyAlly))throw new RangeError('Ataque furtivo no aplicable');return rollAttackDamagePart({type:damageType,count:sheet.sneakAttackDice,sides:6,bonus:0,fixed:0},critical,draw);}
+const INPUT_KEYS=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','backgroundEquipment','backgroundMagicInitiate','humanSkill','humanFeat','humanFeatDetails','humanSize','elfLineage','elfSenseSkill','elfSpellAbility','equipmentChoice','inventoryActions','rogueSkills','expertiseSkills','weaponMasteries','standardLanguages','extraLanguage','profile','companions','levelHitPointRolls'];
+function record(raw:unknown,label:string):Record<string,unknown>{if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError(label+' inválido');return raw as Record<string,unknown>;}
+function onlyKeys(raw:Record<string,unknown>,keys:readonly string[],label:string){if(Object.keys(raw).some(k=>!keys.includes(k)))throw new RangeError(label+' contiene campos desconocidos');}
+function integer(n:unknown,min:number,max:number,label:string):number{if(typeof n!=='number'||!Number.isSafeInteger(n)||n<min||n>max)throw new RangeError(label+' inválido');return n;}
+export function initialRogueState(input:GuidedRogueInput):RogueState{return {hitPointsCurrent:calculateRogue(input).maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:input.species==='human'};}
+export function validateRogueState(input:GuidedRogueInput,raw:unknown):RogueState{
+ const s=record(raw,'Estado del Pícaro');onlyKeys(s,['hitPointsCurrent','temporaryHitPoints','spentHitDice','heroicInspiration','manualDeathMarks'],'Estado del Pícaro');integer(s.hitPointsCurrent,0,calculateRogue(input).maximumHitPoints,'PG actuales');integer(s.temporaryHitPoints,0,9999,'PG temporales');integer(s.spentHitDice,0,input.level,'Dados gastados');if(typeof s.heroicInspiration!=='boolean')throw new RangeError('Inspiración inválida');
+ if(s.manualDeathMarks!==undefined){const m=record(s.manualDeathMarks,'Salvaciones de muerte');onlyKeys(m,['successes','failures'],'Salvaciones de muerte');for(const key of ['successes','failures'])if(!Array.isArray(m[key])||(m[key] as unknown[]).length!==3||(m[key] as unknown[]).some(v=>typeof v!=='boolean'))throw new RangeError('Salvaciones de muerte inválidas');}
+ return s as unknown as RogueState;
+}
+export function validateRogueSnapshot(raw:unknown):RogueSnapshot{const s=record(raw,'Guardado');onlyKeys(s,['schemaVersion','ruleset','input','rogueState'],'Guardado');if(s.schemaVersion!==9||s.ruleset!=='dnd-2024')throw new RangeError('Esquema de Pícaro no válido');const input=record(s.input,'Elecciones');onlyKeys(input,INPUT_KEYS,'Elecciones del Pícaro');validateRogueState(input as unknown as GuidedRogueInput,s.rogueState);return JSON.parse(JSON.stringify(s)) as RogueSnapshot;}
+export function makeRogueSnapshot(input:GuidedRogueInput,state:RogueState):RogueSnapshot{return validateRogueSnapshot({schemaVersion:9,ruleset:'dnd-2024',input,rogueState:state});}
+function withoutDeathMarks(state:RogueState){const {manualDeathMarks,...remaining}=state;void manualDeathMarks;return remaining;}
+export function adjustRogueHealth(input:GuidedRogueInput,state:RogueState,delta:number,temporary=false):RogueState{validateRogueState(input,state);integer(delta,-100000,100000,'Variación de PG');if(temporary)return {...state,temporaryHitPoints:Math.max(0,Math.min(9999,state.temporaryHitPoints+delta))};if(delta>=0){const hp=Math.min(calculateRogue(input).maximumHitPoints,state.hitPointsCurrent+delta);return {...(hp>state.hitPointsCurrent?withoutDeathMarks(state):state),hitPointsCurrent:hp};}const absorbed=Math.min(-delta,state.temporaryHitPoints);return {...state,temporaryHitPoints:state.temporaryHitPoints-absorbed,hitPointsCurrent:Math.max(0,state.hitPointsCurrent+delta+absorbed)};}
+export function shortRestRogue(input:GuidedRogueInput,state:RogueState,rolls:readonly number[]=[]):RogueState{validateRogueState(input,state);if(state.hitPointsCurrent===0)throw new RangeError('El descanso corto requiere al menos 1 PG al comenzar');if(!Array.isArray(rolls)||rolls.length>input.level-state.spentHitDice)throw new RangeError('No hay suficientes dados de golpe');const sheet=calculateRogue(input),healing=rolls.reduce((sum,n)=>sum+Math.max(1,integer(n,1,8,'Dado de golpe')+sheet.abilityModifiers.constitution),0);return {...adjustRogueHealth(input,state,healing),spentHitDice:state.spentHitDice+rolls.length};}
+export function longRestRogue(input:GuidedRogueInput,state:RogueState,masteries:readonly WeaponId[]=input.weaponMasteries):{input:GuidedRogueInput;state:RogueState}{validateRogueState(input,state);if(state.hitPointsCurrent===0)throw new RangeError('El descanso largo requiere al menos 1 PG al comenzar');const next={...input,weaponMasteries:masteries};const sheet=calculateRogue(next);return {input:next,state:{...withoutDeathMarks(state),hitPointsCurrent:sheet.maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:input.species==='human'||state.heroicInspiration}};}
+export function reconcileRogueEditedState(previous:GuidedRogueInput,next:GuidedRogueInput,state:RogueState):RogueState{validateRogueState(previous,state);const oldMax=calculateRogue(previous).maximumHitPoints,newMax=calculateRogue(next).maximumHitPoints;const hp=state.hitPointsCurrent===0?0:Math.min(newMax,Math.max(1,state.hitPointsCurrent+newMax-oldMax));return validateRogueState(next,{...state,hitPointsCurrent:hp});}
+export function rogueTraits(input:GuidedRogueInput,sheet:CalculatedRogue):TraitCollection{
+ const trait=(id:string,title:string,summary:string,details:readonly string[],automation:CharacterTrait['automation']='manual',group:CharacterTrait['group']='class',source='Pícaro'):CharacterTrait=>({id,title,summary,details,automation,group,source,...(group==='class'?{level:1}:{})});
+ const traits:CharacterTrait[]=[trait('rogue:expertise','Pericia','Dobla la competencia en las dos habilidades elegidas.',input.expertiseSkills.map(s=>SKILL_NAMES[s]),'calculated'),trait('rogue:sneak_attack','Ataque furtivo',`${sheet.sneakAttackDice}d6 adicional una vez por turno.`,['Impacto con arma a distancia o de Sutileza; ventaja o aliado no incapacitado a 5 pies del objetivo sin desventaja. Confirma la condición y el límite por turno. Mismo tipo de daño; duplica dados en crítico.'],'partial'),trait('rogue:cant','Jerga de ladrones','Conoce la Jerga de ladrones y un idioma adicional.',sheet.languages,'calculated'),trait('rogue:mastery','Maestría con armas','Dos armas competentes; pueden cambiarse tras descanso largo.',input.weaponMasteries.map(w=>`${WEAPONS[w].name} · ${WEAPONS[w].mastery}: ${MASTERY_EXPLANATIONS[WEAPONS[w].mastery]}`),'partial'),trait('rogue:training','Competencias','Salvaciones DES e INT; armas sencillas y marciales de Sutileza o Ligera; armaduras ligeras.',[...sheet.origin.tools].map(t=>TOOL_NAMES[t]),'calculated')];
+ traits.push(trait('rogue:species',SPECIES_NAMES[input.species],SPECIES_TRAIT_EXPLANATIONS[input.species]??'Rasgos de especie.',[],'partial','species',SPECIES_NAMES[input.species]));
+ const bg=BACKGROUNDS[input.background];traits.push(trait('rogue:origin:background','Dote de trasfondo',ORIGIN_FEAT_EXPLANATIONS[bg.feat]??bg.feat,[],'partial','feats',bg.name));if(sheet.origin.humanFeat)traits.push(trait('rogue:origin:human',sheet.origin.humanFeat,ORIGIN_FEAT_EXPLANATIONS[input.humanFeat!]??'Dote de origen.',[],'partial','feats','Humano'));
+ return {traits,pendingAutomation:['Límites por turno, impactos y efectos sobre objetivos se resuelven en mesa.']};
+}

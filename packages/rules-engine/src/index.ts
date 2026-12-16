@@ -62,3 +62,8 @@ export * from './monk-progression';
 export * from './barbarian';
 export * from './barbarian-inventory';
 export * from './barbarian-progression';
+
+// Paso 161: octava clase, Pícaro nivel 1.
+export * from './rogue';
+export * from './rogue-inventory';
+export * from './rogue-progression';

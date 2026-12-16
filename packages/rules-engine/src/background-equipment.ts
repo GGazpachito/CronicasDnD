@@ -25,7 +25,7 @@ export type CatalogItemId =
   'book_prayers'|'holy_symbol'|'parchment'|'robe'|'dagger'|'thieves_tools'|
   'crowbar'|'pouch'|'travelers_clothes'|'quarterstaff'|'book_history'|
   'spear'|'shortbow'|'healers_kit'|'spellbook'|'scholars_pack'|'arcane_focus_orb'|'occult_book'|'leather'|'sickle'|
-  'shield'|'explorers_pack'|'herbalism_kit'|'longsword'|'priests_pack'|'greataxe'|'handaxe'|GamingSetId|ToolId;
+  'burglars_pack'|'shield'|'explorers_pack'|'herbalism_kit'|'longsword'|'priests_pack'|'greataxe'|'handaxe'|GamingSetId|ToolId;
 export const ITEM_NAMES: Readonly<Record<CatalogItemId, string>> = {
   ...TOOL_NAMES,
   chain_mail:'Cota de malla',greatsword:'Espadón',flail:'Mayal',javelin:'Jabalina',
@@ -38,7 +38,7 @@ export const ITEM_NAMES: Readonly<Record<CatalogItemId, string>> = {
   book_history:'Libro de historia',spear:'Lanza',shortbow:'Arco corto',
   healers_kit:'Botiquín de sanador',spellbook:'Libro de conjuros',scholars_pack:'Equipo de erudito',
   arcane_focus_orb:'Foco arcano (orbe)',occult_book:'Libro de saber oculto',
-  leather:'Armadura de cuero',sickle:'Hoz',shield:'Escudo',explorers_pack:'Equipo de explorador',herbalism_kit:'Útiles de herborista',
+  leather:'Armadura de cuero',sickle:'Hoz',shield:'Escudo',burglars_pack:'Equipo de ladrón',explorers_pack:'Equipo de explorador',herbalism_kit:'Útiles de herborista',
   longsword:'Espada larga',priests_pack:'Equipo de sacerdote',greataxe:'Gran hacha',handaxe:'Hacha de mano',
   ...GAMING_SETS,
 };

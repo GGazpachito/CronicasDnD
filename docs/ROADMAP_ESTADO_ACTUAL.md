@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 160 · 16/12/2026
+## Estado al paso 161 · 16/12/2026
 
-Base publicada: paso 159, commit `6626103bcc9dcfbd0740370234fbce03f5231d0c`. CI completada con éxito (49887761306). Paso 159 aceptado por el usuario; paso 160, auditoría y correcciones pendientes de validación local.
+Base publicada: paso 160, commit `e8c09fda258e5051823b1436fd62393ae8846634`. CI completada con éxito (49889768290). El usuario solicita continuar con Pícaro; paso 161 pendiente de validación local.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -14,8 +14,9 @@ Base publicada: paso 159, commit `6626103bcc9dcfbd0740370234fbce03f5231d0c`. CI 
 | Druida | 1–20 | Círculo de la Tierra |
 | Monje | 1–20 | Guerrero de la Mano Abierta |
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
-| Bárbaro | 1–20 (auditado; correcciones pendientes de aceptación local) | Senda del Berserker |
-| Bardo, Clérigo, Explorador, Pícaro y Hechicero | Pendiente | Pendiente |
+| Bárbaro | 1–20 (auditado y publicado) | Senda del Berserker |
+| Pícaro | 1 | Ladrón (previsto desde nivel 3) |
+| Bardo, Clérigo, Explorador y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
 
@@ -42,7 +43,8 @@ Base publicada: paso 159, commit `6626103bcc9dcfbd0740370234fbce03f5231d0c`. CI 
 - [Paso 158](implementation/PASO_158_BARBARO_NIVELES_15_17.md): Furia persistente, cuarta mejora o dote, Furia +4, Frenesí 4d6, sexto uso, competencia +6 y Golpe brutal mejorado (2d10 y hasta dos efectos distintos).
 - [Paso 159](implementation/PASO_159_BARBARO_NIVELES_18_20.md): Poder indomable, beneficio épico o dote alternativa, Campeón primigenio y corrección de la disponibilidad de Furia persistente.
 - [Paso 160](implementation/PASO_160_AUDITORIA_BARBARO.md): auditoría 1–20, reinicio de marcas de muerte al recuperar PG reales y asociación de Golpe brutal y Ofensiva irresistible al ataque declarado.
-- Siguiente propuesta: iniciar Pícaro y Arquetipo de Ladrón tras aceptación local del paso 160; propuesta pendiente de confirmación.
+- [Paso 161](implementation/PASO_161_PICARO_NIVEL_1.md): Pícaro nivel 1, Pericia, Ataque furtivo, idiomas, herramientas y dos maestrías; esquema 9.
+- Siguiente propuesta: niveles 2 y 3, Acción astuta, Puntería firme y Ladrón.
 
 ## Prioridades sin cambios
 
@@ -109,3 +111,7 @@ Paso 158 aceptado salvo incidencia del interruptor de Furia persistente; CI 4988
 ## Aceptación del paso 160
 
 Paso 159 aceptado y publicado; CI 49887761306 satisfactoria. Paso 160 preparado y pendiente de validación local. Seis hashes de partida coincidentes con GitHub; 28 casos nuevos y 1753 anteriores (1781) ejecutados con el ejecutor compatible con aserciones de Vitest y código interno real. Tipado estricto del motor superado. Pendientes Vitest original, ESLint, build web, navegador y PostgreSQL. Esquema 8 sin migración; se mantiene el criterio de adjudicación manual en mesa. No se ha modificado GitHub.
+
+## Aceptación del paso 161
+
+Base publicada del paso 160 y CI 49889768290 satisfactoria. Coinciden los 15 hashes de partida de los archivos existentes modificados. Tipado estricto del motor superado. 20 casos nuevos y 1781 anteriores (1801) ejecutados con el ejecutor compatible con aserciones de Vitest y código interno real. Pendientes Vitest original, ESLint, build web, navegador y PostgreSQL. Esquema 9 en la columna JSON existente, sin migración. No se ha modificado GitHub.
