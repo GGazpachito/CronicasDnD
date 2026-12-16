@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 153 · 16/12/2026
+## Estado al paso 154 · 16/12/2026
 
-Base publicada: paso 152, commit `6f60e08780d712b30eb5583251d43d4b6d4d202a`. CI completada con éxito (49783790243). Paso 152 aceptado por el usuario; paso 153 preparado, pendiente de aceptación local.
+Base publicada: paso 153, commit `af491fb667e1b6b2e7573ef44895c7aa339d00ea`. CI completada con éxito (49787920234). Paso 153 aceptado por el usuario; paso 154 preparado, pendiente de aceptación local.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -14,7 +14,7 @@ Base publicada: paso 152, commit `6f60e08780d712b30eb5583251d43d4b6d4d202a`. CI 
 | Druida | 1–20 | Círculo de la Tierra |
 | Monje | 1–20 | Guerrero de la Mano Abierta |
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
-| Bárbaro | 1–3 | Senda del Berserker |
+| Bárbaro | 1–5 | Senda del Berserker |
 | Bardo, Clérigo, Explorador, Pícaro y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -35,7 +35,8 @@ Base publicada: paso 152, commit `6f60e08780d712b30eb5583251d43d4b6d4d202a`. CI 
 - [Paso 151](implementation/PASO_151_PALADIN_NIVELES_19_20.md): beneficio épico o dote y Halo sagrado.
 - [Paso 152](implementation/PASO_152_BARBARO_NIVEL_1.md): Bárbaro nivel 1, Furia, Defensa sin armadura, maestrías y guardado de esquema 8. El usuario acepta el Paladín y decide pasar directamente al Bárbaro; la auditoría exhaustiva restante se aplaza.
 - [Paso 153](implementation/PASO_153_BARBARO_NIVELES_2_3.md): Sentido del peligro, Ataque temerario, Berserker, Conocimiento primigenio y Frenesí; Furia con activación y cargas independientes; tiradas de característica compartidas por las siete clases.
-- Siguiente paso 154: Bárbaro niveles 4 y 5, mejora o dote, Ataque adicional y Movimiento rápido.
+- [Paso 154](implementation/PASO_154_BARBARO_NIVELES_4_5.md): primera mejora o dote y tercera maestría en nivel 4; Ataque adicional, competencia +3 y Movimiento rápido en nivel 5. Furia y Frenesí no escalan todavía.
+- Siguiente paso 155: Bárbaro niveles 6 y 7, Furia inconsciente, Instinto salvaje y Abalanzamiento instintivo.
 
 ## Prioridades sin cambios
 
@@ -73,3 +74,7 @@ El usuario acepta el paso 151 y aplaza la auditoría exhaustiva del Paladín. Ba
 ## Aceptación del paso 153
 
 Paso 152 aceptado y publicado; CI 49783790243 satisfactoria. Paso 153 incluye niveles 2–3, controles compactos y tiradas compartidas. Se conserva esquema 8 y se elimina el antiguo estado de incapacidad del Bárbaro en lectura de guardados. Se verifica el motor completo sin mocks internos con el ejecutor compatible con Vitest; quedan pendientes Vitest real, lint, build, interfaz y PostgreSQL. Furia y Ataque temerario se declaran manualmente; Sentido del peligro puede suspenderse directamente sin un estado general de incapacidad. El usuario debe confirmar el primer impacto de Frenesí. Próximo paso 154 tras aceptación.
+
+## Aceptación del paso 154
+
+Paso 153 aceptado y publicado; CI 49787920234 satisfactoria. Paso 154 preparado y pendiente de aceptación. Se conserva esquema 8; se reutiliza el selector común de dotes y la ventana de progresión. La tercera maestría se obtiene en nivel 4; Frenesí permanece en 2d6 hasta nivel 9. El descenso a nivel 3 retira la tercera posición actual de maestría y mantiene las otras dos, incluyendo sus posibles sustituciones por descanso largo. Sin cambios en la resolución manual del combate ni en la activación de Furia.

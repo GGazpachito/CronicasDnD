@@ -1,8 +1,11 @@
-/** Paso 153: progresión reversible, sin efectos de combate implícitos. */
+/** Pasos 153–154: progresión reversible de niveles 1–5, sin efectos de combate implícitos. */
 import {calculateBarbarian,validateBarbarianState,makeBarbarianSnapshot,type GuidedBarbarianInput,type BarbarianState,barbarianPrimalProficiencyOptions} from './barbarian';
 import {appendLevelHitPointRoll,trimLevelHitPointRolls} from './level-hit-points';
 import {BARBARIAN_SUBCLASS} from './barbarian-progression';
 import type {Skill} from './proficiencies';
+import type {WeaponId} from './martial';
+import type {FighterAbilityImprovement} from './progression';
+import {ALTERNATIVE_FEATS} from './feats';
 export function barbarianPrimalSkillOptions(input:GuidedBarbarianInput){return barbarianPrimalProficiencyOptions(input);}
 function preserve(input:GuidedBarbarianInput,next:GuidedBarbarianInput,state:BarbarianState):BarbarianState{
  validateBarbarianState(input,state);const before=calculateBarbarian(input),after=calculateBarbarian(next);
@@ -10,20 +13,22 @@ function preserve(input:GuidedBarbarianInput,next:GuidedBarbarianInput,state:Bar
  const out:BarbarianState={...state,hitPointsCurrent,spentHitDice:Math.min(next.level,state.spentHitDice),rageRemaining:Math.max(0,Math.min(after.rageMaximum,state.rageRemaining+after.rageMaximum-before.rageMaximum)),rageActive:state.rageActive&&hitPointsCurrent>0&&!after.heavyArmor};
  return validateBarbarianState(next,out);
 }
-export function advanceBarbarian(input:GuidedBarbarianInput,state:BarbarianState,choice:{hitDieRoll:number;primalSkill?:Skill}){
- if(input.level!==1&&input.level!==2)throw new RangeError('No hay otro nivel implementado');
- if(input.level===1&&choice.primalSkill!==undefined)throw new RangeError('Conocimiento primigenio requiere nivel 3');
- const next:GuidedBarbarianInput={...input,level:input.level===1?2:3,levelHitPointRolls:appendLevelHitPointRoll(input.level,input.levelHitPointRolls,12,7,choice.hitDieRoll),...(input.level===2?{subclass:BARBARIAN_SUBCLASS.id,primalSkill:choice.primalSkill}:{})};
+export function advanceBarbarian(input:GuidedBarbarianInput,state:BarbarianState,choice:{hitDieRoll:number;primalSkill?:Skill;improvement?:FighterAbilityImprovement;mastery?:WeaponId}){
+ if(input.level>=5)throw new RangeError('No hay otro nivel implementado');
+ if(input.level!==2&&choice.primalSkill!==undefined)throw new RangeError('Conocimiento primigenio requiere nivel 3');
+ if(input.level!==3&&(choice.improvement!==undefined||choice.mastery!==undefined))throw new RangeError('Dote y maestría adicional requieren nivel 4');
+ if(input.level===3&&(!choice.improvement||!choice.mastery))throw new RangeError('Elige una mejora y una tercera maestría');
+ const next:GuidedBarbarianInput={...input,level:(input.level+1) as GuidedBarbarianInput['level'],levelHitPointRolls:appendLevelHitPointRoll(input.level,input.levelHitPointRolls,12,7,choice.hitDieRoll),...(input.level===2?{subclass:BARBARIAN_SUBCLASS.id,primalSkill:choice.primalSkill}:{}),...(input.level===3?{level4Improvement:choice.improvement,weaponMasteries:[...input.weaponMasteries,choice.mastery!]}:{})};
  return {input:next,state:preserve(input,next,state)};
 }
 export function lowerBarbarian(input:GuidedBarbarianInput,state:BarbarianState){
  if(input.level===1)throw new RangeError('No puedes bajar de nivel 1');
- const {subclass,primalSkill,levelHitPointRolls,...previous}=input;void subclass;void primalSkill;
- const target=input.level===3?2:1;
- const next:GuidedBarbarianInput={...previous,level:target,...(target>1&&levelHitPointRolls?{levelHitPointRolls:trimLevelHitPointRolls(levelHitPointRolls,target)}:{})};
+ const {subclass,primalSkill,level4Improvement,levelHitPointRolls,...previous}=input;
+ const target=(input.level-1) as GuidedBarbarianInput['level'];
+ const next:GuidedBarbarianInput={...previous,level:target,...(target>=3?{subclass,primalSkill}:{}),...(target>=4?{level4Improvement}:{}),...(target===3?{weaponMasteries:input.weaponMasteries.slice(0,2)}:{}),...(target>1&&levelHitPointRolls?{levelHitPointRolls:trimLevelHitPointRolls(levelHitPointRolls,target)}:{})};
  return {input:next,state:preserve(input,next,state)};
 }
 export function previewBarbarianLevelDown(input:GuidedBarbarianInput,state:BarbarianState){
  const next=lowerBarbarian(input,state),before=calculateBarbarian(input),after=calculateBarbarian(next.input);
- return {className:'Bárbaro' as const,fromLevel:input.level,toLevel:next.input.level,lost:input.level===3?[{title:'Senda del Berserker',description:'Se retira Frenesí.'},{title:'Conocimiento primigenio',description:'Se retira la competencia adicional y el uso alternativo de Fuerza.'}]:[{title:'Sentido del peligro y Ataque temerario',description:'Se retiran ambos rasgos.'}],changes:[{title:'PG máximos',description:`${before.maximumHitPoints} → ${after.maximumHitPoints}`},{title:'Usos de Furia',description:`${state.rageRemaining}/${before.rageMaximum} → ${next.state.rageRemaining}/${after.rageMaximum}`}],preserved:['Origen, equipo, compañeros y perfil.','Daño sufrido, PG temporales y recursos dentro del nuevo límite.'],snapshot:makeBarbarianSnapshot(next.input,next.state)};
+ return {className:'Bárbaro' as const,fromLevel:input.level,toLevel:next.input.level,lost:input.level===5?[{title:'Ataque adicional y Movimiento rápido',description:'Se retiran el segundo ataque y los 10 pies adicionales.'}]:input.level===4?[{title:input.level4Improvement?.mode==='feat'?ALTERNATIVE_FEATS[input.level4Improvement.feat!]:'Mejora de característica',description:'Se retira la elección de nivel 4 y sus efectos.'},{title:'Tercera maestría',description:'Se retira la tercera maestría actualmente seleccionada.'}]:input.level===3?[{title:'Senda del Berserker',description:'Se retira Frenesí.'},{title:'Conocimiento primigenio',description:'Se retira la competencia adicional y el uso alternativo de Fuerza.'}]:[{title:'Sentido del peligro y Ataque temerario',description:'Se retiran ambos rasgos.'}],changes:[{title:'PG máximos',description:`${before.maximumHitPoints} → ${after.maximumHitPoints}`},{title:'CA',description:`${before.armorClass} → ${after.armorClass}`},{title:'Competencia',description:`+${before.proficiencyBonus} → +${after.proficiencyBonus}`},{title:'Velocidad',description:`${before.speedFeet} → ${after.speedFeet} pies`},{title:'Maestrías',description:`${before.masteryMaximum} → ${after.masteryMaximum}`},{title:'Usos de Furia',description:`${state.rageRemaining}/${before.rageMaximum} → ${next.state.rageRemaining}/${after.rageMaximum}`}],preserved:['Origen, equipo, compañeros y perfil.','Daño sufrido, PG temporales y recursos dentro del nuevo límite.'],snapshot:makeBarbarianSnapshot(next.input,next.state)};
 }

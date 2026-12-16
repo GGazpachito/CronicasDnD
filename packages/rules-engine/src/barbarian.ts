@@ -1,4 +1,4 @@
-/** Paso 153 · Bárbaro niveles 1–3. SRD 5.2.1, pp. 28–30. */
+/** Paso 154 · Bárbaro niveles 1–5. SRD 5.2.1, pp. 28–30. */
 import {ABILITIES,abilityModifiers,type Ability} from './abilities';
 import {SKILLS,SKILL_ABILITIES,calculateSkillBonuses,calculateSavingThrows,type Skill} from './proficiencies';
 import {calculateCharacterOrigin,type CharacterOriginSelection} from './character-origin';
@@ -21,11 +21,14 @@ import type {IncomingDamageType} from './incoming';
 import type {RuleAdvisory} from './rule-advisories';
 import type {TraitCollection,CharacterTrait} from './traits';
 import {BACKGROUNDS,SPECIES_NAMES} from './guided';
-import {TOOL_NAMES} from './origin-feats';
+import {TOOL_NAMES,validateHumanOriginFeat} from './origin-feats';
+import {grantsFromMagicInitiate} from './origin-magic';
+import {ALTERNATIVE_FEATS,ALTERNATIVE_FEAT_DESCRIPTIONS} from './feats';
+import {applyFighterAbilityImprovement,type FighterAbilityImprovement} from './progression';
 export const BARBARIAN_SKILL_OPTIONS=['animal_handling','athletics','intimidation','nature','perception','survival'] as const satisfies readonly Skill[];
 export const BARBARIAN_MASTERY_OPTIONS=(Object.keys(WEAPONS) as WeaponId[]).filter(id=>WEAPON_STATS[id].kind==='melee');
 export type GuidedBarbarianInput=CharacterOriginSelection & BarbarianInventoryInput & Readonly<{
- classId:'barbarian';level:1|2|3;name:string;levelHitPointRolls?:readonly number[];subclass?:'berserker';primalSkill?:Skill;barbarianSkills:readonly Skill[];weaponMasteries:readonly WeaponId[];profile?:CharacterProfile;companions?:readonly CompanionSheet[];
+ classId:'barbarian';level:1|2|3|4|5;level4Improvement?:FighterAbilityImprovement;name:string;levelHitPointRolls?:readonly number[];subclass?:'berserker';primalSkill?:Skill;barbarianSkills:readonly Skill[];weaponMasteries:readonly WeaponId[];profile?:CharacterProfile;companions?:readonly CompanionSheet[];
 }>;
 export function barbarianPrimalProficiencyOptions(input:GuidedBarbarianInput):readonly Skill[]{
  const trained=calculateCharacterOrigin(input,input.level,input.barbarianSkills,[]).skills;
@@ -42,7 +45,7 @@ export function calculateBarbarian(input:GuidedBarbarianInput,state?:Pick<Barbar
  if(!input||typeof input!=='object'||input.classId!=='barbarian'||(!Number.isInteger(input.level)||input.level<1||input.level>BARBARIAN_IMPLEMENTED_MAX_LEVEL))throw new RangeError('Bárbaro: nivel no implementado');
  if(typeof input.name!=='string'||!input.name.trim()||input.name.length>120)throw new RangeError('Introduce un nombre válido');
  if(!Array.isArray(input.barbarianSkills)||input.barbarianSkills.length!==2||new Set(input.barbarianSkills).size!==2||input.barbarianSkills.some(s=>!SKILLS.includes(s)))throw new RangeError('Elige dos habilidades distintas');
- if(!Array.isArray(input.weaponMasteries)||input.weaponMasteries.length!==2||new Set(input.weaponMasteries).size!==2||input.weaponMasteries.some(w=>!BARBARIAN_MASTERY_OPTIONS.includes(w)))throw new RangeError('Elige dos maestrías distintas de armas cuerpo a cuerpo');
+ if(!Array.isArray(input.weaponMasteries)||input.weaponMasteries.length!==barbarianProgression(input.level).masteryMaximum||new Set(input.weaponMasteries).size!==input.weaponMasteries.length||input.weaponMasteries.some(w=>!BARBARIAN_MASTERY_OPTIONS.includes(w)))throw new RangeError(`Elige ${barbarianProgression(input.level).masteryMaximum} maestrías distintas de armas cuerpo a cuerpo`);
  if(input.profile!==undefined)validateCharacterProfile(input.profile);
  if(input.companions!==undefined)validateCompanionSheets(input.companions);
  validateLevelHitPointRolls(input.level,input.levelHitPointRolls,12);
@@ -50,7 +53,23 @@ export function calculateBarbarian(input:GuidedBarbarianInput,state?:Pick<Barbar
  if(input.level>=3){if(input.subclass!==BARBARIAN_SUBCLASS.id)throw new RangeError('Elige Senda del Berserker');if(!input.primalSkill||!barbarianPrimalProficiencyOptions(input).includes(input.primalSkill))throw new RangeError('Conocimiento primigenio requiere una habilidad aún no competente de la lista disponible');}
  else if(input.subclass!==undefined||input.primalSkill!==undefined)throw new RangeError('Subclase y Conocimiento primigenio requieren nivel 3');
  const origin=input.primalSkill?{...baseOrigin,skills:new Set([...baseOrigin.skills,input.primalSkill])}:baseOrigin;
- const progression=barbarianProgression(input.level),scores=origin.scores,mods=abilityModifiers(scores),pb=progression.proficiencyBonus;
+ const progression=barbarianProgression(input.level);
+ if(input.level>=4){
+  const choice=input.level4Improvement;
+  if(!choice)throw new RangeError('Elige una mejora de característica o dote de nivel 4');
+  const humanFeat=input.species==='human'?input.humanFeat:undefined;
+  origin.scores=applyFighterAbilityImprovement(origin.scores,choice,4,{classId:'barbarian',backgroundFeat:origin.backgroundFeat,humanFeat,humanMagicList:humanFeat==='magic_initiate'?input.humanFeatDetails?.magicInitiate?.list:undefined});
+  if(choice.mode==='feat'){
+   if(choice.feat==='alert')origin.initiativeBonus=progression.proficiencyBonus;
+   if(choice.feat==='skilled'||choice.feat==='magic_initiate'){
+    const selected=validateHumanOriginFeat(choice.feat,choice.details,input.level);
+    for(const skill of selected.skillProficiencies){if(origin.skills.has(skill))origin.warnings.push('Competencia repetida: '+skill+'. No se suma dos veces.');origin.skills.add(skill);}
+    for(const tool of selected.toolProficiencies){if(origin.tools.has(tool))origin.warnings.push('Competencia repetida: '+TOOL_NAMES[tool]+'. No se suma dos veces.');origin.tools.add(tool);}
+    if(selected.magicInitiate)origin.spells.push(...grantsFromMagicInitiate(selected.magicInitiate,'level_feat').map(grant=>({...grant,sourceInstance:'nivel 4'})));
+   }
+  }
+ }else if(input.level4Improvement!==undefined)throw new RangeError('Mejora de nivel 4 no disponible');
+ const scores=origin.scores,mods=abilityModifiers(scores),pb=progression.proficiencyBonus;
  const inventory=barbarianInventory(input),armor=equippedArmor(inventory),shield=hasEquippedShield(inventory);
  const heavyArmor=armor!==null&&ARMORS[armor].type==='heavy';
  const rageActive=state?.rageActive===true&&state.hitPointsCurrent>0&&!heavyArmor;
@@ -76,7 +95,7 @@ export function calculateBarbarian(input:GuidedBarbarianInput,state?:Pick<Barbar
  const maximumHitPoints=Math.max(1,12+mods.constitution)+(input.levelHitPointRolls??Array<number>(input.level-1).fill(7)).reduce((sum,roll)=>sum+Math.max(1,roll+mods.constitution),0)+origin.bonusHitPointsPerLevel*input.level;
  return {level:input.level,abilityScores:scores,abilityModifiers:mods,proficiencyBonus:pb,skillBonuses,savingThrowBonuses,trainedSkills:origin.skills,trainedSaves,skillModes,saveModes,abilityCheckModes,dangerSense,recklessAttack:input.level>=2,frenzy:input.level>=3,primalKnowledge:input.level>=3,subclass:input.subclass,
   initiative:mods.dexterity+origin.initiativeBonus,initiativeMode:(heavyArmor?'disadvantage':'normal') as D20Mode,armorClass:ac.value,armorDescription:(useUnarmoredFormula?'Defensa sin armadura: 10 + DES + CON':armor?'Armadura equipada':'10 + DES')+(shield?' · escudo':'')+(magicAC?' · mejoras mágicas':''),
-  maximumHitPoints,hitDice:{total:input.level,die:12 as const},speedFeet:Math.max(0,origin.speedFeet-(ac.heavyArmorStrengthRequirementUnmet?10:0)),size:origin.size,
+  maximumHitPoints,hitDice:{total:input.level,die:12 as const},speedFeet:Math.max(0,origin.speedFeet+(input.level>=5&&!heavyArmor?10:0)-(ac.heavyArmorStrengthRequirementUnmet?10:0)),attacksPerAction:input.level>=5?2:1,masteryMaximum:progression.masteryMaximum,level4Improvement:input.level4Improvement,size:origin.size,
   inventory,heavyArmor,rageActive,rageMaximum:progression.rageMaximum,rageDamage:progression.rageDamage,spellcastingBlocked:rageActive||heavyArmor,weaponMasteries:input.weaponMasteries,origin,spells:origin.spells,damageImmunities,damageResistances,conditionImmunities:[] as string[],advisories:warnings};
 }
 export type CalculatedBarbarian=ReturnType<typeof calculateBarbarian>;
@@ -94,7 +113,7 @@ export function barbarianAttackProfiles(sheet:CalculatedBarbarian,finesseDex:Rea
  });
  return [{selectionId:'barbarian:unarmed',weaponId:'unarmed',name:'Golpe sin armas',ability:'strength',trained:true,attackBonus:mods.strength+pb,damageBonus:mods.strength,damageDice:null,fixedDamage:1,magicEnhancement:0,attackMode:mode,notes:[`Agarre o empujón: CD ${8+pb+mods.strength}.`]},...profiles];
 }
-const INPUT_KEYS=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','barbarianSkills','weaponMasteries','equipmentChoice','backgroundEquipment','inventoryActions','backgroundMagicInitiate','humanSkill','humanFeat','humanFeatDetails','humanSize','elfLineage','elfSenseSkill','elfSpellAbility','profile','companions','levelHitPointRolls','subclass','primalSkill'];
+const INPUT_KEYS=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','barbarianSkills','weaponMasteries','equipmentChoice','backgroundEquipment','inventoryActions','backgroundMagicInitiate','humanSkill','humanFeat','humanFeatDetails','humanSize','elfLineage','elfSenseSkill','elfSpellAbility','profile','companions','levelHitPointRolls','subclass','primalSkill','level4Improvement'];
 function record(raw:unknown,label:string):Record<string,unknown>{if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError(label+' inválido');return raw as Record<string,unknown>;}
 function onlyKeys(raw:Record<string,unknown>,keys:readonly string[],label:string){if(Object.keys(raw).some(k=>!keys.includes(k)))throw new RangeError(label+' contiene campos desconocidos');}
 function integer(n:unknown,min:number,max:number,label:string):number{if(typeof n!=='number'||!Number.isSafeInteger(n)||n<min||n>max)throw new RangeError(label+' inválido');return n;}
@@ -151,9 +170,11 @@ export function reconcileBarbarianEditedState(input:GuidedBarbarianInput,next:Gu
 }
 export function barbarianTraits(input:GuidedBarbarianInput,sheet:CalculatedBarbarian):TraitCollection{
  const trait=(id:string,title:string,summary:string,details:readonly string[],automation:CharacterTrait['automation']='manual',group:CharacterTrait['group']='class',source='Bárbaro'):CharacterTrait=>({id,title,summary,details,automation,group,source,...(group==='class'?{level:1}:{})});
- const traits:CharacterTrait[]=[trait('barbarian:rage','Furia',`${sheet.rageMaximum} usos; +${sheet.rageDamage} al daño de ataques con Fuerza.`,['Acción adicional. Resistencia contundente, perforante y cortante; ventaja en pruebas y salvaciones de Fuerza. No puedes lanzar conjuros ni mantener concentración.','Dura hasta el final de tu turno siguiente; prorrógala atacando a un enemigo, forzando su salvación o con una acción adicional. Máximo 10 minutos. Termina con armadura pesada o Incapacitado.','Recupera un uso al terminar descanso corto y todos con descanso largo.'],'partial'),trait('barbarian:unarmored_defense','Defensa sin armadura','Sin armadura: 10 + DES + CON. Compatible con escudo.',['Se utiliza la mejor fórmula sin armadura disponible.'],'calculated'),trait('barbarian:mastery','Maestría con armas','Dos tipos de arma cuerpo a cuerpo; cambia una al terminar descanso largo.',input.weaponMasteries.map(w=>`${WEAPONS[w].name} · ${WEAPONS[w].mastery}: ${MASTERY_EXPLANATIONS[WEAPONS[w].mastery]}`),'partial'),trait('barbarian:training','Competencias','Armas sencillas y marciales; armaduras ligeras y medias, escudos; salvaciones de Fuerza y Constitución.',[...sheet.origin.tools].map(t=>TOOL_NAMES[t]),'calculated')];
+ const traits:CharacterTrait[]=[trait('barbarian:rage','Furia',`${sheet.rageMaximum} usos; +${sheet.rageDamage} al daño de ataques con Fuerza.`,['Acción adicional. Resistencia contundente, perforante y cortante; ventaja en pruebas y salvaciones de Fuerza. No puedes lanzar conjuros ni mantener concentración.','Dura hasta el final de tu turno siguiente; prorrógala atacando a un enemigo, forzando su salvación o con una acción adicional. Máximo 10 minutos. Termina con armadura pesada o Incapacitado.','Recupera un uso al terminar descanso corto y todos con descanso largo.'],'partial'),trait('barbarian:unarmored_defense','Defensa sin armadura','Sin armadura: 10 + DES + CON. Compatible con escudo.',['Se utiliza la mejor fórmula sin armadura disponible.'],'calculated'),trait('barbarian:mastery','Maestría con armas',`${sheet.masteryMaximum} tipos de arma cuerpo a cuerpo; cambia una al terminar descanso largo.`,input.weaponMasteries.map(w=>`${WEAPONS[w].name} · ${WEAPONS[w].mastery}: ${MASTERY_EXPLANATIONS[WEAPONS[w].mastery]}`),'partial'),trait('barbarian:training','Competencias','Armas sencillas y marciales; armaduras ligeras y medias, escudos; salvaciones de Fuerza y Constitución.',[...sheet.origin.tools].map(t=>TOOL_NAMES[t]),'calculated')];
  if(input.level>=2){traits.push({...trait('barbarian:danger_sense','Sentido del peligro','Ventaja en salvaciones de Destreza salvo Incapacitado.',['Desmarca el efecto cuando estés incapacitado. No se aplica a pruebas de Destreza.'],'partial'),level:2});traits.push({...trait('barbarian:reckless_attack','Ataque temerario','Ventaja en ataques con Fuerza hasta el inicio del siguiente turno.',['Se declara con el primer ataque del turno. Los ataques contra ti también tienen ventaja hasta entonces; finaliza manualmente al comenzar tu siguiente turno.'],'partial'),level:2});}
  if(input.level>=3){traits.push({...trait('barbarian:primal_knowledge','Conocimiento primigenio','Competencia adicional de la lista del Bárbaro.',['Mientras dure Furia puedes usar Fuerza en Acrobacias, Intimidación, Percepción, Sigilo y Supervivencia. Selecciona la prueba correspondiente; conserva la competencia.'],'partial'),level:3});traits.push({...trait('barbarian:berserker:frenzy','Frenesí',`+${sheet.rageDamage}d6 al primer impacto con Fuerza de tu turno mientras uses Ataque temerario y Furia.`,['Mismo tipo de daño del ataque; duplica los dados en un crítico. Marca manualmente el primer impacto confirmado del turno.'],'partial','subclass','Senda del Berserker'),level:3});}
+ if(input.level>=4&&input.level4Improvement){const c=input.level4Improvement;traits.push({...trait('barbarian:level4:feat',c.mode==='feat'?ALTERNATIVE_FEATS[c.feat!]:'Mejora de característica',c.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[c.feat!]:'Mejora de las puntuaciones elegidas.',['Elección de nivel 4.'],c.mode==='feat'?'partial':'calculated','feats','Bárbaro'),level:4});}
+ if(input.level>=5){traits.push({...trait('barbarian:extra_attack','Ataque adicional','Dos ataques al realizar la acción Atacar en tu turno.',['Resuelve cada ataque y daño por separado.'],'partial'),level:5});traits.push({...trait('barbarian:fast_movement','Movimiento rápido','+10 pies de velocidad sin armadura pesada.',[sheet.heavyArmor?'Suspendido por armadura pesada.':'Incluido en la velocidad de la hoja.'],'calculated'),level:5});}
  const species=input.species,source=SPECIES_NAMES[species];
  if(species==='human')traits.push(trait('species:human','Versatilidad humana','Habilidad y dote de origen adicionales; inspiración al terminar descanso largo.',[sheet.origin.humanFeat??'Dote elegida'],'partial','species',source));
  if(species==='dwarf')traits.push(trait('species:dwarf','Resistencia enana','PG máximos +1 por nivel y resistencia al veneno.',['Visión en la oscuridad 120 pies; ventaja situacional para evitar o terminar Envenenado; Sentido de la piedra.'],'partial','species',source));
