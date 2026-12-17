@@ -14,6 +14,7 @@ const DAMAGE_NAMES:Readonly<Record<RingResistanceType,string>>={
 
 type Props=Readonly<{
   inventory:InventoryState|null;
+  attunementMaximum?:3|4;
   outOfSync:boolean;
   onInventoryAction:(action:InventoryAction)=>string|null;
 }>;
@@ -21,7 +22,7 @@ type Props=Readonly<{
 /** Editor del mismo diario de inventario que compra, vende y equipa objetos mundanos.
  * Un único historial controla los objetos mágicos, sus estados y sus beneficios.
  */
-export default function MagicWardsPanel({inventory,outOfSync,onInventoryAction}:Props){
+export default function MagicWardsPanel({inventory,outOfSync,onInventoryAction,attunementMaximum=3}:Props){
   const [itemId,setItemId]=useState<MagicWardItemId>('ring_resistance');
   const [damageType,setDamageType]=useState<RingResistanceType>('fire');
   const [armorId,setArmorId]=useState<ArmorId>('chain_mail');
@@ -90,7 +91,7 @@ export default function MagicWardsPanel({inventory,outOfSync,onInventoryAction}:
           <p className="muted-note">La CA y las salvaciones aparecen actualizadas en la hoja. Las resistencias se aplican automáticamente a los ataques recibidos.</p>
         </div>
       </div>
-      <h3>Equipo mágico propio ({current.length})</h3>
+      <h3>Equipo mágico propio ({current.length})</h3><p className="muted-note">Vinculaciones: {current.filter(item=>item.attuned).length}/{attunementMaximum}</p>
       {current.length===0?<p className="muted-note">Todavía no tienes objetos mágicos.</p>:<div className="combat-list">
         {current.map(item=>{
           const template=MAGIC_WARD_CATALOG[item.itemId];

@@ -15,6 +15,7 @@ import MagicWardsPanel from "./MagicWardsPanel";
 type CategoryFilter = "all" | InventoryCategory;
 type EquipmentPanelProps = Readonly<{
   inventory: InventoryState | null;
+  attunementMaximum?:3|4;
   error: string | null;
   outOfSync: boolean;
   actionCount: number;
@@ -39,7 +40,7 @@ const CATALOG=(Object.keys(INVENTORY_NAMES) as InventoryItemId[])
  * se envían al mismo diario de inventario que usa el editor anterior.
  */
 export default function EquipmentPanel({
-  inventory,error,outOfSync,actionCount,onInventoryAction,onUndo,onReset,onEdit,onOpenAttacks,
+  inventory,error,outOfSync,actionCount,onInventoryAction,onUndo,onReset,onEdit,onOpenAttacks,attunementMaximum=3,
 }:EquipmentPanelProps){
   const [query,setQuery]=useState("");
   const [category,setCategory]=useState<CategoryFilter>("all");
@@ -166,7 +167,7 @@ export default function EquipmentPanel({
           </div>}
           <p className="equipment-context-note">La lista se obtiene directamente de las casillas y de los objetos mágicos que lleves equipados. Para retirar un objeto, desmarca su casilla en Inventario u Objetos mágicos.</p>
         </section>
-        <div className="equipment-magic"><MagicWardsPanel inventory={inventory} outOfSync={outOfSync} onInventoryAction={onInventoryAction}/></div>
+        <div className="equipment-magic"><MagicWardsPanel attunementMaximum={attunementMaximum} inventory={inventory} outOfSync={outOfSync} onInventoryAction={onInventoryAction}/></div>
       </div>
     </div>
     <section className="panel equipment-wallet" aria-label="Contador de monedas">

@@ -265,7 +265,7 @@ export type OwnedWeaponChoice=Readonly<{
 }>;
 export function ownedWeaponChoices(inventory:InventoryState):OwnedWeaponChoice[]{
   const mundane=ownedWeapons(inventory).map(weaponId=>({selectionId:`normal:${weaponId}`,weaponId,label:WEAPONS[weaponId].name}));
-  const magical=validateMagicWards(inventory.magicItems??[]).filter(x=>x.itemId==='weapon_enhancement'&&x.worn).map(item=>({
+  const magical=validateMagicWards(inventory.magicItems??[],4).filter(x=>x.itemId==='weapon_enhancement'&&x.worn).map(item=>({
     selectionId:`magic:${item.instanceId}`,weaponId:item.weaponId!,
     label:`${WEAPONS[item.weaponId!].name} +${item.enhancement} (${item.instanceId})`,
     magicWeaponInstanceId:item.instanceId,enhancement:item.enhancement,

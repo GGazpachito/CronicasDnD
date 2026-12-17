@@ -102,7 +102,7 @@ function validateVariant(itemId:MagicWardItemId,damageType:unknown,armorId:unkno
 
 
 /** Lee y normaliza un registro sin mutarlo, rechazando contenidos inventados o ambiguos. */
-export function validateMagicWards(value:unknown):readonly MagicWardEntry[]{
+export function validateMagicWards(value:unknown,maximum:3|4=MAX_ATTUNED):readonly MagicWardEntry[]{
   if(!Array.isArray(value)||value.length>MAX_ITEMS)fail('Registro de objetos mágicos inválido o demasiado largo');
   const seen=new Set<string>();
   let wornArmor=false;
@@ -124,7 +124,7 @@ export function validateMagicWards(value:unknown):readonly MagicWardEntry[]{
     if(!template.attunement&&attuned)fail('Este objeto no requiere vinculación');
     if(attuned){
       attunedCount++;
-      if(attunedCount>MAX_ATTUNED)fail('No se pueden vincular más de tres objetos mágicos');
+      if(attunedCount>maximum)fail(maximum===3?'No se pueden vincular más de tres objetos mágicos':'No se pueden vincular más de cuatro objetos mágicos');
       if(attunedKinds.has(itemId))fail('No puedes vincularte a dos copias del mismo objeto mágico');
       attunedKinds.add(itemId);
     }
@@ -136,8 +136,8 @@ export function validateMagicWards(value:unknown):readonly MagicWardEntry[]{
 }
 
 /** El director de juego concede los objetos; la aplicación nunca los compra ni los inventa. */
-export function applyMagicWardAction(source:readonly MagicWardEntry[],action:MagicWardAction):readonly MagicWardEntry[]{
-  const current=validateMagicWards(source);
+export function applyMagicWardAction(source:readonly MagicWardEntry[],action:MagicWardAction,maximum:3|4=MAX_ATTUNED):readonly MagicWardEntry[]{
+  const current=validateMagicWards(source,maximum);
   if(!record(action))fail('Acción mágica inválida');
   let result:readonly MagicWardEntry[];
   switch(action.type){
@@ -180,7 +180,7 @@ export function applyMagicWardAction(source:readonly MagicWardEntry[],action:Mag
     }
     default:fail('Acción mágica desconocida');
   }
-  return validateMagicWards(result);
+  return validateMagicWards(result,maximum);
 }
 
 /** Solo produce defensas mecánicas que pueden evaluarse contra un tipo de daño.
@@ -188,7 +188,7 @@ export function applyMagicWardAction(source:readonly MagicWardEntry[],action:Mag
  * del Amuleto, necesitan otro tipo de contexto y NO se convierten en inmunidades generales.
  */
 export function collectMagicWardDefenses(entries:readonly MagicWardEntry[]):readonly DeclaredDamageDefense[]{
-  return validateMagicWards(entries).flatMap(item=>{
+  return validateMagicWards(entries,4).flatMap(item=>{
     if(!item.worn || (MAGIC_WARD_CATALOG[item.itemId].attunement&&!item.attuned))return [];
     if(item.itemId==='cloak_protection'||item.itemId==='ring_protection'||isMagicArmor(item.itemId)||isMagicShield(item.itemId)||isMagicWeapon(item.itemId))return [];
     const kind=item.itemId==='periapt_proof_poison'?'immunity':'resistance';
@@ -204,7 +204,7 @@ export function collectMagicWardDefenses(entries:readonly MagicWardEntry[]):read
 export function collectMagicWardBonuses(entries:readonly MagicWardEntry[]):readonly Readonly<{
   id:string; source:string; armorClass:number; savingThrows:number;
 }>[]{
-  return validateMagicWards(entries).flatMap(item=>{
+  return validateMagicWards(entries,4).flatMap(item=>{
     if(!item.worn)return [];
     if(isMagicWeapon(item.itemId))return []; // El arma mejora ataques, nunca CA o salvaciones.
     if(isMagicArmor(item.itemId)||isMagicShield(item.itemId)){

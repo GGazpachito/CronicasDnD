@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 165 · 17/12/2026
+## Estado al paso 166 · 17/12/2026
 
-Base publicada: paso 164, commit `15a7796caba85487be73fc6478a1d96cd214a353`. CI completada con éxito (50016745565). Paso 164 aceptado; paso 165 pendiente de validación local.
+Base publicada: paso 165, commit `4f6c25c48bb3ec9cbf4124b462af540bf1a3fe63`. CI completada con éxito (50019798239). Paso 165 aceptado; paso 166 pendiente de validación local.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -15,7 +15,7 @@ Base publicada: paso 164, commit `15a7796caba85487be73fc6478a1d96cd214a353`. CI 
 | Monje | 1–20 | Guerrero de la Mano Abierta |
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
 | Bárbaro | 1–20 (auditado y publicado) | Senda del Berserker |
-| Pícaro | 1–10 | Ladrón |
+| Pícaro | 1–13 | Ladrón |
 | Bardo, Clérigo, Explorador y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -48,7 +48,8 @@ Base publicada: paso 164, commit `15a7796caba85487be73fc6478a1d96cd214a353`. CI 
 - [Paso 163](implementation/PASO_163_PICARO_NIVELES_4_5.md): primera mejora o dote, competencia +3, Ataque furtivo 3d6, Golpe astuto, Esquiva asombrosa y presentación compartida del resumen final.
 - [Paso 164](implementation/PASO_164_PICARO_NIVELES_6_7.md): dos pericias adicionales, Evasión, Talento fiable, Ataque furtivo 4d6 y simplificación de Recursos y Veneno.
 - [Paso 165](implementation/PASO_165_PICARO_NIVELES_8_10.md): segunda y tercera mejora o dote, competencia +4, Ataque furtivo 5d6 y Sigilo supremo con Ataque sigiloso. A petición del usuario, entregas de tres niveles, con ascensos individuales.
-- Siguiente propuesta: niveles 11–13, Golpe astuto mejorado, cuarta mejora o dote y Uso de objetos mágicos del Ladrón.
+- [Paso 166](implementation/PASO_166_PICARO_NIVELES_11_13.md): Golpe astuto con hasta dos efectos, mejora o dote de nivel 12, competencia +5, Ataque furtivo 7d6 y Uso de objetos mágicos del Ladrón.
+- Siguiente propuesta: niveles 14–16, Golpes arteros, Mente escurridiza y quinta mejora o dote.
 
 ## Prioridades sin cambios
 
@@ -135,3 +136,7 @@ Paso 163 aceptado y publicado; CI 50012214694 satisfactoria. 13 casos nuevos y 1
 ## Aceptación del paso 165
 
 Paso 164 aceptado y publicado; CI 50016745565 satisfactoria. 12 casos nuevos y 1844 anteriores (1856) superados mediante ejecutor compatible con aserciones de Vitest y código interno real; tipado estricto del motor superado. Pendientes Vitest original, ESLint, build web, validación visual y persistencia real. Esquema 9 sin migración. Ataque sigiloso no comprueba cobertura ni invisibilidad; el jugador confirma ambas condiciones. No se ha modificado GitHub.
+
+## Aceptación del paso 166
+
+Paso 165 aceptado y publicado; CI 50019798239 satisfactoria. 15 casos nuevos y 1856 anteriores (1871) superados mediante ejecutor compatible con aserciones de Vitest y código interno real; tipado estricto del motor superado. Pendientes Vitest original, ESLint, build web, validación visual y persistencia real. Esquema 9 sin migración. Cuatro vinculaciones solo para Ladrón de nivel 13; al descender se desvincula el cuarto objeto del orden del inventario, conservando el objeto. Las cargas y pergaminos se gestionan manualmente; las ayudas de tirada no exigen registrarlos. No se ha modificado GitHub.

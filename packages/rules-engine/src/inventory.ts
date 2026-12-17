@@ -84,8 +84,8 @@ function price(id:InventoryItemId):number {
   return p;
 }
 function itemCount(state:InventoryState,id:InventoryItemId):number {return state.items.find(x=>x.id===id)?.quantity??0;}
-function clone(state:InventoryState): {coinsCopper:number;items:{id:InventoryItemId;name:string;quantity:number;sources:{from:InventorySource;quantity:number}[]}[];equipped:{armor:ArmorId|null;shield:boolean;weapons:WeaponId[]};magicItems:MagicWardEntry[]} {
-  return {coinsCopper:state.coinsCopper,items:state.items.map(x=>({id:x.id,name:x.name,quantity:x.quantity,sources:x.sources.map(s=>({...s}))})),equipped:{...state.equipped,weapons:[...(state.equipped.weapons??[])]},magicItems:validateMagicWards(state.magicItems??[]).map(x=>({...x}))};
+function clone(state:InventoryState,maximum:3|4=3): {coinsCopper:number;items:{id:InventoryItemId;name:string;quantity:number;sources:{from:InventorySource;quantity:number}[]}[];equipped:{armor:ArmorId|null;shield:boolean;weapons:WeaponId[]};magicItems:MagicWardEntry[]} {
+  return {coinsCopper:state.coinsCopper,items:state.items.map(x=>({id:x.id,name:x.name,quantity:x.quantity,sources:x.sources.map(s=>({...s}))})),equipped:{...state.equipped,weapons:[...(state.equipped.weapons??[])]},magicItems:validateMagicWards(state.magicItems??[],maximum).map(x=>({...x}))};
 }
 function addLine(state:ReturnType<typeof clone>,id:InventoryItemId,quantity:number,from:InventorySource):void{
   const existing=state.items.find(x=>x.id===id);
@@ -129,9 +129,9 @@ export function initialInventoryState(starting:StartingInventory, initialArmor:A
 }
 
 /** Una operación es atómica y no modifica el estado de entrada. */
-export function applyInventoryAction(state:InventoryState, action:InventoryAction):InventoryState {
+export function applyInventoryAction(state:InventoryState, action:InventoryAction,maximum:3|4=3):InventoryState {
   if(!action||typeof action!=='object'||Array.isArray(action))error('Acción de inventario inválida');
-  const next=clone(state);
+  const next=clone(state,maximum);
   switch(action.type){
     case 'adjust_coins':{
       if(!Number.isSafeInteger(action.deltaCopper)||action.deltaCopper===0)error('El ajuste de monedas debe ser un entero distinto de cero');
@@ -183,16 +183,16 @@ export function applyInventoryAction(state:InventoryState, action:InventoryActio
         ...(action.damageType===undefined?{}:{damageType:action.damageType}),
         ...(action.armorId===undefined?{}:{armorId:action.armorId}),
         ...(action.weaponId===undefined?{}:{weaponId:action.weaponId}),
-        ...(action.enhancement===undefined?{}:{enhancement:action.enhancement})});
+        ...(action.enhancement===undefined?{}:{enhancement:action.enhancement})},maximum);
       // Las concesiones anteriores no guardaban ID explícito: siguen usando su regla original.
       // Las nuevas conservan un ID único incluso si los objetos anteriores se descartaron.
       next.magicItems=action.instanceId===undefined?[...created]:[...validateMagicWards(created.map((item,index)=>
-        index===created.length-1?{...item,instanceId:action.instanceId!}:item))];
+        index===created.length-1?{...item,instanceId:action.instanceId!}:item),maximum)];
       break;
     }
     case 'magic_wear':{
       if(Object.keys(action).some(k=>!['type','instanceId','worn'].includes(k)))error('Campos inesperados en acción mágica');
-      next.magicItems=[...applyMagicWardAction(next.magicItems,{type:'wear',instanceId:action.instanceId,worn:action.worn})];
+      next.magicItems=[...applyMagicWardAction(next.magicItems,{type:'wear',instanceId:action.instanceId,worn:action.worn},maximum)];
       if(action.worn){
         const equipped=next.magicItems.find(x=>x.instanceId===action.instanceId)!;
         if(equipped.itemId==='armor_enhancement')next.equipped.armor=null;
@@ -202,11 +202,11 @@ export function applyInventoryAction(state:InventoryState, action:InventoryActio
     }
     case 'magic_attune':{
       if(Object.keys(action).some(k=>!['type','instanceId','attuned'].includes(k)))error('Campos inesperados en acción mágica');
-      next.magicItems=[...applyMagicWardAction(next.magicItems,{type:'attune',instanceId:action.instanceId,attuned:action.attuned})];break;
+      next.magicItems=[...applyMagicWardAction(next.magicItems,{type:'attune',instanceId:action.instanceId,attuned:action.attuned},maximum)];break;
     }
     case 'magic_remove':{
       if(Object.keys(action).some(k=>!['type','instanceId'].includes(k)))error('Campos inesperados en acción mágica');
-      next.magicItems=[...applyMagicWardAction(next.magicItems,{type:'remove',instanceId:action.instanceId})];break;
+      next.magicItems=[...applyMagicWardAction(next.magicItems,{type:'remove',instanceId:action.instanceId},maximum)];break;
     }
     default:error('Acción de inventario no admitida');
   }
@@ -215,11 +215,11 @@ export function applyInventoryAction(state:InventoryState, action:InventoryActio
 
 /** Equipo real de combate: la pieza mágica sustituye a la mundana, no se suma como una segunda armadura. */
 export function equippedArmor(state:InventoryState):ArmorId|null{
-  const magic=validateMagicWards(state.magicItems??[]).find(m=>m.itemId==='armor_enhancement'&&m.worn);
+  const magic=validateMagicWards(state.magicItems??[],4).find(m=>m.itemId==='armor_enhancement'&&m.worn);
   return magic?.armorId??state.equipped.armor;
 }
 export function hasEquippedShield(state:InventoryState):boolean{
-  return state.equipped.shield||validateMagicWards(state.magicItems??[]).some(m=>m.itemId==='shield_enhancement'&&m.worn);
+  return state.equipped.shield||validateMagicWards(state.magicItems??[],4).some(m=>m.itemId==='shield_enhancement'&&m.worn);
 }
 
 /** Reserva un identificador que no reutiliza otro concedido antes, incluso si fue retirado.
@@ -241,9 +241,9 @@ export function nextMagicInstanceId(actions:readonly InventoryAction[]):string{
 }
 
 /** El diario de acciones permite reconstruir el estado sin modificar el equipo de origen. */
-export function replayInventory(starting:StartingInventory,initialArmor:ArmorId|null,actions:readonly InventoryAction[]=[]):InventoryState {
+export function replayInventory(starting:StartingInventory,initialArmor:ArmorId|null,actions:readonly InventoryAction[]=[],maximum:3|4=3):InventoryState {
   if(!Array.isArray(actions)||actions.length>MAX_ACTIONS)error('Historial de inventario inválido o demasiado largo');
-  return actions.reduce<InventoryState>((s,a)=>applyInventoryAction(s,a),initialInventoryState(starting,initialArmor));
+  return actions.reduce<InventoryState>((s,a)=>applyInventoryAction(s,a,maximum),initialInventoryState(starting,initialArmor));
 }
 /** Saldo expresado en denominaciones equivalentes, no cuatro monederos independientes.
  * 1 ppt = 10 po = 100 pp = 1000 pc. El diario sigue guardando solo cobre.

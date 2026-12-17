@@ -1,6 +1,7 @@
 /** Equipo inicial del Pícaro, SRD 5.2.1 p. 61. */
 import {ITEM_NAMES,validateBackgroundEquipment,type StartingInventory,type CatalogItemId,type BackgroundEquipmentChoice,type InitialBackgroundId} from './background-equipment';
 import {replayInventory,type InventoryAction} from './inventory';
+import {validateMagicWards} from './magic-wards';
 
 export type RogueInventoryInput=Readonly<{background:InitialBackgroundId;backgroundEquipment:BackgroundEquipmentChoice;equipmentChoice:'equipment'|'gold';inventoryActions?:readonly InventoryAction[]}>;
 export function rogueStartingInventory(input:RogueInventoryInput):StartingInventory{
@@ -15,7 +16,9 @@ export function rogueStartingInventory(input:RogueInventoryInput):StartingInvent
  const classGold=input.equipmentChoice==='equipment'?8:100;
  return {classGold,backgroundGold:bg.gold,totalGold:classGold+bg.gold,items:[...items].map(([id,line])=>({id,name:ITEM_NAMES[id],...line}))};
 }
-export function rogueInventory(input:RogueInventoryInput){
+export function rogueInventory(input:RogueInventoryInput & {level?:number}){
  const initial:InventoryAction[]=input.equipmentChoice==='equipment'?[{type:'equip_weapon',weaponId:'shortsword',equipped:true}]:[];
- return replayInventory(rogueStartingInventory(input),input.equipmentChoice==='equipment'?'leather':null,[...initial,...(input.inventoryActions??[])]);
+ // Se reproduce el historial con capacidad 4; al descender puede contener una cuarta vinculación histórica ya retirada.
+ const result=replayInventory(rogueStartingInventory(input),input.equipmentChoice==='equipment'?'leather':null,[...initial,...(input.inventoryActions??[])],4);
+ validateMagicWards(result.magicItems,(input.level??1)>=13?4:3);return result;
 }
