@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 163 · 16/12/2026
+## Estado al paso 164 · 17/12/2026
 
-Base publicada: paso 162, commit `fb15f0561ce707f2f6f53efc58bb48b98e54d765`. CI completada con éxito (49898244000). Paso 162 aceptado; paso 163 pendiente de validación local.
+Base publicada: paso 163, commit `7254722f85afb9e1ccbe6d7eddb12fe7a0eba726`. CI completada con éxito (50012214694). Paso 163 aceptado; paso 164 pendiente de validación local.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -15,7 +15,7 @@ Base publicada: paso 162, commit `fb15f0561ce707f2f6f53efc58bb48b98e54d765`. CI 
 | Monje | 1–20 | Guerrero de la Mano Abierta |
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
 | Bárbaro | 1–20 (auditado y publicado) | Senda del Berserker |
-| Pícaro | 1–5 | Ladrón |
+| Pícaro | 1–7 | Ladrón |
 | Bardo, Clérigo, Explorador y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -46,7 +46,8 @@ Base publicada: paso 162, commit `fb15f0561ce707f2f6f53efc58bb48b98e54d765`. CI 
 - [Paso 161](implementation/PASO_161_PICARO_NIVEL_1.md): Pícaro nivel 1, Pericia, Ataque furtivo, idiomas, herramientas y dos maestrías; esquema 9.
 - [Paso 162](implementation/PASO_162_PICARO_NIVELES_2_3.md): Acción astuta, Puntería firme, Ladrón, progresión reversible y botón de daño furtivo independiente.
 - [Paso 163](implementation/PASO_163_PICARO_NIVELES_4_5.md): primera mejora o dote, competencia +3, Ataque furtivo 3d6, Golpe astuto, Esquiva asombrosa y presentación compartida del resumen final.
-- Siguiente propuesta: niveles 6 y 7, Pericia adicional, Evasión y Talento fiable.
+- [Paso 164](implementation/PASO_164_PICARO_NIVELES_6_7.md): dos pericias adicionales, Evasión, Talento fiable, Ataque furtivo 4d6 y simplificación de Recursos y Veneno.
+- Siguiente propuesta: niveles 8 y 9, segunda mejora o dote y Sigilo supremo del Ladrón.
 
 ## Prioridades sin cambios
 
@@ -125,3 +126,7 @@ Paso 161 aceptado y publicado; CI 49895807734 satisfactoria. 13 hashes de base v
 ## Aceptación del paso 163
 
 Paso 162 aceptado y publicado; CI 49898244000 satisfactoria. 15 casos nuevos y 1816 anteriores (1831) superados mediante ejecutor compatible con aserciones de Vitest y código interno real; tipado estricto del motor superado. Pendientes Vitest original, ESLint, build web, validación visual y persistencia real. Esquema 9 sin migración. No se ha modificado GitHub.
+
+## Aceptación del paso 164
+
+Paso 163 aceptado y publicado; CI 50012214694 satisfactoria. 13 casos nuevos y 1831 anteriores (1844) ejecutados con un ejecutor local compatible con aserciones de Vitest y código interno real. Tipado estricto del motor superado. Pendientes Vitest original, ESLint, build web, validación visual y persistencia real. Esquema 9 sin migración. Por decisión del usuario, herramientas de ladrón permanecen en inventario y competencias, no como módulo específico de clase; los requisitos de inventario de rasgos se comunican mediante avisos en lugar de bloquear opciones. Talento fiable ajusta las tiradas de habilidades competentes, con dado original visible; las pruebas de herramientas y Evasión se resuelven en mesa. No se ha modificado GitHub.

@@ -85,3 +85,10 @@ export function rollD20(
   const dice = Array.from({ length: mode === 'normal' ? 1 : 2 }, draw);
   return resolveD20(modifier, sheetMode, circumstanceMode, dice);
 }
+
+/** Mínimo opcional de un dado elegido (p. ej., Talento fiable). Conserva la tirada real. */
+export function d20WithMinimumDie(result:D20Result,minimum:number){
+ if(!Number.isInteger(minimum)||minimum<1||minimum>20)throw new RangeError('Mínimo de d20 inválido');
+ const effectiveDie=Math.max(result.chosen,minimum);
+ return {effectiveDie,total:effectiveDie+result.modifier,applied:effectiveDie!==result.chosen};
+}

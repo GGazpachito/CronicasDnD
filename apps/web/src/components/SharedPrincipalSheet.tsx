@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { ABILITIES, type Ability, type AbilityScores } from "../../../../packages/rules-engine/src/abilities";
 import { SKILLS, SKILL_ABILITIES, type Skill } from "../../../../packages/rules-engine/src/proficiencies";
-import { rollD20, combineD20Sources, type D20Mode, type D20Result } from "../../../../packages/rules-engine/src/d20";
+import { rollD20, combineD20Sources, d20WithMinimumDie, type D20Mode, type D20Result } from "../../../../packages/rules-engine/src/d20";
 
 const ABILITY_NAMES: Record<Ability,string> = {strength:"Fuerza",dexterity:"Destreza",constitution:"Constitución",intelligence:"Inteligencia",wisdom:"Sabiduría",charisma:"Carisma"};
 const SKILL_NAMES: Record<Skill,string> = {acrobatics:"Acrobacias",animal_handling:"Trato con animales",arcana:"Arcanos",athletics:"Atletismo",deception:"Engaño",history:"Historia",insight:"Perspicacia",intimidation:"Intimidación",investigation:"Investigación",medicine:"Medicina",nature:"Naturaleza",perception:"Percepción",performance:"Interpretación",persuasion:"Persuasión",religion:"Religión",sleight_of_hand:"Juego de manos",stealth:"Sigilo",survival:"Supervivencia"};
@@ -13,7 +13,7 @@ const normalSkills=Object.fromEntries(SKILLS.map(skill=>[skill,"normal"])) as Re
 const normalSaves=Object.fromEntries(ABILITIES.map(a=>[a,"normal"])) as Record<Ability,D20Mode>;
 
 type RecordOfRoll=ReadOnlyRoll;
-type ReadOnlyRoll=Readonly<{label:string;signature:string;result:D20Result;rerolled?:boolean;minimum?:number;minimumApplied?:boolean}>;
+type ReadOnlyRoll=Readonly<{label:string;signature:string;result:D20Result;rerolled?:boolean;minimum?:number;minimumApplied?:boolean;minimumDie?:number}>;
 
 type Props={
   abilityScores:AbilityScores;
@@ -37,6 +37,8 @@ type Props={
   onInitiativeRolled?:()=>void;
   initiativeOptions?:ReactNode;
   strengthTestMinimum?:number;
+  /** Mínimo de dado exclusivo de pruebas de habilidades competentes. */
+  trainedSkillMinimumDie?:number;
   /** Acción opcional de clase sobre la última salvación; no altera las otras tiradas. */
   savingThrowReroll?:Readonly<{label:string;available:boolean;onReroll:(previous:D20Result,dieIndex:number)=>D20Result}>;
   armorClass:number;
@@ -56,9 +58,11 @@ type Props={
 function RollOutput({record,signature,onMinimum}:{record?:RecordOfRoll;signature:string;onMinimum?:()=>void}){
  if(!record||record.signature!==signature)return null;
  const {result}=record;
+ const floor=record.minimumDie===undefined?undefined:d20WithMinimumDie(result,record.minimumDie);
  return <div className="overview-roll-result" role="status" aria-live="polite">
   <div className="overview-roll-result-heading"><strong>{record.label}{record.rerolled?" · Repetida":""}</strong><span>{modeLabel(result.mode)}</span></div>
   <div className="overview-roll-equation"><span className="overview-roll-dice">{result.dice.map((die,i)=><span key={i} className={`overview-die${die===result.chosen?" is-chosen":""}`}>{die}</span>)}</span><span className="overview-roll-formula">Dado {result.chosen} {signed(result.modifier)} = <strong>{result.total}</strong></span></div>
+  {floor?.applied&&<p className="overview-panel-note"><strong>Talento fiable: {floor.effectiveDie} {signed(result.modifier)} = {floor.total}</strong> · Dado original: {result.chosen}.</p>}
   {record.minimum!==undefined&&result.total<record.minimum&&<div className="overview-quick-actions">{record.minimumApplied?<strong>Poder indomable: {record.minimum} (en lugar de {result.total})</strong>:<button type="button" className="overview-roll-button" onClick={onMinimum}>Usar Fuerza: {record.minimum}</button>}</div>}
   {(result.sheetMode!=="normal"||result.circumstanceMode!=="normal")&&<small>Hoja: {modeLabel(result.sheetMode)} · Circunstancia: {modeLabel(result.circumstanceMode)}</small>}
  </div>;
@@ -72,9 +76,9 @@ export default function SharedPrincipalSheet(props:Props){
  const saveModes=props.saveModes??normalSaves;
  const abilityCheckModes=props.abilityCheckModes??normalSaves;
  const initiativeMode=props.initiativeMode??"normal";
- const signature=JSON.stringify([props.abilityScores,props.skillBonuses,props.savingThrowBonuses,skillModes,saveModes,abilityCheckModes,props.skillAbilities,props.skillModeSources,props.saveModeSources,props.initiative,initiativeMode,props.initiativeModeSources,props.armorClass,props.strengthTestMinimum]);
- function throwDie(area:"initiative"|"skills"|"saves"|"abilities",label:string,bonus:number,sheetMode:D20Mode,sources?:readonly D20Mode[],ability?:Ability){
-  try{const result=sources?rollD20(bonus,combineD20Sources(...sources,props.mode),'normal'):rollD20(bonus,sheetMode,props.mode);setRolls(prev=>({...prev,[area]:{label,signature,result,minimum:area!=="initiative"&&ability==="strength"?props.strengthTestMinimum:undefined}}));setRollError("");if(area==="initiative")props.onInitiativeRolled?.();}
+ const signature=JSON.stringify([props.abilityScores,props.skillBonuses,props.savingThrowBonuses,skillModes,saveModes,abilityCheckModes,props.skillAbilities,props.skillModeSources,props.saveModeSources,props.initiative,initiativeMode,props.initiativeModeSources,props.armorClass,props.strengthTestMinimum,props.trainedSkillMinimumDie,SKILLS.filter(s=>props.trainedSkills.has(s))]);
+ function throwDie(area:"initiative"|"skills"|"saves"|"abilities",label:string,bonus:number,sheetMode:D20Mode,sources?:readonly D20Mode[],ability?:Ability,skill?:Skill){
+  try{const result=sources?rollD20(bonus,combineD20Sources(...sources,props.mode),'normal'):rollD20(bonus,sheetMode,props.mode);setRolls(prev=>({...prev,[area]:{label,signature,result,minimumDie:area==="skills"&&skill&&props.trainedSkills.has(skill)?props.trainedSkillMinimumDie:undefined,minimum:area!=="initiative"&&ability==="strength"?props.strengthTestMinimum:undefined}}));setRollError("");if(area==="initiative")props.onInitiativeRolled?.();}
   catch(e){setRollError(e instanceof Error?e.message:"No se ha podido lanzar el dado");}
  }
  function applyMinimum(area:"skills"|"saves"|"abilities"){setRolls(prev=>{const record=prev[area];return record?{...prev,[area]:{...record,minimumApplied:true}}:prev;});}
@@ -112,7 +116,7 @@ export default function SharedPrincipalSheet(props:Props){
   <div className="overview-columns">
    <section className="overview-panel panel" aria-label="Habilidades">
     <div className="overview-panel-heading"><h3>Habilidades</h3><span>Bonificadores actuales</span></div>
-    <div className="overview-records">{SKILLS.map(skill=><div className="overview-record" key={skill}><span><i className={props.trainedSkills.has(skill)?"overview-proficient":"overview-untrained"} aria-hidden="true"/>{SKILL_NAMES[skill]} {props.expertiseSkills?.has(skill)&&<small title="Competencia duplicada">· Pericia</small>} <small>({ABILITY_NAMES[props.skillAbilities?.[skill]??SKILL_ABILITIES[skill]].slice(0,3)})</small></span><span className="overview-roll-actions"><strong>{signed(props.skillBonuses[skill])}</strong>{skillModes[skill]!=="normal"&&<em>{modeLabel(skillModes[skill])}</em>}<button type="button" className="overview-roll-button" aria-label={`Tirar ${SKILL_NAMES[skill]}`} onClick={()=>throwDie("skills",`${SKILL_NAMES[skill]}${props.skillAbilities?.[skill]?` (${ABILITY_NAMES[props.skillAbilities[skill]!]})`:""}`,props.skillBonuses[skill],skillModes[skill],props.skillModeSources?.[skill],props.skillAbilities?.[skill]??SKILL_ABILITIES[skill])}>Tirar</button></span></div>)}</div>
+    <div className="overview-records">{SKILLS.map(skill=><div className="overview-record" key={skill}><span><i className={props.trainedSkills.has(skill)?"overview-proficient":"overview-untrained"} aria-hidden="true"/>{SKILL_NAMES[skill]} {props.expertiseSkills?.has(skill)&&<small title="Competencia duplicada">· Pericia</small>} <small>({ABILITY_NAMES[props.skillAbilities?.[skill]??SKILL_ABILITIES[skill]].slice(0,3)})</small></span><span className="overview-roll-actions"><strong>{signed(props.skillBonuses[skill])}</strong>{skillModes[skill]!=="normal"&&<em>{modeLabel(skillModes[skill])}</em>}<button type="button" className="overview-roll-button" aria-label={`Tirar ${SKILL_NAMES[skill]}`} onClick={()=>throwDie("skills",`${SKILL_NAMES[skill]}${props.skillAbilities?.[skill]?` (${ABILITY_NAMES[props.skillAbilities[skill]!]})`:""}`,props.skillBonuses[skill],skillModes[skill],props.skillModeSources?.[skill],props.skillAbilities?.[skill]??SKILL_ABILITIES[skill],skill)}>Tirar</button></span></div>)}</div>
     <RollOutput record={rolls.skills} signature={signature} onMinimum={()=>applyMinimum("skills")}/>
     <p className="overview-panel-note">Punto dorado: competencia. Los modificadores proceden del motor de reglas.</p>
    </section>
