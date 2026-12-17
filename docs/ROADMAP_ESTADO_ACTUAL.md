@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 166 · 17/12/2026
+## Estado al paso 167 · 17/12/2026
 
-Base publicada: paso 165, commit `4f6c25c48bb3ec9cbf4124b462af540bf1a3fe63`. CI completada con éxito (50019798239). Paso 165 aceptado; paso 166 pendiente de validación local.
+Base publicada: paso 166, commit `78a7f9b3d2c887b77c688db5f1ebd2f070935dfc`. CI completada con éxito (50022774034). Paso 166 aceptado; paso 167 pendiente de validación local.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -15,7 +15,7 @@ Base publicada: paso 165, commit `4f6c25c48bb3ec9cbf4124b462af540bf1a3fe63`. CI 
 | Monje | 1–20 | Guerrero de la Mano Abierta |
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
 | Bárbaro | 1–20 (auditado y publicado) | Senda del Berserker |
-| Pícaro | 1–13 | Ladrón |
+| Pícaro | 1–16 | Ladrón |
 | Bardo, Clérigo, Explorador y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -49,7 +49,8 @@ Base publicada: paso 165, commit `4f6c25c48bb3ec9cbf4124b462af540bf1a3fe63`. CI 
 - [Paso 164](implementation/PASO_164_PICARO_NIVELES_6_7.md): dos pericias adicionales, Evasión, Talento fiable, Ataque furtivo 4d6 y simplificación de Recursos y Veneno.
 - [Paso 165](implementation/PASO_165_PICARO_NIVELES_8_10.md): segunda y tercera mejora o dote, competencia +4, Ataque furtivo 5d6 y Sigilo supremo con Ataque sigiloso. A petición del usuario, entregas de tres niveles, con ascensos individuales.
 - [Paso 166](implementation/PASO_166_PICARO_NIVELES_11_13.md): Golpe astuto con hasta dos efectos, mejora o dote de nivel 12, competencia +5, Ataque furtivo 7d6 y Uso de objetos mágicos del Ladrón.
-- Siguiente propuesta: niveles 14–16, Golpes arteros, Mente escurridiza y quinta mejora o dote.
+- [Paso 167](implementation/PASO_167_PICARO_NIVELES_14_16.md): Golpes arteros (tres nuevos efectos con costes 2, 6 y 3 dados), Mente escurridiza, Ataque furtivo 8d6 y quinta mejora o dote.
+- Siguiente propuesta: niveles 17–19, Reflejos de ladrón, Escurridizo y beneficio épico o dote alternativa; nivel 20 y auditoría después.
 
 ## Prioridades sin cambios
 
@@ -140,3 +141,7 @@ Paso 164 aceptado y publicado; CI 50016745565 satisfactoria. 12 casos nuevos y 1
 ## Aceptación del paso 166
 
 Paso 165 aceptado y publicado; CI 50019798239 satisfactoria. 15 casos nuevos y 1856 anteriores (1871) superados mediante ejecutor compatible con aserciones de Vitest y código interno real; tipado estricto del motor superado. Pendientes Vitest original, ESLint, build web, validación visual y persistencia real. Esquema 9 sin migración. Cuatro vinculaciones solo para Ladrón de nivel 13; al descender se desvincula el cuarto objeto del orden del inventario, conservando el objeto. Las cargas y pergaminos se gestionan manualmente; las ayudas de tirada no exigen registrarlos. No se ha modificado GitHub.
+
+## Aceptación del paso 167
+
+Paso 166 aceptado y publicado; CI 50022774034 satisfactoria. 13 casos nuevos y 1871 anteriores (1884) superados mediante ejecutor compatible con aserciones de Vitest y código interno real; tipado estricto del motor superado. Pendientes Vitest original, ESLint, build web, validación visual y persistencia real. Esquema 9 sin migración. Los efectos de Golpe astuto se limitan únicamente por desbloqueo, distinción y presupuesto de dados base; se permite sacrificar todos los dados. Mente escurridiza recalcula las salvaciones SAB y CAR. No se ha modificado GitHub.
