@@ -73,3 +73,6 @@ export * from './ranger';
 export * from './ranger-inventory';
 export * from './ranger-progression';
 export * from './ranger-spells';
+export * from './ranger-styles';
+export * from './ranger-languages';
+export * from './ranger-level-two';

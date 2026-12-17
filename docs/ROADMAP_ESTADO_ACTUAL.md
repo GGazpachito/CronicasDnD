@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 171 · 17/12/2026
+## Estado al paso 172 · 17/12/2026
 
-Base: ZIP de main aportado por el usuario con el paso 170. Pícaro aceptado por el usuario; paso 171 preparado, pendiente de validación local y publicación.
+Base: ZIP de main del paso 170 más ZIP incremental 171; archivos principales contrastados con main del paso 171 (`e902f8044f71dea1be5fcd8e733bb43b261b960d`). Paso 171 publicado; el usuario solicita avanzar. Paso 172 preparado, pendiente de validación local y publicación.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -16,7 +16,7 @@ Base: ZIP de main aportado por el usuario con el paso 170. Pícaro aceptado por 
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
 | Bárbaro | 1–20 (auditado y publicado) | Senda del Berserker |
 | Pícaro | 1–20 (auditoría paso 170 aceptada) | Ladrón |
-| Explorador | 1 (paso 171 pendiente de aceptación) | Cazador (previsto nivel 3) |
+| Explorador | 1–2 (paso 172 pendiente de aceptación) | Cazador (previsto nivel 3) |
 | Bardo, Clérigo y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -55,6 +55,7 @@ Base: ZIP de main aportado por el usuario con el paso 170. Pícaro aceptado por 
 - [Paso 169](implementation/PASO_169_PICARO_NIVEL_20.md): nivel 20, Golpe de suerte; presentación estable de resistencias e inmunidades, Escurridizo solo en Rasgos.
 - [Paso 170](implementation/PASO_170_AUDITORIA_PICARO.md): auditoría integral de Pícaro/Ladrón y simplificación de Recursos.
 - [Paso 171](implementation/PASO_171_EXPLORADOR_NIVEL_1.md): nueva clase, Enemigo predilecto, magia, maestrías y guardado 10.
+- [Paso 172](implementation/PASO_172_EXPLORADOR_NIVEL_2.md): Explorador hábil, idiomas, estilo de combate o Guerrero druídico y progresión reversible.
 - Siguiente propuesta: auditoría integral del Pícaro.
 
 ## Prioridades sin cambios
@@ -159,6 +160,6 @@ Paso 167 aceptado y publicado; CI 50026079877 satisfactoria. 13 casos nuevos y 1
 
 Paso 168 aceptado; base publicada verificada. Se mantiene el esquema 9. Las 14 pruebas nuevas superadas, 130 del Pícaro y 1.911 casos totales mediante ejecutor compatible con Vitest; tipado estricto del motor. Prueba de diseño aislada en Chromium usando CSS real y marcado equivalente al módulo, a 360, 460, 700, 1024 y 1440 px: ninguna salida horizontal ni cambios de dimensiones o posición al pasar de 0 a 11 o a 27 protecciones; desplazamiento interno únicamente para listas extensas. Pendientes: `pnpm lint`, `pnpm test`, `pnpm build`, revisión de la aplicación completa y persistencia real. No se ha modificado GitHub.
 
-## Aceptación del paso 171
+## Aceptación del paso 172
 
-Pendiente. Base del usuario: ZIP de main con paso 170. El siguiente desarrollo será nivel 2 del Explorador (Explorador hábil y estilo de combate). Se conserva el hito de auditoría integral por clase.
+Pendiente de comprobación local. El siguiente desarrollo será nivel 3 del Explorador (Cazador). Se conserva el hito de auditoría integral por clase.
