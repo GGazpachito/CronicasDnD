@@ -76,3 +76,5 @@ export * from './ranger-spells';
 export * from './ranger-styles';
 export * from './ranger-languages';
 export * from './ranger-level-two';
+export * from './ranger-hunter';
+export * from './ranger-level-three';

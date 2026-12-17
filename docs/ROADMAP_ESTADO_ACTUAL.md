@@ -16,7 +16,7 @@ Base: ZIP de main del paso 170 más ZIP incremental 171; archivos principales co
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
 | Bárbaro | 1–20 (auditado y publicado) | Senda del Berserker |
 | Pícaro | 1–20 (auditoría paso 170 aceptada) | Ladrón |
-| Explorador | 1–2 (paso 172 pendiente de aceptación) | Cazador (previsto nivel 3) |
+| Explorador | 1–3 (paso 173 pendiente de aceptación) | Cazador (nivel 3) |
 | Bardo, Clérigo y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -56,6 +56,7 @@ Base: ZIP de main del paso 170 más ZIP incremental 171; archivos principales co
 - [Paso 170](implementation/PASO_170_AUDITORIA_PICARO.md): auditoría integral de Pícaro/Ladrón y simplificación de Recursos.
 - [Paso 171](implementation/PASO_171_EXPLORADOR_NIVEL_1.md): nueva clase, Enemigo predilecto, magia, maestrías y guardado 10.
 - [Paso 172](implementation/PASO_172_EXPLORADOR_NIVEL_2.md): Explorador hábil, idiomas, estilo de combate o Guerrero druídico y progresión reversible.
+- [Paso 173](implementation/PASO_173_EXPLORADOR_NIVEL_3.md): Cazador, Conocimiento y Presa, descansos y progresión reversible.
 - Siguiente propuesta: auditoría integral del Pícaro.
 
 ## Prioridades sin cambios
@@ -162,4 +163,4 @@ Paso 168 aceptado; base publicada verificada. Se mantiene el esquema 9. Las 14 p
 
 ## Aceptación del paso 172
 
-Pendiente de comprobación local. El siguiente desarrollo será nivel 3 del Explorador (Cazador). Se conserva el hito de auditoría integral por clase.
+Paso 172 aceptado por el usuario y publicado. Paso 173 pendiente de comprobación local. El siguiente desarrollo será nivel 4 del Explorador. Se conserva el hito de auditoría integral por clase.
