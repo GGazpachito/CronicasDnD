@@ -1199,3 +1199,22 @@
 .barbarian-inline-select select{background:#101925;border:1px solid #425065;border-radius:7px;color:var(--text);padding:4px 7px;max-width:100%;font-size:12px;min-height:30px}
 .barbarian-attack-controls{display:flex;align-items:flex-start;flex-direction:column;gap:2px;margin:6px 0}
 .overview-ability .overview-roll-button{align-self:center;min-height:26px;padding:3px 9px;margin-top:3px;font-size:11px}
+
+/* Paso 163: presentación común de la confirmación de subida de nivel. */
+.level-wizard-summary{background:rgba(9,15,20,.14)}
+.level-wizard-summary>.level-wizard-section{padding:18px;border:1px solid rgba(183,158,104,.29);border-radius:14px;background:rgba(174,158,122,.045);gap:14px;min-width:0}
+.level-wizard-summary>.level-wizard-section>h3{padding-bottom:10px;border-bottom:1px solid rgba(183,158,104,.22);color:#e8d1a2;letter-spacing:.015em}
+.level-wizard-summary .level-wizard-stats{gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+.level-wizard-summary .level-wizard-stat{background:rgba(10,18,24,.35);border-color:rgba(183,158,104,.28);padding:12px;gap:8px;align-content:start}
+.level-wizard-summary .level-wizard-stat>strong{font-size:1.13rem;line-height:1.35;white-space:normal;overflow-wrap:anywhere;color:var(--text,#f4ead3)}
+.level-wizard-summary .level-wizard-stat>strong .level-wizard-old-value{font-size:.92rem;color:var(--text-muted,#a7ada9);font-weight:500}
+.level-wizard-summary .level-wizard-summary-group,.level-wizard-summary>.level-wizard-section>div:not(.level-wizard-stats):not(.level-wizard-danger){display:grid;gap:9px;min-width:0;padding:12px;border:1px solid rgba(183,158,104,.17);border-radius:10px;background:rgba(10,18,24,.18)}
+.level-wizard-summary .level-wizard-section h4{color:#e8d1a2;line-height:1.45}
+.level-wizard-summary .level-wizard-milestones li,.level-wizard-summary .level-wizard-small-list li{background:rgba(10,18,24,.27);border-color:rgba(183,158,104,.23);overflow-wrap:anywhere}
+.level-wizard-summary>.level-wizard-section>p:not(.level-wizard-error):not(.level-wizard-ok):not(.level-wizard-choice-info):not(.level-wizard-note){margin:0;padding:10px 12px;border:1px solid rgba(183,158,104,.17);border-radius:9px;background:rgba(10,18,24,.22);line-height:1.5}
+.rogue-cunning-strike{display:grid;gap:5px;margin:6px 0;padding:9px 11px;border:1px solid rgba(183,158,104,.23);border-radius:9px;background:rgba(174,158,122,.045);min-width:0}
+.rogue-cunning-strike .barbarian-inline-select{flex-wrap:wrap;min-width:0}
+.rogue-cunning-strike select{max-width:100%;min-width:0}
+.rogue-cunning-strike p{margin:0;line-height:1.4;font-size:.81rem}
+@media(max-width:590px){.level-wizard-summary>.level-wizard-section{padding:12px;gap:12px}.level-wizard-summary .level-wizard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.level-wizard-summary .level-wizard-stat{padding:10px}.level-wizard-summary .level-wizard-stat>strong{font-size:1rem}}
+@media(max-width:360px){.level-wizard-summary .level-wizard-stats{grid-template-columns:1fr}}

@@ -20,7 +20,7 @@ export type FeatImprovement=Readonly<{mode:'feat';feat:AlternativeFeatId;first:A
 export type ScoreImprovement=Readonly<{mode:'plus_two'|'two_ones';first:Ability;second?:Ability}>;
 /** Forma uniforme para preservar formularios y guardados de las tres clases. */
 export type AbilityImprovementChoice=Readonly<{mode:'plus_two'|'two_ones'|'feat';first:Ability;second?:Ability;feat?:AlternativeFeatId;details?:HumanFeatDetails}>;
-export type FeatClass='fighter'|'wizard'|'warlock'|'monk'|'barbarian';
+export type FeatClass='fighter'|'wizard'|'warlock'|'monk'|'barbarian'|'rogue';
 export type FeatContext=Readonly<{
   classId:FeatClass|'druid'|'paladin';
   backgroundFeat?:string;

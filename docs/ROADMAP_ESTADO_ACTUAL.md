@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 162 · 16/12/2026
+## Estado al paso 163 · 16/12/2026
 
-Base publicada: paso 161, commit `a1673ae814ab1f2c11fb2c362ead56d134d6876f`. CI completada con éxito (49895807734). Paso 161 aceptado; paso 162 pendiente de validación local.
+Base publicada: paso 162, commit `fb15f0561ce707f2f6f53efc58bb48b98e54d765`. CI completada con éxito (49898244000). Paso 162 aceptado; paso 163 pendiente de validación local.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -15,7 +15,7 @@ Base publicada: paso 161, commit `a1673ae814ab1f2c11fb2c362ead56d134d6876f`. CI 
 | Monje | 1–20 | Guerrero de la Mano Abierta |
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
 | Bárbaro | 1–20 (auditado y publicado) | Senda del Berserker |
-| Pícaro | 1–3 | Ladrón |
+| Pícaro | 1–5 | Ladrón |
 | Bardo, Clérigo, Explorador y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -45,7 +45,8 @@ Base publicada: paso 161, commit `a1673ae814ab1f2c11fb2c362ead56d134d6876f`. CI 
 - [Paso 160](implementation/PASO_160_AUDITORIA_BARBARO.md): auditoría 1–20, reinicio de marcas de muerte al recuperar PG reales y asociación de Golpe brutal y Ofensiva irresistible al ataque declarado.
 - [Paso 161](implementation/PASO_161_PICARO_NIVEL_1.md): Pícaro nivel 1, Pericia, Ataque furtivo, idiomas, herramientas y dos maestrías; esquema 9.
 - [Paso 162](implementation/PASO_162_PICARO_NIVELES_2_3.md): Acción astuta, Puntería firme, Ladrón, progresión reversible y botón de daño furtivo independiente.
-- Siguiente propuesta: niveles 4 y 5, mejora o dote, Golpe astuto y Esquiva asombrosa.
+- [Paso 163](implementation/PASO_163_PICARO_NIVELES_4_5.md): primera mejora o dote, competencia +3, Ataque furtivo 3d6, Golpe astuto, Esquiva asombrosa y presentación compartida del resumen final.
+- Siguiente propuesta: niveles 6 y 7, Pericia adicional, Evasión y Talento fiable.
 
 ## Prioridades sin cambios
 
@@ -120,3 +121,7 @@ Base publicada del paso 160 y CI 49889768290 satisfactoria. Coinciden los 15 has
 ## Aceptación del paso 162
 
 Paso 161 aceptado y publicado; CI 49895807734 satisfactoria. 13 hashes de base verificados. Tipado estricto del motor superado; 15 casos nuevos y 1801 anteriores (1816) mediante el ejecutor compatible con aserciones de Vitest y código interno real. Quedan pendientes Vitest original, ESLint, build web, navegador y PostgreSQL. Esquema 9 sin migración. Por decisión del usuario, Ataque furtivo se tira independientemente del arma; las condiciones, tipo de daño y límite por turno son manuales. Se reutiliza el selector de ventaja para Puntería firme. No se ha modificado GitHub.
+
+## Aceptación del paso 163
+
+Paso 162 aceptado y publicado; CI 49898244000 satisfactoria. 15 casos nuevos y 1816 anteriores (1831) superados mediante ejecutor compatible con aserciones de Vitest y código interno real; tipado estricto del motor superado. Pendientes Vitest original, ESLint, build web, validación visual y persistencia real. Esquema 9 sin migración. No se ha modificado GitHub.
