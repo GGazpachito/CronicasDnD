@@ -1,4 +1,4 @@
-/** Pasos 161–164. Pícaro niveles 1–7, SRD 5.2.1 pp. 61–64. */
+/** Pasos 161–165. Pícaro niveles 1–10, SRD 5.2.1 pp. 61–64. */
 import {ABILITIES,abilityModifiers,type Ability} from './abilities';
 import {SKILLS,SKILL_ABILITIES,calculateSkillBonuses,calculateSavingThrows,SKILL_NAMES,type Skill} from './proficiencies';
 import {calculateCharacterOrigin,type CharacterOriginSelection} from './character-origin';
@@ -34,7 +34,7 @@ export const ROGUE_EXTRA_LANGUAGES={...ROGUE_STANDARD_LANGUAGES,abyssal:'Abisal'
 export type RogueStandardLanguage=keyof typeof ROGUE_STANDARD_LANGUAGES;
 export type RogueExtraLanguage=keyof typeof ROGUE_EXTRA_LANGUAGES;
 export type GuidedRogueInput=CharacterOriginSelection & RogueInventoryInput & Readonly<{
- classId:'rogue';level:1|2|3|4|5|6|7;level4Improvement?:FighterAbilityImprovement;subclass?:'thief';name:string;rogueSkills:readonly Skill[];expertiseSkills:readonly Skill[];weaponMasteries:readonly WeaponId[];
+ classId:'rogue';level:1|2|3|4|5|6|7|8|9|10;level4Improvement?:FighterAbilityImprovement;level8Improvement?:FighterAbilityImprovement;level10Improvement?:FighterAbilityImprovement;subclass?:'thief';name:string;rogueSkills:readonly Skill[];expertiseSkills:readonly Skill[];weaponMasteries:readonly WeaponId[];
  standardLanguages:readonly RogueStandardLanguage[];extraLanguage:RogueExtraLanguage;profile?:CharacterProfile;companions?:readonly CompanionSheet[];levelHitPointRolls?:readonly number[];
 }>;
 export type RogueDeathMarks=Readonly<{successes:readonly [boolean,boolean,boolean];failures:readonly [boolean,boolean,boolean]}>;
@@ -64,23 +64,24 @@ export function calculateRogue(input:GuidedRogueInput){
  if(!Array.isArray(input.expertiseSkills))throw new RangeError('Pericia inválida');
  uniqueChoices(input.expertiseSkills.slice(0,2),2,[...origin.skills],'Elige dos habilidades competentes distintas para la Pericia inicial');
  const progress=rogueProgression(input.level);
- if(input.level<4&&input.level4Improvement!==undefined)throw new RangeError('Mejora de nivel 4 no disponible');
- if(input.level>=4){
-  const choice=input.level4Improvement;
-  if(!choice)throw new RangeError('Elige una mejora de característica o dote de nivel 4');
+ const prior:FighterAbilityImprovement[]=[];
+ for(const [level,choice] of [[4,input.level4Improvement],[8,input.level8Improvement],[10,input.level10Improvement]] as const){
+  if(input.level<level){if(choice!==undefined)throw new RangeError(`Mejora de nivel ${level} no disponible`);continue;}
+  if(!choice)throw new RangeError(`Elige una mejora de característica o dote de nivel ${level}`);
   const humanFeat=input.species==='human'?input.humanFeat:undefined;
-  origin.scores=applyFighterAbilityImprovement(origin.scores,choice,4,{classId:'rogue',backgroundFeat:origin.backgroundFeat,humanFeat,humanMagicList:humanFeat==='magic_initiate'?input.humanFeatDetails?.magicInitiate?.list:undefined});
+  origin.scores=applyFighterAbilityImprovement(origin.scores,choice,level,{classId:'rogue',backgroundFeat:origin.backgroundFeat,humanFeat,humanMagicList:humanFeat==='magic_initiate'?input.humanFeatDetails?.magicInitiate?.list:undefined,otherFeats:prior});
   if(choice.mode==='feat'){
    if(choice.feat==='alert')origin.initiativeBonus=progress.proficiencyBonus;
    if(choice.feat==='skilled'||choice.feat==='magic_initiate'){
     const selected=validateHumanOriginFeat(choice.feat,choice.details,input.level);
     for(const skill of selected.skillProficiencies){if(origin.skills.has(skill))origin.warnings.push('Competencia repetida: '+skill+'. No se suma dos veces.');origin.skills.add(skill);}
     for(const tool of selected.toolProficiencies){if(origin.tools.has(tool))origin.warnings.push('Competencia repetida: '+TOOL_NAMES[tool]+'. No se suma dos veces.');origin.tools.add(tool);}
-    if(selected.magicInitiate)origin.spells.push(...grantsFromMagicInitiate(selected.magicInitiate,'level_feat').map(grant=>({...grant,sourceInstance:'nivel 4'})));
+    if(selected.magicInitiate)origin.spells.push(...grantsFromMagicInitiate(selected.magicInitiate,'level_feat').map(grant=>({...grant,sourceInstance:`nivel ${level}`})));
    }
   }
+  prior.push(choice);
  }
- uniqueChoices(input.expertiseSkills,progress.expertiseMaximum,[...origin.skills],`Elige ${progress.expertiseMaximum} habilidades competentes distintas para Pericia`);
+ uniqueChoices(input.expertiseSkills,progress.expertiseMaximum,rogueExpertiseOptions(input),`Elige ${progress.expertiseMaximum} habilidades competentes distintas para Pericia`);
  const scores=origin.scores,mods=abilityModifiers(scores),pb=progress.proficiencyBonus;
  const inventory=rogueInventory(input),armor=equippedArmor(inventory),shield=hasEquippedShield(inventory);
  const untrainedArmor=shield||(armor!==null&&ARMORS[armor].type!=='light');
@@ -100,7 +101,7 @@ export function calculateRogue(input:GuidedRogueInput){
  const speedFeet=Math.max(0,origin.speedFeet-(ac.heavyArmorStrengthRequirementUnmet?10:0));
  const maximumHitPoints=Math.max(1,8+mods.constitution)+(input.levelHitPointRolls??Array<number>(input.level-1).fill(5)).reduce((sum,roll)=>sum+Math.max(1,roll+mods.constitution),0)+origin.bonusHitPointsPerLevel*input.level;
  const thief=input.subclass===ROGUE_SUBCLASS.id;
- return {level:input.level,subclass:input.subclass,cunningAction:progress.cunningAction,steadyAim:progress.steadyAim,cunningStrike:progress.cunningStrike,uncannyDodge:progress.uncannyDodge,evasion:progress.evasion,reliableTalent:progress.reliableTalent,cunningStrikeDC:progress.cunningStrike?8+mods.dexterity+pb:undefined,hasPoisonersKit:inventory.items.some(item=>item.id==='poisoners_kit'&&item.quantity>0),level4Improvement:input.level4Improvement,fastHands:thief,secondStoryWork:thief,climbSpeedFeet:thief?speedFeet:undefined,dexterityJump:thief?{longFeet:scores.dexterity,standingLongFeet:Math.floor(scores.dexterity/2),highFeet:Math.max(0,3+mods.dexterity),standingHighFeet:Math.floor(Math.max(0,3+mods.dexterity)/2)}:undefined,abilityScores:scores,abilityModifiers:mods,proficiencyBonus:pb,trainedSkills:origin.skills,expertiseSkills:new Set(input.expertiseSkills),trainedSaves,skillBonuses,savingThrowBonuses,skillModes,abilityCheckModes,saveModes:abilityCheckModes,initiative:mods.dexterity+origin.initiativeBonus,initiativeMode:abilityCheckModes.dexterity,armorClass:ac.value,armorDescription:(armor?'Armadura equipada':'10 + DES')+(shield?' · escudo sin entrenamiento':'')+(magicAC?' · mejoras mágicas':''),untrainedArmor,spellcastingBlocked:untrainedArmor,maximumHitPoints,hitDice:{total:input.level,die:8 as const},speedFeet,size:origin.size,inventory,origin,spells:origin.spells,damageImmunities,damageResistances,conditionImmunities:[] as string[],advisories,weaponMasteries:input.weaponMasteries,sneakAttackDice:progress.sneakAttackDice,languages:['Común',...input.standardLanguages.map(l=>ROGUE_STANDARD_LANGUAGES[l]),'Jerga de ladrones',ROGUE_EXTRA_LANGUAGES[input.extraLanguage]]};
+ return {level:input.level,subclass:input.subclass,cunningAction:progress.cunningAction,steadyAim:progress.steadyAim,cunningStrike:progress.cunningStrike,uncannyDodge:progress.uncannyDodge,evasion:progress.evasion,reliableTalent:progress.reliableTalent,supremeSneak:progress.supremeSneak,cunningStrikeDC:progress.cunningStrike?8+mods.dexterity+pb:undefined,hasPoisonersKit:inventory.items.some(item=>item.id==='poisoners_kit'&&item.quantity>0),level4Improvement:input.level4Improvement,level8Improvement:input.level8Improvement,level10Improvement:input.level10Improvement,fastHands:thief,secondStoryWork:thief,climbSpeedFeet:thief?speedFeet:undefined,dexterityJump:thief?{longFeet:scores.dexterity,standingLongFeet:Math.floor(scores.dexterity/2),highFeet:Math.max(0,3+mods.dexterity),standingHighFeet:Math.floor(Math.max(0,3+mods.dexterity)/2)}:undefined,abilityScores:scores,abilityModifiers:mods,proficiencyBonus:pb,trainedSkills:origin.skills,expertiseSkills:new Set(input.expertiseSkills),trainedSaves,skillBonuses,savingThrowBonuses,skillModes,abilityCheckModes,saveModes:abilityCheckModes,initiative:mods.dexterity+origin.initiativeBonus,initiativeMode:abilityCheckModes.dexterity,armorClass:ac.value,armorDescription:(armor?'Armadura equipada':'10 + DES')+(shield?' · escudo sin entrenamiento':'')+(magicAC?' · mejoras mágicas':''),untrainedArmor,spellcastingBlocked:untrainedArmor,maximumHitPoints,hitDice:{total:input.level,die:8 as const},speedFeet,size:origin.size,inventory,origin,spells:origin.spells,damageImmunities,damageResistances,conditionImmunities:[] as string[],advisories,weaponMasteries:input.weaponMasteries,sneakAttackDice:progress.sneakAttackDice,languages:['Común',...input.standardLanguages.map(l=>ROGUE_STANDARD_LANGUAGES[l]),'Jerga de ladrones',ROGUE_EXTRA_LANGUAGES[input.extraLanguage]]};
 }
 export type CalculatedRogue=ReturnType<typeof calculateRogue>;
 export function rogueAttackProfiles(sheet:CalculatedRogue,finesseAbility:Readonly<Record<string,'strength'|'dexterity'>>={}):readonly SheetAttackProfile[]{
@@ -117,20 +118,22 @@ export const ROGUE_CUNNING_STRIKES={
  poison:{name:'Veneno',cost:1,description:'Salvación de CON; si falla, Envenenado durante 1 minuto. Repite al final de cada turno. Requiere llevar un kit de envenenador.'},
  trip:{name:'Derribo',cost:1,description:'Objetivo Grande o menor: salvación de DES; si falla, Derribado.'},
  withdraw:{name:'Retirada',cost:1,description:'Tras el ataque, muévete hasta la mitad de tu velocidad sin provocar ataques de oportunidad.'},
+ stealth:{name:'Ataque sigiloso',cost:1,description:'Si tienes la condición Invisible por Esconderse, este ataque no la termina si acabas el turno tras cobertura de tres cuartos o total. Confirma la condición y la cobertura en mesa.'},
 } as const;
 export type RogueCunningStrikeId=keyof typeof ROGUE_CUNNING_STRIKES;
+export function rogueCunningStrikeOptions(sheet:CalculatedRogue):readonly RogueCunningStrikeId[]{return sheet.cunningStrike?(Object.keys(ROGUE_CUNNING_STRIKES) as RogueCunningStrikeId[]).filter(id=>id!=='stealth'||sheet.supremeSneak):[];}
 /** El coste se resta de los dados base antes de duplicar los dados de crítico. */
 export function rogueCunningStrikePlan(sheet:CalculatedRogue,effect?:RogueCunningStrikeId){
  if(effect===undefined)return {dice:sheet.sneakAttackDice,cost:0,note:''};
- if(!sheet.cunningStrike||!Object.hasOwn(ROGUE_CUNNING_STRIKES,effect))throw new RangeError('Golpe astuto no disponible');
+ if(!rogueCunningStrikeOptions(sheet).includes(effect))throw new RangeError('Golpe astuto no disponible');
  const rule=ROGUE_CUNNING_STRIKES[effect];
  const dice=sheet.sneakAttackDice-rule.cost;
  if(dice<0)throw new RangeError('No hay suficientes dados de Ataque furtivo');
- return {dice,cost:rule.cost,note:`${rule.name} (−${rule.cost}d6). ${rule.description} ${effect==='withdraw'?`Hasta ${Math.floor(sheet.speedFeet/2)} pies.`:`CD ${sheet.cunningStrikeDC}.`}${effect==='poison'&&!sheet.hasPoisonersKit?' Aviso: no figura un kit en el inventario; confirma el requisito en mesa.':''}`};
+ return {dice,cost:rule.cost,note:`${rule.name} (−${rule.cost}d6). ${rule.description} ${effect==='withdraw'?`Hasta ${Math.floor(sheet.speedFeet/2)} pies.`:effect==='stealth'?'':`CD ${sheet.cunningStrikeDC}.`}${effect==='poison'&&!sheet.hasPoisonersKit?' Aviso: no figura un kit en el inventario; confirma el requisito en mesa.':''}`};
 }
 export function rollRogueSneakDamage(sheet:CalculatedRogue,critical=false,draw:(sides:number)=>number=rollDie,effect?:RogueCunningStrikeId){const plan=rogueCunningStrikePlan(sheet,effect);return rollAttackDamagePart({type:'Ataque furtivo',count:plan.dice,sides:6,bonus:0,fixed:0},critical,draw);}
 export function rollRogueSneakAttack(sheet:CalculatedRogue,weapon:SheetAttackProfile['weaponId'],mode:D20Mode,nearbyAlly:boolean,damageType:string,critical=false,draw:(sides:number)=>number=rollDie){if(!rogueSneakAttackEligible(weapon,mode,nearbyAlly))throw new RangeError('Ataque furtivo no aplicable');return rollAttackDamagePart({type:damageType,count:sheet.sneakAttackDice,sides:6,bonus:0,fixed:0},critical,draw);}
-const INPUT_KEYS=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','backgroundEquipment','backgroundMagicInitiate','humanSkill','humanFeat','humanFeatDetails','humanSize','elfLineage','elfSenseSkill','elfSpellAbility','equipmentChoice','inventoryActions','rogueSkills','expertiseSkills','weaponMasteries','standardLanguages','extraLanguage','profile','companions','levelHitPointRolls','subclass','level4Improvement'];
+const INPUT_KEYS=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','backgroundEquipment','backgroundMagicInitiate','humanSkill','humanFeat','humanFeatDetails','humanSize','elfLineage','elfSenseSkill','elfSpellAbility','equipmentChoice','inventoryActions','rogueSkills','expertiseSkills','weaponMasteries','standardLanguages','extraLanguage','profile','companions','levelHitPointRolls','subclass','level4Improvement','level8Improvement','level10Improvement'];
 function record(raw:unknown,label:string):Record<string,unknown>{if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError(label+' inválido');return raw as Record<string,unknown>;}
 function onlyKeys(raw:Record<string,unknown>,keys:readonly string[],label:string){if(Object.keys(raw).some(k=>!keys.includes(k)))throw new RangeError(label+' contiene campos desconocidos');}
 function integer(n:unknown,min:number,max:number,label:string):number{if(typeof n!=='number'||!Number.isSafeInteger(n)||n<min||n>max)throw new RangeError(label+' inválido');return n;}
@@ -150,8 +153,8 @@ export function reconcileRogueEditedState(previous:GuidedRogueInput,next:GuidedR
 export function rogueTraits(input:GuidedRogueInput,sheet:CalculatedRogue):TraitCollection{
  const trait=(id:string,title:string,summary:string,details:readonly string[],automation:CharacterTrait['automation']='manual',group:CharacterTrait['group']='class',source='Pícaro'):CharacterTrait=>({id,title,summary,details,automation,group,source,...(group==='class'?{level:1}:{})});
  const traits:CharacterTrait[]=[trait('rogue:expertise','Pericia','Dobla la competencia en las dos habilidades iniciales elegidas.',input.expertiseSkills.slice(0,2).map(s=>SKILL_NAMES[s]),'calculated'),trait('rogue:sneak_attack','Ataque furtivo',`${sheet.sneakAttackDice}d6 adicional una vez por turno.`,['Impacto con arma a distancia o de Sutileza; ventaja o aliado no incapacitado a 5 pies del objetivo sin desventaja. Confirma la condición y el límite por turno. Mismo tipo de daño; duplica dados en crítico.'],'partial'),trait('rogue:cant','Jerga de ladrones','Conoce la Jerga de ladrones y un idioma adicional.',sheet.languages,'calculated'),trait('rogue:mastery','Maestría con armas','Dos armas competentes; pueden cambiarse tras descanso largo.',input.weaponMasteries.map(w=>`${WEAPONS[w].name} · ${WEAPONS[w].mastery}: ${MASTERY_EXPLANATIONS[WEAPONS[w].mastery]}`),'partial'),trait('rogue:training','Competencias','Salvaciones DES e INT; armas sencillas y marciales de Sutileza o Ligera; armaduras ligeras.',[...sheet.origin.tools].map(t=>TOOL_NAMES[t]),'calculated')];
- if(input.level4Improvement){const c=input.level4Improvement;traits.push({...trait('rogue:level4:feat',c.mode==='feat'?ALTERNATIVE_FEATS[c.feat!]:'Mejora de característica',c.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[c.feat!]:'Aumentos de característica aplicados a la hoja.',['Elección de nivel 4.'],c.mode==='feat'?'partial':'calculated','feats'),level:4});}
- if(sheet.cunningStrike)traits.push({...trait('rogue:cunning_strike','Golpe astuto',`Intercambia 1d6 de Ataque furtivo por un efecto. CD ${sheet.cunningStrikeDC}.`,Object.values(ROGUE_CUNNING_STRIKES).map(rule=>`${rule.name}: ${rule.description}`),'partial'),level:5});
+ for(const [level,c] of [[4,input.level4Improvement],[8,input.level8Improvement],[10,input.level10Improvement]] as const){if(c)traits.push({...trait(`rogue:level${level}:feat`,c.mode==='feat'?ALTERNATIVE_FEATS[c.feat!]:'Mejora de característica',c.mode==='feat'?ALTERNATIVE_FEAT_DESCRIPTIONS[c.feat!]:'Aumentos de característica aplicados a la hoja.',[`Elección de nivel ${level}.`],c.mode==='feat'?'partial':'calculated','feats'),level});}
+ if(sheet.cunningStrike)traits.push({...trait('rogue:cunning_strike','Golpe astuto',`Intercambia 1d6 de Ataque furtivo por un efecto. CD ${sheet.cunningStrikeDC}.`,rogueCunningStrikeOptions(sheet).map(id=>ROGUE_CUNNING_STRIKES[id]).map(rule=>`${rule.name}: ${rule.description}`),'partial'),level:5});
  if(sheet.uncannyDodge)traits.push({...trait('rogue:uncanny_dodge','Esquiva asombrosa','Reacción: reduce a la mitad el daño de un ataque que te impacte de un atacante que puedas ver.',['Redondea hacia abajo. Confirma la reacción y aplica manualmente el daño resultante a tus PG. No se aplica a cualquier daño ni a una salvación.']),level:5});
  if(input.level>=6)traits.push({...trait('rogue:expertise6','Pericia adicional','Dobla la competencia en otras dos habilidades competentes.',input.expertiseSkills.slice(2).map(s=>SKILL_NAMES[s]),'calculated'),level:6});
  if(sheet.evasion)traits.push({...trait('rogue:evasion','Evasión','En una salvación de Destreza que permita reducir el daño a la mitad: éxito, ningún daño; fallo, mitad del daño.',['No se aplica si estás Incapacitado. El jugador ajusta los PG según corresponda.']),level:7});
@@ -160,6 +163,7 @@ export function rogueTraits(input:GuidedRogueInput,sheet:CalculatedRogue):TraitC
  if(sheet.steadyAim)traits.push({...trait('rogue:steady_aim','Puntería firme','Ventaja en el siguiente ataque del turno como acción adicional.',['Solo si todavía no te has movido en ese turno; tu velocidad pasa a 0 hasta que termine. Usa el modo Ventaja en el siguiente ataque y restablécelo después.']),level:3});
  if(sheet.fastHands)traits.push({...trait('rogue:fast_hands','Manos rápidas','Juego de manos o uso de objetos como acción adicional.',['Prueba de Destreza (Juego de manos) para abrir cerraduras o desactivar trampas con herramientas de ladrón, o hurtar. También puedes Utilizar o emplear la acción Magia para activar un objeto mágico que la requiera.'],'manual','subclass','Ladrón'),level:3});
  if(sheet.secondStoryWork)traits.push({...trait('rogue:second_story_work','Trabajo en las alturas','Velocidad de escalada igual a la velocidad y salto opcional con Destreza.',['Puedes calcular las distancias de salto con Destreza en lugar de Fuerza. Sigue respetando el movimiento disponible.'],'calculated','subclass','Ladrón'),level:3});
+ if(sheet.supremeSneak)traits.push({...trait('rogue:supreme_sneak','Sigilo supremo','Desbloquea Ataque sigiloso como efecto de Golpe astuto por 1d6.',[ROGUE_CUNNING_STRIKES.stealth.description],'partial','subclass','Ladrón'),level:9});
  traits.push(trait('rogue:species',SPECIES_NAMES[input.species],SPECIES_TRAIT_EXPLANATIONS[input.species]??'Rasgos de especie.',[],'partial','species',SPECIES_NAMES[input.species]));
  const bg=BACKGROUNDS[input.background];traits.push(trait('rogue:origin:background','Dote de trasfondo',ORIGIN_FEAT_EXPLANATIONS[bg.feat]??bg.feat,[],'partial','feats',bg.name));if(sheet.origin.humanFeat)traits.push(trait('rogue:origin:human',sheet.origin.humanFeat,ORIGIN_FEAT_EXPLANATIONS[input.humanFeat!]??'Dote de origen.',[],'partial','feats','Humano'));
  return {traits,pendingAutomation:['Límites por turno, impactos y efectos sobre objetivos se resuelven en mesa.']};
