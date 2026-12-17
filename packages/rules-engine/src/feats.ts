@@ -20,7 +20,7 @@ export type FeatImprovement=Readonly<{mode:'feat';feat:AlternativeFeatId;first:A
 export type ScoreImprovement=Readonly<{mode:'plus_two'|'two_ones';first:Ability;second?:Ability}>;
 /** Forma uniforme para preservar formularios y guardados de las tres clases. */
 export type AbilityImprovementChoice=Readonly<{mode:'plus_two'|'two_ones'|'feat';first:Ability;second?:Ability;feat?:AlternativeFeatId;details?:HumanFeatDetails}>;
-export type FeatClass='fighter'|'wizard'|'warlock'|'monk'|'barbarian'|'rogue';
+export type FeatClass='fighter'|'wizard'|'warlock'|'monk'|'barbarian'|'rogue'|'ranger';
 export type FeatContext=Readonly<{
   classId:FeatClass|'druid'|'paladin';
   backgroundFeat?:string;
@@ -60,7 +60,7 @@ export function applyAlternativeFeat(scores:AbilityScores,choice:FeatImprovement
   }
   if(choice.feat.startsWith('style_')){
     const style=choice.feat.slice(6) as FightingStyleId;
-    if((context.classId!=='fighter'&&context.classId!=='paladin')||!Object.hasOwn(FIGHTING_STYLES,style))throw new RangeError('La dote de estilo de combate requiere el rasgo Estilo de combate');
+    if((context.classId!=='fighter'&&context.classId!=='paladin'&&context.classId!=='ranger')||!Object.hasOwn(FIGHTING_STYLES,style))throw new RangeError('La dote de estilo de combate requiere el rasgo Estilo de combate');
     if(context.fightingStyles?.includes(style)||previous.some(c=>c.feat===choice.feat))throw new RangeError('Ya posees ese estilo de combate');
     return scores;
   }
