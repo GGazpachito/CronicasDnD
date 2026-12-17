@@ -67,3 +67,9 @@ export * from './barbarian-progression';
 export * from './rogue';
 export * from './rogue-inventory';
 export * from './rogue-progression';
+
+// Paso 171: novena clase, Explorador nivel 1.
+export * from './ranger';
+export * from './ranger-inventory';
+export * from './ranger-progression';
+export * from './ranger-spells';

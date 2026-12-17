@@ -1,0 +1,7 @@
+/** Tabla SRD 5.2.1 p. 58; solo nivel 1 jugable. */
+import {proficiencyBonus} from './abilities';
+export const RANGER_IMPLEMENTED_MAX_LEVEL=1 as const;
+export const RANGER_SUBCLASS={id:'hunter',name:'Cazador',levels:[3,7,11,15]} as const;
+const prepared=[2,3,4,5,6,6,7,7,9,9,10,10,11,11,12,12,14,14,15,15] as const;
+const slots=[[2,0,0,0,0],[2,0,0,0,0],[3,0,0,0,0],[3,0,0,0,0],[4,2,0,0,0],[4,2,0,0,0],[4,3,0,0,0],[4,3,0,0,0],[4,3,2,0,0],[4,3,2,0,0],[4,3,3,0,0],[4,3,3,0,0],[4,3,3,1,0],[4,3,3,1,0],[4,3,3,2,0],[4,3,3,2,0],[4,3,3,3,1],[4,3,3,3,1],[4,3,3,3,2],[4,3,3,3,2]] as const;
+export function rangerProgression(level:number){return {level,proficiencyBonus:proficiencyBonus(level),prepared:prepared[level-1]!,slots:slots[level-1]!,favoredEnemyMaximum:2+Math.floor((level-1)/4),weaponMasteries:2,implemented:level<=RANGER_IMPLEMENTED_MAX_LEVEL};}

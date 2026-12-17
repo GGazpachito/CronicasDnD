@@ -13,6 +13,7 @@ export default function CreatePage(){
     <Link className="front-action-card" href="/barbarian?new=1"><span className="front-action-symbol" aria-hidden="true">⚒</span><h2>Bárbaro</h2><p>Niveles 1–20: Senda del Berserker, Poder indomable y Campeón primigenio.</p><strong>Crear Bárbaro</strong></Link>
     <Link className="front-action-card" href="/paladin?new=1"><span className="front-action-symbol" aria-hidden="true">✦</span><h2>Paladín</h2><p>Niveles 1–20: Imposición de manos, conjuros, Juramento de Devoción, Corcel fiel, auras, Golpes radiantes, Toque restaurador, Castigo de protección y Halo sagrado.</p><strong>Crear Paladín</strong></Link>
     <Link className="front-action-card" href="/rogue?new=1"><span className="front-action-symbol" aria-hidden="true">♠</span><h2>Pícaro</h2><p>Niveles 1–20: Pericia, Ataque furtivo, Ladrón, Golpes arteros, Reflejos de ladrón, beneficio épico y Golpe de suerte.</p><strong>Crear Pícaro</strong></Link>
+    <Link className="front-action-card" href="/ranger?new=1"><span className="front-action-symbol" aria-hidden="true">➶</span><h2>Explorador</h2><p>Nivel 1: Enemigo predilecto, conjuros y maestrías. Cazador previsto desde nivel 3.</p><strong>Crear Explorador</strong></Link>
    </div>
   </div>
  </main>;

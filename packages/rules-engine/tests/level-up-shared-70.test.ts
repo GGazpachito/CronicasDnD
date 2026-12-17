@@ -41,6 +41,7 @@ describe('Paso 70: estructura de progresión compartida y dado de PG por nivel',
   paladin: { sides: 10, average: 6 },
   barbarian: { sides: 12, average: 7 },
   rogue: { sides: 8, average: 5 },
+  ranger: { sides: 10, average: 6 },
 });
   expect(appendLevelHitPointRoll(3,undefined,10,6,2)).toEqual([6,6,2]);
   expect(()=>validateLevelHitPointRolls(3,[6,11],10)).toThrow();

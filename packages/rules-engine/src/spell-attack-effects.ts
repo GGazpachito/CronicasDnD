@@ -6,6 +6,7 @@ import type {AbilityScores} from './abilities';
 
 export const SPELL_ATTACK_EFFECTS={
  shillelagh:{label:'Garrote mágico',target:'weapon',note:'Garrote o bastón sostenido. Termina al soltarlo o repetir el conjuro; duración 1 minuto.'},
+ hunters_mark:{label:'Marca del cazador',target:'hit',note:'1d6 de fuerza por impacto mediante tirada de ataque contra la criatura marcada. Objetivo y concentración manuales.'},
  hex:{label:'Maleficio',target:'hit',note:'1d6 necrótico por impacto contra la criatura maldita. Concentración y objetivo a cargo de la mesa.'},
  magic_weapon:{label:'Arma mágica',target:'weapon',note:'El SRD exige un arma no mágica al lanzar. Duración 1 hora; termina si se repite el conjuro.'},
  conjure_minor_elementals:{label:'Conjurar elementales menores',target:'hit',note:'Solo impactos contra criaturas dentro de la emanación de 15 pies. Elige elemento por ataque; concentración manual.'},
@@ -59,6 +60,7 @@ export type SpellHitDamage=Readonly<{id:SpellAttackEffectId;label:string;type:st
  * Nunca se añade a una salvación ni se presupone que impactan todos los rayos. */
 export function spellHitDamage(effects:ActiveSpellAttackEffects,kind:HitKind,weaponDamageType='Contundente'):readonly SpellHitDamage[]{
  const parts:SpellHitDamage[]=[];
+ if(effects.hunters_mark)parts.push({id:'hunters_mark',label:'Marca del cazador',type:'Fuerza',count:1,sides:6});
  if(effects.hex)parts.push({id:'hex',label:'Maleficio',type:'Necrótico',count:1,sides:6});
  const minor=effects.conjure_minor_elementals;
  if(minor){const slot=minor.slotLevel??4;if(!Number.isInteger(slot)||slot<4||slot>9)throw new RangeError('Nivel de ranura inválido para elementales menores');parts.push({id:'conjure_minor_elementals',label:'Conjurar elementales menores',type:minor.element??'Fuego',count:2+slot-4,sides:8});}

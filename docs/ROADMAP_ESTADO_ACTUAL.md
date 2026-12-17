@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 169 · 17/12/2026
+## Estado al paso 171 · 17/12/2026
 
-Base publicada: paso 168, commit `4759129a0d7f823833c88923b9019b5e4e27e849`. CI completada con éxito (50029051479). Paso 168 aceptado; paso 169 pendiente de validación local.
+Base: ZIP de main aportado por el usuario con el paso 170. Pícaro aceptado por el usuario; paso 171 preparado, pendiente de validación local y publicación.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -15,8 +15,9 @@ Base publicada: paso 168, commit `4759129a0d7f823833c88923b9019b5e4e27e849`. CI 
 | Monje | 1–20 | Guerrero de la Mano Abierta |
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
 | Bárbaro | 1–20 (auditado y publicado) | Senda del Berserker |
-| Pícaro | 1–20 (pendiente de auditoría) | Ladrón |
-| Bardo, Clérigo, Explorador y Hechicero | Pendiente | Pendiente |
+| Pícaro | 1–20 (auditoría paso 170 aceptada) | Ladrón |
+| Explorador | 1 (paso 171 pendiente de aceptación) | Cazador (previsto nivel 3) |
+| Bardo, Clérigo y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
 
@@ -52,6 +53,8 @@ Base publicada: paso 168, commit `4759129a0d7f823833c88923b9019b5e4e27e849`. CI 
 - [Paso 167](implementation/PASO_167_PICARO_NIVELES_14_16.md): Golpes arteros (tres nuevos efectos con costes 2, 6 y 3 dados), Mente escurridiza, Ataque furtivo 8d6 y quinta mejora o dote.
 - [Paso 168](implementation/PASO_168_PICARO_NIVELES_17_19.md): competencia +6, Reflejos de ladrón, Escurridizo, Ataque furtivo 10d6 y beneficio épico o dote alternativa.
 - [Paso 169](implementation/PASO_169_PICARO_NIVEL_20.md): nivel 20, Golpe de suerte; presentación estable de resistencias e inmunidades, Escurridizo solo en Rasgos.
+- [Paso 170](implementation/PASO_170_AUDITORIA_PICARO.md): auditoría integral de Pícaro/Ladrón y simplificación de Recursos.
+- [Paso 171](implementation/PASO_171_EXPLORADOR_NIVEL_1.md): nueva clase, Enemigo predilecto, magia, maestrías y guardado 10.
 - Siguiente propuesta: auditoría integral del Pícaro.
 
 ## Prioridades sin cambios
@@ -155,3 +158,7 @@ Paso 167 aceptado y publicado; CI 50026079877 satisfactoria. 13 casos nuevos y 1
 ## Aceptación del paso 169
 
 Paso 168 aceptado; base publicada verificada. Se mantiene el esquema 9. Las 14 pruebas nuevas superadas, 130 del Pícaro y 1.911 casos totales mediante ejecutor compatible con Vitest; tipado estricto del motor. Prueba de diseño aislada en Chromium usando CSS real y marcado equivalente al módulo, a 360, 460, 700, 1024 y 1440 px: ninguna salida horizontal ni cambios de dimensiones o posición al pasar de 0 a 11 o a 27 protecciones; desplazamiento interno únicamente para listas extensas. Pendientes: `pnpm lint`, `pnpm test`, `pnpm build`, revisión de la aplicación completa y persistencia real. No se ha modificado GitHub.
+
+## Aceptación del paso 171
+
+Pendiente. Base del usuario: ZIP de main con paso 170. El siguiente desarrollo será nivel 2 del Explorador (Explorador hábil y estilo de combate). Se conserva el hito de auditoría integral por clase.
