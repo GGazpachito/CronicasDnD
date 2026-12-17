@@ -12,7 +12,7 @@ export default function CreatePage(){
     <Link className="front-action-card" href="/monk?new=1"><span className="front-action-symbol" aria-hidden="true">✊</span><h2>Monje</h2><p>Progresión de niveles 1 a 20 y Guerrero de la Mano Abierta desde nivel 3.</p><strong>Crear Monje</strong></Link>
     <Link className="front-action-card" href="/barbarian?new=1"><span className="front-action-symbol" aria-hidden="true">⚒</span><h2>Bárbaro</h2><p>Niveles 1–20: Senda del Berserker, Poder indomable y Campeón primigenio.</p><strong>Crear Bárbaro</strong></Link>
     <Link className="front-action-card" href="/paladin?new=1"><span className="front-action-symbol" aria-hidden="true">✦</span><h2>Paladín</h2><p>Niveles 1–20: Imposición de manos, conjuros, Juramento de Devoción, Corcel fiel, auras, Golpes radiantes, Toque restaurador, Castigo de protección y Halo sagrado.</p><strong>Crear Paladín</strong></Link>
-    <Link className="front-action-card" href="/rogue?new=1"><span className="front-action-symbol" aria-hidden="true">♠</span><h2>Pícaro</h2><p>Niveles 1–16: Pericia, Ataque furtivo, Ladrón, Golpes arteros, Mente escurridiza y Uso de objetos mágicos.</p><strong>Crear Pícaro</strong></Link>
+    <Link className="front-action-card" href="/rogue?new=1"><span className="front-action-symbol" aria-hidden="true">♠</span><h2>Pícaro</h2><p>Niveles 1–19: Pericia, Ataque furtivo, Ladrón, Golpes arteros, Reflejos de ladrón, Escurridizo y beneficio épico.</p><strong>Crear Pícaro</strong></Link>
    </div>
   </div>
  </main>;
