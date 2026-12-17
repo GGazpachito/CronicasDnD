@@ -92,3 +92,6 @@ export function d20WithMinimumDie(result:D20Result,minimum:number){
  const effectiveDie=Math.max(result.chosen,minimum);
  return {effectiveDie,total:effectiveDie+result.modifier,applied:effectiveDie!==result.chosen};
 }
+
+/** Corrección opcional de una prueba fallida, confirmada por el jugador. No relanza dados. */
+export type D20Correction=Readonly<{label:string;available:boolean;apply:(chosen:number,modifier:number)=>number}>;

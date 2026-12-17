@@ -3,7 +3,7 @@ import {isSpellAttackEffect,spellHitDamage,rollSpellHitDamage,type SpellAttackEf
 import {useSpellAttackEffects,SpellAttackEffectControl,SpellHitOptions,hitEffects} from './SpellAttackEffects';
 import {parseSpellDice} from '../../../../packages/rules-engine/src/spell-dice';
 import {useState} from 'react';
-import {rollD20,type D20Mode} from '../../../../packages/rules-engine/src/d20';
+import {rollD20,type D20Mode,type D20Result,type D20Correction} from '../../../../packages/rules-engine/src/d20';
 import {rollSpellDice,rollSpellDamage} from '../../../../packages/rules-engine/src/spell-dice';
 import {spellDiceForCharacter,spellRangeFeetForCharacter,type WizardSpellRule} from '../../../../packages/rules-engine/src/wizard-spell-details';
 
@@ -15,10 +15,11 @@ function presentDuration(value:string){return value.replace(/Concentration/gi,'C
  * El componente compartido no necesita conocer qué clase concede el efecto.
  */
 export type SpellRollAdjustments=Readonly<{damageBonus?:number;damageBonusLabel?:string;healingBonus?:number;healingBonusLabel?:string;rangeFeet?:number;rangeLabel?:string;notes?:readonly string[]}>;
-export type WizardSpellDetailsProps=Readonly<{spell:WizardSpellRule;characterLevel:number;spellAttackBonus:number;mode:D20Mode;showTitle?:boolean;readOnly?:boolean;adjustments?:SpellRollAdjustments}>;
+export type WizardSpellDetailsProps=Readonly<{spell:WizardSpellRule;characterLevel:number;spellAttackBonus:number;mode:D20Mode;showTitle?:boolean;readOnly?:boolean;adjustments?:SpellRollAdjustments;d20Correction?:D20Correction}>;
 /** Un mismo desplegable con reglas y tiradas para el asistente y la pestaña Hechizos. */
-export default function WizardSpellDetails({spell,characterLevel,spellAttackBonus,mode,showTitle=false,readOnly=false,adjustments}:WizardSpellDetailsProps){
+export default function WizardSpellDetails({spell,characterLevel,spellAttackBonus,mode,showTitle=false,readOnly=false,adjustments,d20Correction}:WizardSpellDetailsProps){
  const [result,setResult]=useState('');
+ const [lastAttack,setLastAttack]=useState<D20Result|null>(null);
  const controller=useSpellAttackEffects();const effects=controller?.effects??{};
  const isEffect=isSpellAttackEffect(spell.id);
  const [omitted,setOmitted]=useState<SpellAttackEffectId[]>([]);
@@ -30,8 +31,8 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
  const activeHitEffects=hitEffects(effects,omitted);
  const hasRiders=spellHitDamage(effects,'spell').length>0;
  const scaledRange=spellRangeFeetForCharacter(spell,characterLevel);
- function rollAttack(){try{const r=rollD20(spellAttackBonus,mode);setResult(`Ataque mágico: ${r.dice.join(' / ')} ${spellAttackBonus>=0?'+':'−'} ${Math.abs(spellAttackBonus)} = ${r.total}`);}catch(e){setResult(e instanceof Error?e.message:'Error de tirada');}}
- function rollDice(formula:string,label:string,damageRoll:boolean,healingRoll:boolean){try{
+ function rollAttack(){try{setLastAttack(null);const r=rollD20(spellAttackBonus,mode);setLastAttack(r);setResult(`Ataque mágico: ${r.dice.join(' / ')} ${spellAttackBonus>=0?'+':'−'} ${Math.abs(spellAttackBonus)} = ${r.total}`);}catch(e){setResult(e instanceof Error?e.message:'Error de tirada');}}
+ function rollDice(formula:string,label:string,damageRoll:boolean,healingRoll:boolean){try{setLastAttack(null);
   const bonus=damageRoll?(adjustments?.damageBonus??0):healingRoll?(adjustments?.healingBonus??0):0;
   const onHit=damageRoll&&hitEligible;
   const parsed=onHit&&critical?parseSpellDice(formula):undefined;
@@ -71,6 +72,7 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
    </div>}
    {adjustments?.notes&&adjustments.notes.length>0&&<div className="muted-note" aria-label="Reglas de los modificadores aplicados"><strong>Modificadores aplicados:</strong><ul>{adjustments.notes.map((note,index)=><li key={`${spell.id}-inv-${index}`}>{note}</li>)}</ul></div>}
    {result&&<output className="wizard-spell-result" aria-live="polite">{result}</output>}
+   {!readOnly&&lastAttack&&lastAttack.chosen<20&&d20Correction?.available&&<button type="button" className="overview-roll-button" onClick={()=>{try{const total=d20Correction.apply(lastAttack.chosen,lastAttack.modifier);setResult(`${d20Correction.label}: dado original ${lastAttack.chosen} (${lastAttack.dice.join(' / ')}) → 20; total ${total}. Impacto crítico.`);setCritical(true);setLastAttack(null);}catch(e){setResult(e instanceof Error?e.message:'No se pudo aplicar la corrección');}}}>{d20Correction.label} (si fallaste)</button>}
    <p className="muted-note">Resumen de consulta del SRD 5.2.1. Para condiciones, escalados y excepciones no resumidos, consulta la regla completa del SRD. {readOnly?'Las tiradas se realizan desde la hoja de cada personaje.':'Las tiradas no gastan ranuras ni aplican efectos automáticamente.'}</p>
   </div>
  </details>;

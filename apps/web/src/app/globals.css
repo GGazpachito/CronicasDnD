@@ -1218,3 +1218,17 @@
 .rogue-cunning-strike p{margin:0;line-height:1.4;font-size:.81rem}
 @media(max-width:590px){.level-wizard-summary>.level-wizard-section{padding:12px;gap:12px}.level-wizard-summary .level-wizard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.level-wizard-summary .level-wizard-stat{padding:10px}.level-wizard-summary .level-wizard-stat>strong{font-size:1rem}}
 @media(max-width:360px){.level-wizard-summary .level-wizard-stats{grid-template-columns:1fr}}
+
+/* Paso 169: defensas compactas, sin la regla nowrap de las filas de tiradas.
+   El exceso vertical se desplaza dentro del módulo, nunca en la cuadrícula. */
+.overview-defenses{min-width:0;max-width:100%;overflow:hidden;container-type:inline-size}
+.overview-defenses h3{overflow-wrap:anywhere;line-height:1.2}
+.overview-defenses-list{margin-top:8px;height:116px;max-height:116px;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding-right:3px;display:grid;align-content:start;gap:6px;outline-offset:2px}
+.overview-defense-group{min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.overview-defense-group+ .overview-defense-group{border-top:1px solid var(--line);padding-top:5px}
+.overview-defense-group>span{display:block;color:var(--muted);font-size:11px;font-weight:650}
+.overview-defense-group>p{margin:2px 0 0;color:#f7e0ac;font-size:12px;font-weight:650;white-space:normal;overflow-wrap:anywhere}
+.overview-defenses-list.is-dense{gap:4px}
+.overview-defenses-list.is-dense .overview-defense-group>p{font-size:11px;line-height:1.25}
+.overview-defense-source{color:var(--muted);font-size:10px;line-height:1.3;margin:0;overflow-wrap:anywhere}
+@container (max-width:160px){.overview-defenses h3{font-size:14px}.overview-defense-group>p{font-size:11px}}

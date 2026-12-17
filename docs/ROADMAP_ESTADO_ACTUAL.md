@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 168 · 17/12/2026
+## Estado al paso 169 · 17/12/2026
 
-Base publicada: paso 167, commit `abd4456cedade046df8ca50cb7f086eeac9fc297`. CI completada con éxito (50026079877). Paso 167 aceptado; paso 168 pendiente de validación local.
+Base publicada: paso 168, commit `4759129a0d7f823833c88923b9019b5e4e27e849`. CI completada con éxito (50029051479). Paso 168 aceptado; paso 169 pendiente de validación local.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -15,7 +15,7 @@ Base publicada: paso 167, commit `abd4456cedade046df8ca50cb7f086eeac9fc297`. CI 
 | Monje | 1–20 | Guerrero de la Mano Abierta |
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
 | Bárbaro | 1–20 (auditado y publicado) | Senda del Berserker |
-| Pícaro | 1–19 | Ladrón |
+| Pícaro | 1–20 (pendiente de auditoría) | Ladrón |
 | Bardo, Clérigo, Explorador y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -51,7 +51,8 @@ Base publicada: paso 167, commit `abd4456cedade046df8ca50cb7f086eeac9fc297`. CI 
 - [Paso 166](implementation/PASO_166_PICARO_NIVELES_11_13.md): Golpe astuto con hasta dos efectos, mejora o dote de nivel 12, competencia +5, Ataque furtivo 7d6 y Uso de objetos mágicos del Ladrón.
 - [Paso 167](implementation/PASO_167_PICARO_NIVELES_14_16.md): Golpes arteros (tres nuevos efectos con costes 2, 6 y 3 dados), Mente escurridiza, Ataque furtivo 8d6 y quinta mejora o dote.
 - [Paso 168](implementation/PASO_168_PICARO_NIVELES_17_19.md): competencia +6, Reflejos de ladrón, Escurridizo, Ataque furtivo 10d6 y beneficio épico o dote alternativa.
-- Siguiente propuesta: nivel 20, Golpe de suerte; auditoría integral después.
+- [Paso 169](implementation/PASO_169_PICARO_NIVEL_20.md): nivel 20, Golpe de suerte; presentación estable de resistencias e inmunidades, Escurridizo solo en Rasgos.
+- Siguiente propuesta: auditoría integral del Pícaro.
 
 ## Prioridades sin cambios
 
@@ -150,3 +151,7 @@ Paso 166 aceptado y publicado; CI 50022774034 satisfactoria. 13 casos nuevos y 1
 ## Aceptación del paso 168
 
 Paso 167 aceptado y publicado; CI 50026079877 satisfactoria. 13 casos nuevos y 1884 anteriores (1897) superados con ejecutor compatible con aserciones de Vitest y código interno real; tipado estricto del motor superado. Pendientes Vitest original, ESLint, build web, validación visual y persistencia real. Esquema 9 sin migración. Reflejos de ladrón muestra la iniciativa original menos 10; los turnos y Escurridizo se gestionan en mesa. Beneficios épicos con estado compatible y limpieza al descender. No se ha modificado GitHub.
+
+## Aceptación del paso 169
+
+Paso 168 aceptado; base publicada verificada. Se mantiene el esquema 9. Las 14 pruebas nuevas superadas, 130 del Pícaro y 1.911 casos totales mediante ejecutor compatible con Vitest; tipado estricto del motor. Prueba de diseño aislada en Chromium usando CSS real y marcado equivalente al módulo, a 360, 460, 700, 1024 y 1440 px: ninguna salida horizontal ni cambios de dimensiones o posición al pasar de 0 a 11 o a 27 protecciones; desplazamiento interno únicamente para listas extensas. Pendientes: `pnpm lint`, `pnpm test`, `pnpm build`, revisión de la aplicación completa y persistencia real. No se ha modificado GitHub.

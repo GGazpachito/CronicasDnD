@@ -8,7 +8,7 @@ import type {D20Mode,D20Result} from '../../../../packages/rules-engine/src/d20'
 export type WeaponRollCard=Readonly<{
  label:string;kind:'attack'|'damage';dice:readonly number[];bonus:number;total:number;
  formula:string;note?:string;critical?:boolean;fixedDamage?:number;
- chosen?:number;mode?:D20Mode;
+ chosen?:number;mode?:D20Mode;effectiveDie?:number;
 }>;
 const signed=(value:number)=>value>=0?`+${value}`:String(value);
 export function weaponAttackCard(label:string,result:D20Result):WeaponRollCard{
@@ -25,6 +25,6 @@ export function WeaponRollCards({rolls}:{rolls:readonly WeaponRollCard[]}){
    {roll.dice.length>0?<div className="overview-roll-dice">{roll.dice.map((die,dieIndex)=><span key={dieIndex} className={`overview-die${roll.kind==='damage'||die===roll.chosen?' is-chosen':''}`}>{die}</span>)}</div>:<span className="overview-roll-fixed">{roll.fixedDamage??0} fijo</span>}
    <div className="overview-roll-formula">{roll.fixedDamage?`${signed(roll.fixedDamage)} `:''}{signed(roll.bonus)} <span aria-hidden="true">=</span> <strong>{roll.total}</strong></div>
   </div>
-  <small>{roll.dice.length?roll.dice.join(' + '):String(roll.fixedDamage??0)} {roll.fixedDamage&&roll.dice.length?`+ ${roll.fixedDamage} `:''}{signed(roll.bonus)} = {roll.total}{roll.note?` · ${roll.note}`:''}</small>
+  <small>{roll.effectiveDie!==undefined?`Dado efectivo ${roll.effectiveDie}`:roll.dice.length?roll.dice.join(' + '):String(roll.fixedDamage??0)} {roll.fixedDamage&&roll.dice.length?`+ ${roll.fixedDamage} `:''}{signed(roll.bonus)} = {roll.total}{roll.note?` · ${roll.note}`:''}</small>
  </article>)}</output>;
 }
