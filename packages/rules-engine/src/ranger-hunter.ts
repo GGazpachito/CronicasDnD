@@ -15,3 +15,13 @@ export function rollHunterColossusDamage(sheet:CalculatedRanger,weapon:SheetAtta
  if(sheet.subclass!=='hunter'||sheet.hunterPrey!=='colossus_slayer'||weapon==='unarmed'||!Object.hasOwn(WEAPON_STATS,weapon)||typeof damageType!=='string'||!damageType.trim())throw new RangeError('Matador de colosos requiere un impacto con arma y la opción activa');
  return rollAttackDamagePart({type:damageType,count:1,sides:8,bonus:0,fixed:0},critical,draw);
 }
+
+/** Tácticas defensivas: circunstancias de ataques enemigos, no resistencia ni CA. */
+export const HUNTER_DEFENSE={
+ escape_the_horde:{name:'Escapar de la horda',description:'Los ataques de oportunidad contra ti tienen desventaja.'},
+ multiattack_defense:{name:'Defensa contra ataques múltiples',description:'Cuando una criatura te impacta con una tirada de ataque, esa criatura tiene desventaja en todas las demás tiradas de ataque contra ti durante ese turno.'},
+} as const;
+export type HunterDefense=keyof typeof HUNTER_DEFENSE;
+export function validateHunterDefense(value:unknown):HunterDefense{
+ if(typeof value!=='string'||!Object.hasOwn(HUNTER_DEFENSE,value))throw new RangeError('Elige una opción válida de Tácticas defensivas');return value as HunterDefense;
+}

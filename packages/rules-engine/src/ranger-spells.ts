@@ -10,3 +10,6 @@ export const RANGER_FIRST_LEVEL_RULES:readonly WizardSpellRule[]=[
 /** SRD 5.2.1 p. 60. Fichas existentes reutilizadas salvo Silencio. */
 export const RANGER_LEVEL_TWO_IDS=['aid','animal_messenger','barkskin','darkvision','enhance_ability','find_traps','gust_of_wind','lesser_restoration','locate_animals_or_plants','locate_object','magic_weapon','pass_without_trace','protection_from_poison','silence','spike_growth'] as const;
 export const RANGER_SECOND_LEVEL_RULES:readonly WizardSpellRule[]=[{id:'silence',name:'Silencio',level:2,school:'illusion',castingTime:'Acción o ritual',range:'120 pies',components:'V, S',duration:'Concentración, hasta 10 minutos',ritual:true,description:'Esfera de 20 pies de radio: ningún sonido puede originarse en su interior ni atravesarla. Las criaturas y objetos completamente dentro son inmunes al daño de trueno; las criaturas quedan Ensordecidas y no pueden lanzar conjuros con componente verbal. Resuelve posición y concentración en mesa.',attack:false,rolls:[],cantripScales:false}];
+
+/** SRD 5.2.1 p. 60. Todas las fichas ya existen en el catálogo maestro. */
+export const RANGER_LEVEL_THREE_IDS=['conjure_animals','daylight','dispel_magic','meld_into_stone','nondetection','plant_growth','protection_from_energy','revivify','speak_with_plants','water_breathing','water_walk','wind_wall'] as const;

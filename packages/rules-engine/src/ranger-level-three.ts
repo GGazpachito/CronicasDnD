@@ -3,7 +3,7 @@ import {calculateRanger,validateRangerState,reconcileRangerEditedState,makeRange
 import {appendLevelHitPointRoll,trimLevelHitPointRolls} from './level-hit-points';
 import {previewRangerLevelDown as previewLevelTwo} from './ranger-level-two';
 import {RANGER_SUBCLASS} from './ranger-progression';
-import {validateHunterPrey,HUNTER_PREY,type HunterPrey} from './ranger-hunter';
+import {validateHunterPrey,HUNTER_PREY,type HunterPrey,validateHunterDefense,type HunterDefense} from './ranger-hunter';
 import {validateRangerStyle} from './ranger-styles';
 import type {WeaponId} from './martial';
 export type RangerLevelThreeChoice=Readonly<{hitDieRoll:number;hunterPrey:HunterPrey;preparedIds:readonly string[];druidicCantripIds?:readonly string[]}>;
@@ -26,12 +26,12 @@ export function previewRangerProgressionDown(input:GuidedRangerInput,state:Range
  const next=lowerRangerToLevelTwo(input,state),before=calculateRanger(input),after=calculateRanger(next.input);
  return {className:'Explorador' as const,fromLevel:3,toLevel:2,lost:[{title:'Cazador',description:'Se retiran Conocimiento del cazador y Presa del cazador ('+HUNTER_PREY[input.hunterPrey!].name+').'},{title:'Conjuros',description:'Se restaura la selección ordinaria de nivel 2 y se pierde un espacio de nivel 1.'}],changes:[{title:'PG máximos',description:`${before.maximumHitPoints} → ${after.maximumHitPoints}`},{title:'PG actuales',description:`${state.hitPointsCurrent} → ${next.state.hitPointsCurrent}`},{title:'Espacios disponibles',description:`${state.spellSlotsRemaining}/${before.slotMaximum} → ${next.state.spellSlotsRemaining}/${after.slotMaximum}`},{title:'Dados de golpe',description:'3d10 → 2d10'}],preserved:['Origen, Pericia, idiomas, estilo, equipo, compañeros, maestrías, PG temporales y usos de Enemigo predilecto.','Se conserva el daño sufrido y los espacios gastados, limitados al nuevo máximo.'],snapshot:makeRangerSnapshot(next.input,next.state)};
 }
-function restPrey(input:GuidedRangerInput,prey?:HunterPrey):GuidedRangerInput{
- if(prey===undefined)return input;if(input.level<3||input.subclass!=='hunter')throw new RangeError('Presa del cazador no disponible');return {...input,hunterPrey:validateHunterPrey(prey)};
+function restPrey(input:GuidedRangerInput,prey?:HunterPrey,defense?:HunterDefense):GuidedRangerInput{
+ if(prey!==undefined&&(input.level<3||input.subclass!=='hunter'))throw new RangeError('Presa del cazador no disponible');if(defense!==undefined&&input.level<7)throw new RangeError('Tácticas defensivas no disponibles');return {...input,...(prey!==undefined?{hunterPrey:validateHunterPrey(prey)}:{}),...(defense!==undefined?{hunterDefense:validateHunterDefense(defense)}:{})};
 }
-export function shortRestRangerHunter(input:GuidedRangerInput,state:RangerState,prey?:HunterPrey){
- const recovered=shortRestRanger(input,state),next=restPrey(input,prey);return {input:next,state:validateRangerState(next,recovered)};
+export function shortRestRangerHunter(input:GuidedRangerInput,state:RangerState,prey?:HunterPrey,defense?:HunterDefense){
+ const recovered=shortRestRanger(input,state),next=restPrey(input,prey,defense);return {input:next,state:validateRangerState(next,recovered)};
 }
-export function longRestRangerHunter(input:GuidedRangerInput,state:RangerState,masteries?:readonly WeaponId[],prey?:HunterPrey){
- validateRangerState(input,state);return longRestRanger(restPrey(input,prey),state,masteries);
+export function longRestRangerHunter(input:GuidedRangerInput,state:RangerState,masteries?:readonly WeaponId[],prey?:HunterPrey,defense?:HunterDefense){
+ validateRangerState(input,state);return longRestRanger(restPrey(input,prey,defense),state,masteries);
 }
