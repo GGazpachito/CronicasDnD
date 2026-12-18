@@ -220,3 +220,7 @@ Paso 185 aceptado. [Paso 186](implementation/PASO_186_CLERIGO_NIVELES_13_15.md):
 ## Paso 187 · Clérigo niveles 16–18
 
 Paso 186 aceptado. [Paso 187](implementation/PASO_187_CLERIGO_NIVELES_16_18.md): cuarta mejora o dote, competencia +6, Curación suprema (máximo de los dados de curación de conjuros y Canalizar divinidad), conjuros y espacio de nivel 9, cuarto uso de Canalizar divinidad y Chispa divina 4d8 + SAB en nivel 18. Conserva el contador manual de Intervención divina, los diez preparados de dominio y el esquema 11. Suite de 2.274 pruebas, ESLint, TypeScript, build y SSR superados; comprobación visual interactiva y persistencia real pendientes. Siguiente propuesta: niveles 19–20.
+
+## Paso 188 · Clérigo niveles 19–20
+
+Paso 187 aceptado. [Paso 188](implementation/PASO_188_CLERIGO_NIVELES_19_20.md): elección de beneficio épico u otra dote, 21/22 preparados ordinarios y segundos espacios de nivel 6/7. Intervención divina superior permite registrar el uso con Deseo y los 2d4 descansos largos que deben transcurrir antes de recuperar el mismo contador, sin selector de conjuros ni espacio consumido. Conserva el esquema 11. Niveles 1–20 implementados; próxima propuesta: auditoría integral del Clérigo y su Dominio de la Vida.

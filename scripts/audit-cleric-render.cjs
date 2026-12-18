@@ -172,3 +172,36 @@ for(const r of [sixteen,seventeen,eighteen]){
 }
 const wizard16=renderToStaticMarkup(h(component('ClericLevelUpWizard').default,{input:fifteen.input,state:fifteen.state,onClose:()=>{},onConfirm:()=>{}}));
 assert(wizard16.includes('Cuarta mejora de característica o dote'));assert(wizard16.includes('level-wizard-milestones'));
+const upFinal=(previous,choice={})=>progression.advanceClericLevel(previous.input,previous.state,{hitDieRoll:5,cantripIds:previous.input.cantripIds,preparedIds:progression.defaultClericNextPrepared(previous.input),...choice});
+const nineteen=upFinal(eighteen,{epicBoon:{id:'fate',ability:'constitution'}}),twenty=upFinal(nineteen);
+for(const r of [eighteen,nineteen]){
+ const wizard=renderToStaticMarkup(h(component('ClericLevelUpWizard').default,{input:r.input,state:r.state,onClose:()=>{},onConfirm:()=>{}}));
+ assert(wizard.includes('level-wizard-milestones'));assert(wizard.includes('Subir al nivel '+(r.input.level+1)));assert(wizard.includes(r.input.level===18?'Beneficio épico o dote':'Intervención divina superior'));
+}
+for(const r of [nineteen,twenty]){
+ const sheet=cleric.calculateCleric(r.input);
+ const library=render(h(component('ClericSpellLibrary').default,{input:r.input,sheet,mode:'normal',onPrepared:()=>{},onBlessedHealing:()=>true}));
+ assert(library.includes('Curación · 2d8 +8 · máximo 24 PG'));assert(library.includes('Nivel 9'));
+ const counter=render(h(component('ClericDivineIntervention').default,{available:1,greater:r.input.level===20,onCorrect:()=>{},onWish:()=>null,onWishCorrect:()=>{}}));
+ assert(!counter.includes('<select'));assert(!counter.includes('<details'));assert(counter.includes('Registrar uso con Deseo')===(r.input.level===20));assert(counter.includes('1/1 uso · descanso largo'));
+ const epic=render(h(component('ClericEpicBoonPanel').default,{input:r.input,sheet,state:r.state,onChange:()=>{}}));
+ assert(epic.includes('Destino · tirar 2d4'));
+ console.log('SSR Clérigo nivel '+r.input.level+': beneficio, conjuros, contador simple y recuperación correcta');
+}
+const wish=cleric.registerClericWish(twenty.input,twenty.state,()=>4);
+const cooldownMarkup=render(h(component('ClericDivineIntervention').default,{available:0,greater:true,cooldown:wish.total,onWishCorrect:()=>{}}));
+assert(cooldownMarkup.includes('0/1 uso · faltan 8 descansos largos'));assert(cooldownMarkup.includes('−1 descanso'));assert(!cooldownMarkup.includes('Registrar uso con Deseo'));assert(!cooldownMarkup.includes('<select'));
+const wishCard=component('ClericDivineIntervention').clericWishRollCard(wish);
+const fateCard=component('ClericEpicBoonPanel').clericFateRollCard(cleric.rollClericEpicFate(twenty.input,twenty.state,()=>3));
+const recall=upFinal(eighteen,{epicBoon:{id:'spell_recall',ability:'wisdom'}});
+const recallCard=component('ClericEpicBoonPanel').clericRecallRollCard(cleric.rollClericSpellRecall(recall.input,3,()=>3));
+for(const [card,total] of [[wishCard,8],[fateCard,6],[recallCard,3]]){
+ const cards=render(h(component('WeaponRollCards').WeaponRollCards,{rolls:[card]}));
+ assert(cards.includes('overview-dice-card'));assert(cards.includes('>'+total+'<'));
+}
+const night=upFinal(eighteen,{epicBoon:{id:'night_spirit',ability:'wisdom'}}),nightState=cleric.setClericEpicFlag(night.input,night.state,'epicNightDark',true),nightSheet=cleric.calculateCleric(night.input,nightState);
+const defense=render(h(component('SharedDefensesPanel').default,{damageResistances:nightSheet.damageResistances,damageImmunities:nightSheet.damageImmunities,conditionImmunities:nightSheet.conditionImmunities}));
+assert(defense.includes('overview-defenses-list is-dense'));assert(!defense.includes('Psíquico'));assert(defense.includes('Contundente'));
+const waitPanel=render(h(component('ClericResources').default,{input:twenty.input,state:wish.state,onShortRest:()=>{},onLongRest:()=>true,onWishCorrect:()=>{}}));
+assert(waitPanel.includes('faltan 8 descansos largos'));assert(waitPanel.includes('Curación máxima: 37 PG'));
+console.log('SSR final Clérigo: espera de Deseo, tarjetas de 2d4/1d4 y resistencias densas correctas');
