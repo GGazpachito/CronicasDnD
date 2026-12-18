@@ -88,3 +88,10 @@ export * from './ranger-level-thirteen-fifteen';
 export * from './ranger-level-sixteen-eighteen';
 
 export * from './ranger-level-nineteen-twenty';
+
+export * from './cleric';
+export * from './cleric-inventory';
+export * from './cleric-spells';
+
+export * from './cleric-progression';
+export * from './cleric-level-two-three';

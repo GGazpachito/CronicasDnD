@@ -191,3 +191,12 @@ Paso 178 aceptado. [Paso 179](implementation/PASO_179_EXPLORADOR_NIVELES_19_20.m
 ## Paso 180 · Auditoría integral del Explorador
 
 Paso 179 aceptado. [Paso 180](implementation/PASO_180_AUDITORIA_EXPLORADOR.md): revisión de los veinte niveles y los 48 conjuros SRD, recorrido completo de ascensos/descensos, guardado JSON y correcciones en descanso, conjuros, Presa superior, historial y Recursos. 37 pruebas nuevas y 2.121 totales superadas (Vitest real), ESLint, TypeScript, build y SSR correctos. Pendiente navegador, persistencia real y CI local/remota del usuario. Mantiene esquema 10 y Agotamiento compartido. Siguiente clase pendiente de elección (Bardo, Clérigo o Hechicero); auditoría del Paladín sigue aplazada.
+
+
+## Paso 181 · Clérigo nivel 1
+
+Paso 180 aceptado. [Paso 181](implementation/PASO_181_CLERIGO_NIVEL_1.md): Clérigo nivel 1, Orden divina, magia de Sabiduría, inventario, descansos, origen, Agotamiento y guardado esquema 11. Próximo: Canalizar divinidad (nivel 2) y Dominio de la Vida (nivel 3). Pendiente comprobación local.
+
+## Paso 182 · Clérigo niveles 2–3
+
+Paso 181 aceptado. [Paso 182](implementation/PASO_182_CLERIGO_NIVELES_2_3.md): selector de Orden divina compacto, Canalizar divinidad (Chispa divina, Expulsar muertos vivientes y Preservar vida), Dominio de la Vida, Discípulo de la Vida, 17 conjuros de nivel 2 y espacios correspondientes. Subidas y bajadas adyacentes con historial de preparados, esquema 11 compatible. Pendiente aceptación local y comprobación visual. Siguiente propuesta: niveles 4–6.

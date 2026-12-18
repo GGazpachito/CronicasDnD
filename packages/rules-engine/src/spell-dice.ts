@@ -31,3 +31,15 @@ export function rollSpellDamage(formula:string,bonus:number,draw:(sides:number)=
  const rolled=rollSpellDice(formula,draw);
  return {...rolled,total:Math.max(0,rolled.total+bonus)};
 }
+
+/** Selección explícita del espacio usado para una tirada; 0 indica lanzamiento sin espacio.
+ * No modifica ni consume los recursos persistentes. Se usa solo cuando el adaptador
+ * de clase indica un escalado de dados por nivel superior.
+ */
+export function spellFormulaForSlot(formula:string,baseLevel:number,slotLevel:number,extraDicePerLevel:number){
+ if(!Number.isInteger(baseLevel)||baseLevel<1||!Number.isInteger(slotLevel)||slotLevel<0||(slotLevel>0&&slotLevel<baseLevel)||!Number.isInteger(extraDicePerLevel)||extraDicePerLevel<0)throw new RangeError('Nivel de espacio inválido');
+ if(slotLevel===0||slotLevel===baseLevel||extraDicePerLevel===0)return formula;
+ const parsed=parseSpellDice(formula),count=parsed.count+(slotLevel-baseLevel)*extraDicePerLevel;
+ if(count>80)throw new RangeError('Fórmula demasiado grande');
+ return `${count}d${parsed.sides}${parsed.modifier===0?'':parsed.modifier>0?'+'+parsed.modifier:String(parsed.modifier)}`;
+}

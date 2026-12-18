@@ -1,7 +1,7 @@
 'use client';
 import {isSpellAttackEffect,spellHitDamage,rollSpellHitDamage,rollSuperiorMarkedDamage,type SpellAttackEffectId} from '../../../../packages/rules-engine/src/spell-attack-effects';
 import {useSpellAttackEffects,SpellAttackEffectControl,SpellHitOptions,hitEffects} from './SpellAttackEffects';
-import {parseSpellDice} from '../../../../packages/rules-engine/src/spell-dice';
+import {parseSpellDice,spellFormulaForSlot} from '../../../../packages/rules-engine/src/spell-dice';
 import {useState} from 'react';
 import {rollD20,type D20Mode,type D20Result,type D20Correction} from '../../../../packages/rules-engine/src/d20';
 import {rollSpellDice,rollSpellDamage} from '../../../../packages/rules-engine/src/spell-dice';
@@ -14,11 +14,18 @@ function presentDuration(value:string){return value.replace(/Concentration/gi,'C
 /** Ajustes pasivos opcionales aportados por la clase o un módulo.
  * El componente compartido no necesita conocer qué clase concede el efecto.
  */
-export type SpellRollAdjustments=Readonly<{damageBonus?:number;damageBonusLabel?:string;healingBonus?:number;healingBonusLabel?:string;rangeFeet?:number;rangeLabel?:string;notes?:readonly string[]}>;
+export type SpellRollAdjustments=Readonly<{damageBonus?:number;damageBonusLabel?:string;healingBonus?:number;healingBonusLabel?:string;rangeFeet?:number;rangeLabel?:string;notes?:readonly string[];slotCasting?:Readonly<{maxLevel:number;extraDicePerLevel:number;allowFreeCast?:boolean;freeSpellAttackBonus?:number;freeHealingBonus?:number;freeHealingBonusLabel?:string;healingSlotBonusBase?:number;healingSlotBonusLabel?:string}>}>;
 export type WizardSpellDetailsProps=Readonly<{spell:WizardSpellRule;characterLevel:number;spellAttackBonus:number;mode:D20Mode;showTitle?:boolean;readOnly?:boolean;adjustments?:SpellRollAdjustments;d20Correction?:D20Correction}>;
 /** Un mismo desplegable con reglas y tiradas para el asistente y la pestaña Hechizos. */
 export default function WizardSpellDetails({spell,characterLevel,spellAttackBonus,mode,showTitle=false,readOnly=false,adjustments,d20Correction}:WizardSpellDetailsProps){
  const [result,setResult]=useState('');
+ const [chosenSlotLevel,setChosenSlotLevel]=useState(spell.level);
+ const slotCasting=adjustments?.slotCasting,slotLevel=slotCasting?(chosenSlotLevel===0&&slotCasting.allowFreeCast?0:Math.max(spell.level,Math.min(slotCasting.maxLevel,chosenSlotLevel))):spell.level;
+ const slotHealingBonus=slotCasting?.healingSlotBonusBase!==undefined&&slotLevel>0?slotCasting.healingSlotBonusBase+slotLevel:0;
+ const baseHealingBonus=slotCasting&&slotLevel===0&&slotCasting.freeHealingBonus!==undefined?slotCasting.freeHealingBonus:adjustments?.healingBonus??0;
+ const actualSpellAttackBonus=slotCasting&&slotLevel===0&&slotCasting.freeSpellAttackBonus!==undefined?slotCasting.freeSpellAttackBonus:spellAttackBonus;
+ const healingBonus=baseHealingBonus+slotHealingBonus;
+ const healingLabel=[baseHealingBonus?(slotCasting&&slotLevel===0&&slotCasting.freeHealingBonusLabel?slotCasting.freeHealingBonusLabel:adjustments?.healingBonusLabel??'Característica mágica'):'',slotHealingBonus?slotCasting?.healingSlotBonusLabel??'Rasgo de clase':''].filter(Boolean).join(' + ');
  const [lastAttack,setLastAttack]=useState<D20Result|null>(null);
  const controller=useSpellAttackEffects();const effects=controller?.effects??{};
  const isEffect=isSpellAttackEffect(spell.id);
@@ -31,16 +38,16 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
  const activeHitEffects=hitEffects(effects,omitted);
  const hasRiders=spellHitDamage(effects,'spell').length>0;
  const scaledRange=spellRangeFeetForCharacter(spell,characterLevel);
- function rollAttack(){try{setLastAttack(null);const r=rollD20(spellAttackBonus,mode);setLastAttack(r);setResult(`Ataque mágico: ${r.dice.join(' / ')} ${spellAttackBonus>=0?'+':'−'} ${Math.abs(spellAttackBonus)} = ${r.total}`);}catch(e){setResult(e instanceof Error?e.message:'Error de tirada');}}
+ function rollAttack(){try{setLastAttack(null);const r=rollD20(actualSpellAttackBonus,mode);setLastAttack(r);setResult(`Ataque mágico: ${r.dice.join(' / ')} ${actualSpellAttackBonus>=0?'+':'−'} ${Math.abs(actualSpellAttackBonus)} = ${r.total}`);}catch(e){setResult(e instanceof Error?e.message:'Error de tirada');}}
  function rollDice(formula:string,label:string,damageRoll:boolean,healingRoll:boolean){try{setLastAttack(null);
-  const bonus=damageRoll?(adjustments?.damageBonus??0):healingRoll?(adjustments?.healingBonus??0):0;
+  const bonus=damageRoll?(adjustments?.damageBonus??0):healingRoll?healingBonus:0;
   const onHit=damageRoll&&hitEligible;
   const parsed=onHit&&critical?parseSpellDice(formula):undefined;
   const actualFormula=parsed?String(parsed.count*2)+'d'+parsed.sides+(parsed.modifier===0?'':parsed.modifier>0?'+'+parsed.modifier:String(parsed.modifier)):formula;
   const r=damageRoll?rollSpellDamage(actualFormula,bonus):rollSpellDice(actualFormula);
   const total=healingRoll?Math.max(0,r.total+bonus):r.total;
   const base=r.modifier===0?'':r.modifier>0?` + ${r.modifier}`:` − ${-r.modifier}`;
-  const extra=bonus===0?'':bonus>0?` + ${bonus} (${(healingRoll?adjustments?.healingBonusLabel:adjustments?.damageBonusLabel)??'Carisma'})`:` − ${-bonus} (${(healingRoll?adjustments?.healingBonusLabel:adjustments?.damageBonusLabel)??'Carisma'})`;
+  const extra=bonus===0?'':bonus>0?` + ${bonus} (${(healingRoll?healingLabel:adjustments?.damageBonusLabel)??'Carisma'})`:` − ${-bonus} (${(healingRoll?healingLabel:adjustments?.damageBonusLabel)??'Carisma'})`;
   const riders=onHit?rollSpellHitDamage(activeHitEffects,'spell',critical):[];
   const detail=riders.map(part=>part.label+' · '+part.type+': ['+part.dice.join(', ')+'] = '+part.total);
   // Presa superior se activa al causar daño, no exclusivamente al impactar con ataque.
@@ -59,15 +66,17 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
     {spell.duration&&<span><strong>Duración</strong>{presentDuration(spell.duration)}</span>}
     {spell.ritual&&<span><strong>Ritual</strong>Sí</span>}
    </div>
+   {!readOnly&&slotCasting&&spell.level>0&&<label className="field"><span>Espacio usado para la tirada (no se gasta automáticamente)</span><select value={slotLevel} onChange={event=>{setChosenSlotLevel(Number(event.target.value));setResult('');setLastAttack(null);}}>{slotCasting.allowFreeCast&&<option value={0}>Sin gastar espacio (uso gratuito)</option>}{Array.from({length:Math.max(0,slotCasting.maxLevel-spell.level+1)},(_,i)=>spell.level+i).map(level=><option key={level} value={level}>Nivel {level}</option>)}</select>{slotHealingBonus>0&&<small>{slotCasting.healingSlotBonusLabel??'Rasgo de clase'}: +{slotHealingBonus} PG por criatura.</small>}</label>}
    {!readOnly&&isEffect&&<SpellAttackEffectControl spellId={spell.id}/>}
    {!readOnly&&!isEffect&&spell.attack&&spell.rolls.length>0&&<>{(mixed||hasRiders)&&<label className="overview-panel-note"><input type="checkbox" checked={confirmHit} onChange={event=>setConfirmHit(event.target.checked)}/> La siguiente tirada corresponde a un impacto propio (no salvación, daño posterior o ataque de otra criatura)</label>}{hitEligible&&<><label className="overview-panel-note"><input type="checkbox" checked={critical} onChange={event=>setCritical(event.target.checked)}/> Impacto crítico</label>{hasRiders&&<SpellHitOptions kind="spell" omitted={omitted} onOmit={setOmitted}/>}</>}</>}
    {!readOnly&&!isEffect&&(spell.attack||spell.rolls.length>0)&&<div className="wizard-spell-rolls" aria-label={`Tiradas de ${spell.name}`}>
     {spell.attack&&<button type="button" onClick={rollAttack}>Tirar ataque mágico · d20</button>}
     {spell.rolls.map((roll,index)=>{
-      const formula=spellDiceForCharacter(roll.formula,spell.cantripScales&&roll.scales!==false,characterLevel);
+      const baseFormula=spellDiceForCharacter(roll.formula,spell.cantripScales&&roll.scales!==false,characterLevel);
+      const formula=slotCasting?spellFormulaForSlot(baseFormula,spell.level,slotLevel,slotCasting.extraDicePerLevel):baseFormula;
       const isDamage=/^daño\b/i.test(roll.label)||spell.attack&&/^(puño|apretón)/i.test(roll.label);
       const isHealing=/^curación\b/i.test(roll.label);
-      const bonus=isDamage?(adjustments?.damageBonus??0):isHealing?(adjustments?.healingBonus??0):0;
+      const bonus=isDamage?(adjustments?.damageBonus??0):isHealing?healingBonus:0;
       const formattedBonus=bonus===0?'':bonus>0?` +${bonus}`:` ${bonus}`;
       return <button type="button" key={`${spell.id}-${index}`} onClick={()=>rollDice(formula,roll.label,isDamage,isHealing)}>{roll.label} · {formula}{formattedBonus}</button>;
     })}
