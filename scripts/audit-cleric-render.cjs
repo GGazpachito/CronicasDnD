@@ -205,3 +205,17 @@ assert(defense.includes('overview-defenses-list is-dense'));assert(!defense.incl
 const waitPanel=render(h(component('ClericResources').default,{input:twenty.input,state:wish.state,onShortRest:()=>{},onLongRest:()=>true,onWishCorrect:()=>{}}));
 assert(waitPanel.includes('faltan 8 descansos largos'));assert(waitPanel.includes('Curación máxima: 37 PG'));
 console.log('SSR final Clérigo: espera de Deseo, tarjetas de 2d4/1d4 y resistencias densas correctas');
+// Paso 189: magia de origen con característica distinta y escalado por espacio.
+const magicOrigin={...input,humanFeat:'magic_initiate',humanFeatDetails:{magicInitiate:{list:'wizard',spellcastingAbility:'intelligence',cantrips:['fire_bolt','mage_hand'],level1Spell:'ice_knife'}}};
+const origin2=progression.advanceClericLevel(magicOrigin,cleric.initialClericState(magicOrigin),{hitDieRoll:5,cantripIds:progression.defaultClericNextCantrips(magicOrigin),preparedIds:progression.defaultClericNextPrepared(magicOrigin)});
+const origin3=progression.advanceClericLevel(origin2.input,origin2.state,{hitDieRoll:5,cantripIds:progression.defaultClericNextCantrips(origin2.input),preparedIds:progression.defaultClericNextPrepared(origin2.input)});
+const originMarkup=render(h(component('ClericSpellLibrary').default,{input:origin3.input,sheet:cleric.calculateCleric(origin3.input),mode:'normal',onPrepared:()=>{}}));
+const iceCard=originMarkup.split('<article class="wizard-spell-entry">').find(part=>part.includes('<h4>Cuchillo de hielo</h4>'));
+assert(iceCard);for(const label of ['Impacto perforante · 1d10','Explosión de frío · 2d6','Sin gastar espacio (uso gratuito)','Nivel 2','Con el origen (INT): ataque +4, CD 12.','Uso gratuito de origen: ataque +4, CD 12.'])assert(iceCard.includes(label),label);
+assert(!iceCard.includes('La siguiente tirada corresponde a un impacto propio'));
+const untrained={...input,divineOrder:'thaumaturge',inventoryActions:[{type:'add',itemId:'chain_mail',quantity:1},{type:'equip_armor',armor:'chain_mail'}]};
+const blocked=render(h(component('ClericSpellLibrary').default,{input:untrained,sheet:cleric.calculateCleric(untrained),mode:'normal',onPrepared:()=>{}}));
+assert(blocked.includes('Ver ficha del conjuro'));assert(!blocked.includes('Tirar ataque mágico'));assert(!blocked.includes('Espacio usado para la tirada'));
+const oneRest=render(h(component('ClericDivineIntervention').default,{available:0,greater:true,cooldown:1,onWishCorrect:()=>{}}));
+assert(oneRest.includes('falta 1 descanso largo'));assert(!oneRest.includes('<select'));
+console.log('SSR auditoría 189: magia de origen, dados separados, armadura sin entrenamiento y espera singular correctos');

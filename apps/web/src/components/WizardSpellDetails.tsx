@@ -15,7 +15,7 @@ function presentDuration(value:string){return value.replace(/Concentration/gi,'C
 /** Ajustes pasivos opcionales aportados por la clase o un módulo.
  * El componente compartido no necesita conocer qué clase concede el efecto.
  */
-export type SpellRollAdjustments=Readonly<{rollCards?:boolean;maximizeHealingDice?:boolean;irresistibleOffenseBonus?:number;fixedHealing?:Readonly<{base:number;perSlotLevel:number}>;onConfirmHealingOther?:(slotLevel:number)=>boolean;damageBonus?:number;damageBonusLabel?:string;healingBonus?:number;healingBonusLabel?:string;rangeFeet?:number;rangeLabel?:string;notes?:readonly string[];slotCasting?:Readonly<{maxLevel:number;extraDicePerLevel:number;allowFreeCast?:boolean;freeSpellAttackBonus?:number;freeHealingBonus?:number;freeHealingBonusLabel?:string;healingSlotBonusBase?:number;healingSlotBonusLabel?:string}>}>;
+export type SpellRollAdjustments=Readonly<{rollCards?:boolean;maximizeHealingDice?:boolean;irresistibleOffenseBonus?:number;fixedHealing?:Readonly<{base:number;perSlotLevel:number}>;onConfirmHealingOther?:(slotLevel:number)=>boolean;damageBonus?:number;damageBonusLabel?:string;healingBonus?:number;healingBonusLabel?:string;rangeFeet?:number;rangeLabel?:string;notes?:readonly string[];slotCasting?:Readonly<{maxLevel:number;extraDicePerLevel:number;extraDicePerRoll?:readonly number[];allowFreeCast?:boolean;freeSpellAttackBonus?:number;freeHealingBonus?:number;freeHealingBonusLabel?:string;healingSlotBonusBase?:number;healingSlotBonusLabel?:string}>}>;
 export type WizardSpellDetailsProps=Readonly<{spell:WizardSpellRule;characterLevel:number;spellAttackBonus:number;mode:D20Mode;showTitle?:boolean;readOnly?:boolean;adjustments?:SpellRollAdjustments;d20Correction?:D20Correction}>;
 /** Un mismo desplegable con reglas y tiradas para el asistente y la pestaña Hechizos. */
 export default function WizardSpellDetails({spell,characterLevel,spellAttackBonus,mode,showTitle=false,readOnly=false,adjustments,d20Correction}:WizardSpellDetailsProps){
@@ -35,7 +35,7 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
  const [omitted,setOmitted]=useState<SpellAttackEffectId[]>([]);
  const [critical,setCritical]=useState(false);
  // Los conjuros mixtos requieren confirmar que la tirada concreta es el impacto, no la salvación o daño posterior.
- const mixed=['ice_knife','melfs_acid_arrow','giant_insect','bigbys_hand'].includes(spell.id);
+ const mixed=['melfs_acid_arrow','giant_insect','bigbys_hand'].includes(spell.id);
  const [confirmHit,setConfirmHit]=useState(!mixed);
  const hitEligible=spell.attack&&confirmHit;
  const activeHitEffects=hitEffects(effects,omitted);
@@ -44,7 +44,7 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
  function rollAttack(){setCards([]);setPendingHealingSlot(0);try{setLastAttack(null);const r=rollD20(actualSpellAttackBonus,mode);setLastAttack(r);setApplyOffense(true);if(adjustments?.rollCards){setCards([weaponAttackCard('Ataque mágico',r)]);setResult('');return;}setResult(`Ataque mágico: ${r.dice.join(' / ')} ${actualSpellAttackBonus>=0?'+':'−'} ${Math.abs(actualSpellAttackBonus)} = ${r.total}`);}catch(e){setResult(e instanceof Error?e.message:'Error de tirada');}}
  function rollDice(formula:string,label:string,damageRoll:boolean,healingRoll:boolean){setCards([]);setPendingHealingSlot(0);try{setLastAttack(null);
   const bonus=damageRoll?(adjustments?.damageBonus??0):healingRoll?healingBonus:0;
-  const onHit=damageRoll&&hitEligible;
+  const onHit=damageRoll&&hitEligible&&(spell.id!=='ice_knife'||/^impacto/i.test(label));
   const offense=onHit&&lastAttack?.chosen===20&&applyOffense?(adjustments?.irresistibleOffenseBonus??0):0;
   const parsed=onHit&&critical?parseSpellDice(formula):undefined;
   const actualFormula=parsed?String(parsed.count*2)+'d'+parsed.sides+(parsed.modifier===0?'':parsed.modifier>0?'+'+parsed.modifier:String(parsed.modifier)):formula;
@@ -84,8 +84,8 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
     {spell.attack&&<button type="button" onClick={rollAttack}>Tirar ataque mágico · d20</button>}
     {spell.rolls.map((roll,index)=>{
       const baseFormula=spellDiceForCharacter(roll.formula,spell.cantripScales&&roll.scales!==false,characterLevel);
-      const formula=slotCasting?spellFormulaForSlot(baseFormula,spell.level,slotLevel,slotCasting.extraDicePerLevel):baseFormula;
-      const isDamage=/^daño\b/i.test(roll.label)||spell.attack&&/^(puño|apretón)/i.test(roll.label);
+      const formula=slotCasting?spellFormulaForSlot(baseFormula,spell.level,slotLevel,slotCasting.extraDicePerRoll?.[index]??slotCasting.extraDicePerLevel):baseFormula;
+      const isDamage=/^daño\b/i.test(roll.label)||spell.attack&&/^(puño|apretón)/i.test(roll.label)||spell.id==='ice_knife'&&/^(impacto|explosión)/i.test(roll.label);
       const isHealing=/^curación\b/i.test(roll.label);
       const bonus=isDamage?(adjustments?.damageBonus??0):isHealing?healingBonus:0;
       const formattedBonus=bonus===0?'':bonus>0?` +${bonus}`:` ${bonus}`;

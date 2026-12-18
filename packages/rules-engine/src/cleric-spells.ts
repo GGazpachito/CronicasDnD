@@ -77,3 +77,9 @@ export function blessedHealerBonus(level:number,spellId:string,slotLevel:number,
 }
 /** Dados por espacio superior en los conjuros del clérigo con tiradas directas. */
 export const CLERIC_UPCAST_DICE:Readonly<Record<string,number>>={cure_wounds:2,healing_word:2,guiding_bolt:1,inflict_wounds:1,spiritual_weapon:1,prayer_of_healing:1,mass_healing_word:1,spirit_guardians:1,glyph_of_warding:1,mass_cure_wounds:1,heal:0,regenerate:0,conjure_celestial:1,flame_strike:1,insect_plague:1};
+
+
+/** Conjuros de origen con dados escalables. No altera la lista ordinaria del Clérigo.
+ * Cuchillo de hielo escala solo la explosión, no el impacto inicial. */
+export const CLERIC_ORIGIN_UPCAST_DICE:Readonly<Record<string,number>>={burning_hands:1,chromatic_orb:1,ray_of_sickness:1,thunderwave:1,ice_knife:0};
+export const CLERIC_ORIGIN_UPCAST_PER_ROLL:Readonly<Record<string,readonly number[]>>={ice_knife:[0,1]};

@@ -224,3 +224,8 @@ Paso 186 aceptado. [Paso 187](implementation/PASO_187_CLERIGO_NIVELES_16_18.md):
 ## Paso 188 · Clérigo niveles 19–20
 
 Paso 187 aceptado. [Paso 188](implementation/PASO_188_CLERIGO_NIVELES_19_20.md): elección de beneficio épico u otra dote, 21/22 preparados ordinarios y segundos espacios de nivel 6/7. Intervención divina superior permite registrar el uso con Deseo y los 2d4 descansos largos que deben transcurrir antes de recuperar el mismo contador, sin selector de conjuros ni espacio consumido. Conserva el esquema 11. Niveles 1–20 implementados; próxima propuesta: auditoría integral del Clérigo y su Dominio de la Vida.
+
+
+## Paso 189 · Auditoría integral del Clérigo
+
+Paso 188 aceptado. [Paso 189](implementation/PASO_189_AUDITORIA_CLERIGO.md): progresión 1–20 y Dominio de la Vida contrastados con el SRD, catálogo de 109 fichas (7 trucos y 102 conjuros), recorridos de ascenso/descenso de ambas variantes, API y recursos compartidos. Correcciones de ataque con característica efectiva bajo armadura sin entrenamiento, escalado de cinco conjuros de origen, componentes de daño de Cuchillo de hielo, referencias mágicas por fuente, Luz y Luz del día y espera de Deseo. Esquema 11 sin migración. Pendiente aceptación en instalación local; próxima clase pendiente de elección entre Bardo y Hechicero.

@@ -18,7 +18,7 @@ const descriptions:Record<string,string>={
  "dancing_lights": "Creas hasta cuatro luces pequeñas, o una figura luminosa, dentro del alcance. Puedes moverlas mediante acción adicional mientras mantienes la concentración; cada luz ilumina débilmente su entorno.",
  "elementalism": "Manipulas una pequeña cantidad de aire, tierra, fuego o agua de forma inofensiva: una ráfaga, polvo, una llama o una forma de agua. No es un conjuro de daño.",
  "fire_bolt": "Realizas un ataque mágico a distancia contra una criatura u objeto. Inflige daño de fuego y puede prender objetos inflamables que no se lleven puestos.",
- "light": "Tocas un objeto y haces que emita luz intensa con un halo de luz tenue durante una hora. Puedes cubrir la fuente; lanzar el conjuro sobre un objeto que porta otra criatura puede requerir salvación.",
+ "light": "Tocas un objeto de tamaño Grande o menor que nadie más vista ni lleve. Emite luz intensa en un radio de 20 pies y tenue otros 20, del color que elijas, durante una hora. Una cubierta opaca bloquea la luz; volver a lanzar el conjuro termina el anterior.",
  "mage_hand": "Creas una mano espectral que puede manipular objetos, abrir contenedores sin cerrar y transportar objetos ligeros. No puede atacar, activar objetos mágicos ni cargar más peso del permitido.",
  "mending": "Reparas una única rotura o desgarro de un objeto al que tocas, siempre que encaje en los límites del conjuro. No devuelve capacidades mágicas perdidas.",
  "message": "Envías un mensaje susurrado a una criatura a distancia y esta puede responder en voz baja. Determinadas barreras bloquean el efecto y debe existir un recorrido posible hacia el objetivo.",
