@@ -208,3 +208,7 @@ Paso 182 aceptado. [Paso 183](implementation/PASO_183_CLERIGO_NIVELES_4_6.md): m
 ## Paso 184 · Clérigo niveles 7–9
 
 Paso 183 aceptado. [Paso 184](implementation/PASO_184_CLERIGO_NIVELES_7_9.md): Golpes benditos con elección exclusiva, Chispa divina 2d8, segunda mejora o dote de nivel 8, competencia +4 y conjuros SRD de niveles 4–5 con cuatro nuevos preparados de Dominio de la Vida. Golpe divino se activa antes del daño de un impacto con arma y se desactiva al tirar; Lanzamiento de conjuros potente suma SAB a Llama sagrada. Se mantiene el esquema 11 y Preservar vida manual. Siguiente propuesta: niveles 10–12.
+
+## Paso 185 · Clérigo niveles 10–12
+
+Paso 184 aceptado. [Paso 185](implementation/PASO_185_CLERIGO_NIVELES_10_12.md): Intervención divina, contador propio de descanso largo y lanzamiento de conjuros de niveles 1–5 sin espacio ni preparación previa, quinto truco, conjuros de nivel 6 y tercera mejora o dote. Se reutilizan fichas y tarjetas compartidas, incluida Sanar con curación fija y confirmación de Sanador bendito. Esquema 11 compatible; próximo paso 186: niveles 13–15.

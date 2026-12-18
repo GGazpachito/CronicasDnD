@@ -93,3 +93,26 @@ for(const r of [six,seven,eight]){
  const wizard=renderToStaticMarkup(h(component('ClericLevelUpWizard').default,{input:r.input,state:r.state,onClose:()=>{},onConfirm:()=>{}}));
  assert(wizard.includes('level-wizard-milestones'));assert(wizard.includes('Subir al nivel '+(r.input.level+1)));
 }
+const ten=progression.advanceClericLevel(nine.input,nine.state,{hitDieRoll:5,cantripIds:progression.defaultClericNextCantrips(nine.input),preparedIds:progression.defaultClericNextPrepared(nine.input)});
+const eleven=progression.advanceClericLevel(ten.input,ten.state,{hitDieRoll:5,cantripIds:ten.input.cantripIds,preparedIds:[...progression.defaultClericNextPrepared(ten.input).slice(0,12),'heal','harm','blade_barrier','forbiddance']});
+const twelve=progression.advanceClericLevel(eleven.input,eleven.state,{hitDieRoll:5,cantripIds:eleven.input.cantripIds,preparedIds:eleven.input.preparedIds,improvement:{mode:'plus_two',first:'constitution'}});
+for(const r of [nine,ten,eleven,twelve]){
+ const sheet=cleric.calculateCleric(r.input);
+ const rest=render(h(component('ClericResources').default,{input:r.input,state:r.state,onShortRest:()=>{},onLongRest:()=>true,onIntervention:()=>true,onInterventionCorrect:()=>{}}));
+ assert(rest.includes('Marcar uso de Intervención divina')===(r.input.level>=10));
+ if(r.input.level>=10){for(const label of ['Elegir conjuro de Intervención divina','Usar Intervención divina','Consagrar','Nivel 5'])assert(rest.includes(label),label);assert(!rest.includes('Sanar</option>'));}
+ const magic=render(h(component('ClericSpellLibrary').default,{input:r.input,sheet,mode:'normal',onPrepared:()=>{},onBlessedHealing:()=>true}));
+ assert(magic.includes('3d8 +5')===(r.input.level>=11));
+ if(r.input.level>=11){for(const label of ['Sanar','Curación fija:','78 PG','Registrar curación con espacio','Daño necrótico · 14d6','Daño de fuerza · 6d10','Daño radiante o necrótico · 5d10','Nivel 6'])assert(magic.includes(label),label);}
+ if(r.input.level>=10){
+  const spent=cleric.activateClericDivineIntervention(r.input,r.state,'cure_wounds');
+  const used=render(h(component('ClericResources').default,{input:r.input,state:spent.state,onShortRest:()=>{},onLongRest:()=>true,onIntervention:()=>true}));
+  assert(used.includes('Sin usos disponibles hasta el descanso largo.'));
+  const adjustments=component('ClericDivineIntervention').clericInterventionRollAdjustments(sheet,'cure_wounds');
+  assert(adjustments.rollCards);assert.equal(adjustments.healingBonus,5);assert(!adjustments.slotCasting);assert(!adjustments.onConfirmHealingOther);
+  const detail=render(h(component('WizardSpellDetails').default,{spell:rules('shared-spell-catalog').sharedSpellRule('cure_wounds'),characterLevel:r.input.level,spellAttackBonus:sheet.spellAttackBonus,mode:'normal',adjustments}));
+  assert(detail.includes('Curación · 2d8 +5'));assert(!detail.includes('Espacio usado para la tirada'));assert(!detail.includes('Sanador bendito · +'));
+ }
+ if(r.input.level<12){const wizard=renderToStaticMarkup(h(component('ClericLevelUpWizard').default,{input:r.input,state:r.state,onClose:()=>{},onConfirm:()=>{}}));assert(wizard.includes('level-wizard-milestones'));assert(wizard.includes('Subir al nivel '+(r.input.level+1)));}
+ console.log('SSR Clérigo nivel '+r.input.level+': Intervención divina, conjuros, escalado y asistente correctos');
+}
