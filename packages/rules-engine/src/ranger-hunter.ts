@@ -25,3 +25,9 @@ export type HunterDefense=keyof typeof HUNTER_DEFENSE;
 export function validateHunterDefense(value:unknown):HunterDefense{
  if(typeof value!=='string'||!Object.hasOwn(HUNTER_DEFENSE,value))throw new RangeError('Elige una opción válida de Tácticas defensivas');return value as HunterDefense;
 }
+
+/** Presa superior: daño al segundo objetivo, no una tirada de ataque ni un crítico. */
+export function rollSuperiorHunterPreyDamage(sheet:CalculatedRanger,draw?:(sides:number)=>number){
+ if(sheet.subclass!=='hunter'||!sheet.superiorHunterPrey)throw new RangeError('Presa superior del cazador no disponible');
+ return rollAttackDamagePart({type:'Fuerza',count:1,sides:6,bonus:0,fixed:0},false,draw);
+}
