@@ -98,21 +98,43 @@ const eleven=progression.advanceClericLevel(ten.input,ten.state,{hitDieRoll:5,ca
 const twelve=progression.advanceClericLevel(eleven.input,eleven.state,{hitDieRoll:5,cantripIds:eleven.input.cantripIds,preparedIds:eleven.input.preparedIds,improvement:{mode:'plus_two',first:'constitution'}});
 for(const r of [nine,ten,eleven,twelve]){
  const sheet=cleric.calculateCleric(r.input);
- const rest=render(h(component('ClericResources').default,{input:r.input,state:r.state,onShortRest:()=>{},onLongRest:()=>true,onIntervention:()=>true,onInterventionCorrect:()=>{}}));
+ const rest=render(h(component('ClericResources').default,{input:r.input,state:r.state,onShortRest:()=>{},onLongRest:()=>true,onInterventionCorrect:()=>{}}));
  assert(rest.includes('Marcar uso de Intervención divina')===(r.input.level>=10));
- if(r.input.level>=10){for(const label of ['Elegir conjuro de Intervención divina','Usar Intervención divina','Consagrar','Nivel 5'])assert(rest.includes(label),label);assert(!rest.includes('Sanar</option>'));}
+ if(r.input.level>=10){assert(rest.includes('Intervención divina disponible, pulsar para gastar'));assert(!rest.includes('Elegir conjuro de Intervención divina'));assert(!rest.includes('Usar Intervención divina'));}
  const magic=render(h(component('ClericSpellLibrary').default,{input:r.input,sheet,mode:'normal',onPrepared:()=>{},onBlessedHealing:()=>true}));
  assert(magic.includes('3d8 +5')===(r.input.level>=11));
  if(r.input.level>=11){for(const label of ['Sanar','Curación fija:','78 PG','Registrar curación con espacio','Daño necrótico · 14d6','Daño de fuerza · 6d10','Daño radiante o necrótico · 5d10','Nivel 6'])assert(magic.includes(label),label);}
  if(r.input.level>=10){
-  const spent=cleric.activateClericDivineIntervention(r.input,r.state,'cure_wounds');
-  const used=render(h(component('ClericResources').default,{input:r.input,state:spent.state,onShortRest:()=>{},onLongRest:()=>true,onIntervention:()=>true}));
-  assert(used.includes('Sin usos disponibles hasta el descanso largo.'));
-  const adjustments=component('ClericDivineIntervention').clericInterventionRollAdjustments(sheet,'cure_wounds');
-  assert(adjustments.rollCards);assert.equal(adjustments.healingBonus,5);assert(!adjustments.slotCasting);assert(!adjustments.onConfirmHealingOther);
-  const detail=render(h(component('WizardSpellDetails').default,{spell:rules('shared-spell-catalog').sharedSpellRule('cure_wounds'),characterLevel:r.input.level,spellAttackBonus:sheet.spellAttackBonus,mode:'normal',adjustments}));
-  assert(detail.includes('Curación · 2d8 +5'));assert(!detail.includes('Espacio usado para la tirada'));assert(!detail.includes('Sanador bendito · +'));
+  const spent=cleric.adjustClericResource(r.input,r.state,-1,'divineInterventionRemaining');
+  const used=render(h(component('ClericResources').default,{input:r.input,state:spent,onShortRest:()=>{},onLongRest:()=>true}));
+  assert(used.includes('Intervención divina gastada, pulsar para recuperar'));
+  const counter=render(h(component('ClericDivineIntervention').default,{available:0,onCorrect:()=>{}}));
+  assert(counter.includes('0/1 uso'));assert.equal((counter.match(/<button/g)||[]).length,1);assert(!counter.includes('<select'));assert(!counter.includes('<details'));
+
  }
- if(r.input.level<12){const wizard=renderToStaticMarkup(h(component('ClericLevelUpWizard').default,{input:r.input,state:r.state,onClose:()=>{},onConfirm:()=>{}}));assert(wizard.includes('level-wizard-milestones'));assert(wizard.includes('Subir al nivel '+(r.input.level+1)));}
+ if(r.input.level<15){const wizard=renderToStaticMarkup(h(component('ClericLevelUpWizard').default,{input:r.input,state:r.state,onClose:()=>{},onConfirm:()=>{}}));assert(wizard.includes('level-wizard-milestones'));assert(wizard.includes('Subir al nivel '+(r.input.level+1)));}
  console.log('SSR Clérigo nivel '+r.input.level+': Intervención divina, conjuros, escalado y asistente correctos');
+}
+const thirteen=progression.advanceClericLevel(twelve.input,twelve.state,{hitDieRoll:5,cantripIds:twelve.input.cantripIds,preparedIds:[...twelve.input.preparedIds.slice(0,15),'regenerate','conjure_celestial']});
+const fourteen=progression.advanceClericLevel(thirteen.input,thirteen.state,{hitDieRoll:5,cantripIds:thirteen.input.cantripIds,preparedIds:thirteen.input.preparedIds});
+const fifteen=progression.advanceClericLevel(fourteen.input,fourteen.state,{hitDieRoll:5,cantripIds:fourteen.input.cantripIds,preparedIds:[...fourteen.input.preparedIds.filter(id=>id!=='harm'),'sunburst','holy_aura'].slice(0,18)});
+// Garantiza el acceso explícito a los nuevos conjuros en las fichas del ejemplo.
+for(const r of [thirteen,fourteen,fifteen]){
+ const sheet=cleric.calculateCleric(r.input);
+ const magic=render(h(component('ClericSpellLibrary').default,{input:r.input,sheet,mode:'normal',onPrepared:()=>{},onBlessedHealing:()=>true}));
+ const rest=render(h(component('ClericResources').default,{input:r.input,state:r.state,onShortRest:()=>{},onLongRest:()=>true,onInterventionCorrect:()=>{}}));
+ assert(rest.includes('Chispa divina · 3d8 + SAB'));
+ assert(rest.includes('1/1 uso · descanso largo'));assert(!rest.includes('Elegir conjuro de Intervención divina'));assert(!rest.includes('Usar Intervención divina'));
+ assert(magic.includes('Nivel 7'));assert(magic.includes('Curación inicial · 4d8+15 +9'));
+ assert(magic.includes('PG temporales a ti o a otra criatura a 60 pies')===(r.input.level>=14));
+ if(r.input.level<15){assert(magic.includes('Curación · 4d12 +5'));assert(magic.includes('Daño radiante · 6d12'));assert(magic.includes('Solo si cura en el turno de lanzamiento'));}
+ if(r.input.level===15){assert(magic.includes('Nivel 8'));assert(magic.includes('Estallido solar'));assert(magic.includes('Aura sagrada'));assert(magic.includes('12d6'));}
+ const strikeSheet=cleric.calculateCleric({...r.input,blessedStrike:'divine_strike'});
+ const attacks=render(h(component('ClericWeaponAttacks').default,{sheet:strikeSheet,mode:'normal'}));
+ assert(attacks.includes(r.input.level>=14?'Golpe divino · +2d8':'Golpe divino · +1d8'));
+ const strike=cleric.rollClericDivineStrike(strikeSheet,'mace',true,()=>6);
+ const rendered=renderToStaticMarkup(h(component('WeaponRollCards').WeaponRollCards,{rolls:[{label:'Golpe divino',kind:'damage',...strike}]}));
+ assert(rendered.includes('overview-dice-card'));assert(rendered.includes(r.input.level>=14?'4d8':'2d8'));
+ if(r.input.level<15){const wizard=renderToStaticMarkup(h(component('ClericLevelUpWizard').default,{input:r.input,state:r.state,onClose:()=>{},onConfirm:()=>{}}));assert(wizard.includes('level-wizard-milestones'));assert(wizard.includes('Subir al nivel '+(r.input.level+1)));}
+ console.log('SSR Clérigo nivel '+r.input.level+': contador simple, mejoras, conjuros y tarjetas correctos');
 }

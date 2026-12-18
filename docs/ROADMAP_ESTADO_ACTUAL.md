@@ -212,3 +212,7 @@ Paso 183 aceptado. [Paso 184](implementation/PASO_184_CLERIGO_NIVELES_7_9.md): G
 ## Paso 185 · Clérigo niveles 10–12
 
 Paso 184 aceptado. [Paso 185](implementation/PASO_185_CLERIGO_NIVELES_10_12.md): Intervención divina, contador propio de descanso largo y lanzamiento de conjuros de niveles 1–5 sin espacio ni preparación previa, quinto truco, conjuros de nivel 6 y tercera mejora o dote. Se reutilizan fichas y tarjetas compartidas, incluida Sanar con curación fija y confirmación de Sanador bendito. Esquema 11 compatible; próximo paso 186: niveles 13–15.
+
+## Paso 186 · Clérigo niveles 13–15
+
+Paso 185 aceptado. [Paso 186](implementation/PASO_186_CLERIGO_NIVELES_13_15.md): Intervención divina se simplifica a un contador manual, sin selector ni lanzamiento en la hoja. Competencia +5, Chispa divina 3d8, Golpes benditos mejorados y conjuros de niveles 7–8 con sus espacios. Se mantienen los diez preparados de dominio y el esquema 11. Siguiente propuesta: niveles 16–18.
