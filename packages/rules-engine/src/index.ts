@@ -84,3 +84,7 @@ export {advanceRangerSevenNine,lowerRangerSevenNine,previewRangerSevenNineDown,t
 export * from './ranger-level-ten-twelve';
 export * from './exhaustion';
 export * from './ranger-level-thirteen-fifteen';
+
+export * from './ranger-level-sixteen-eighteen';
+
+export * from './ranger-level-nineteen-twenty';

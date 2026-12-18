@@ -15,7 +15,7 @@ export const SPELL_ATTACK_EFFECTS={
 export type SpellAttackEffectId=keyof typeof SPELL_ATTACK_EFFECTS;
 export type SpellEffectAbility='strength'|'intelligence'|'wisdom'|'charisma';
 export type ElementalDamageType='Ácido'|'Frío'|'Fuego'|'Relámpago';
-export type SpellAttackEffect=Readonly<{weaponKey?:string;ability?:SpellEffectAbility;force?:boolean;slotLevel?:number;element?:ElementalDamageType;sizeMode?:'enlarge'|'reduce'}>;
+export type SpellAttackEffect=Readonly<{weaponKey?:string;ability?:SpellEffectAbility;force?:boolean;slotLevel?:number;element?:ElementalDamageType;sizeMode?:'enlarge'|'reduce';hunterMarkDie?:6|10;superiorPrey?:boolean}>;
 export type ActiveSpellAttackEffects=Readonly<Partial<Record<SpellAttackEffectId,SpellAttackEffect>>>;
 export const EFFECT_IDS=Object.keys(SPELL_ATTACK_EFFECTS) as SpellAttackEffectId[];
 export function isSpellAttackEffect(id:string):id is SpellAttackEffectId{return Object.hasOwn(SPELL_ATTACK_EFFECTS,id);}
@@ -60,7 +60,7 @@ export type SpellHitDamage=Readonly<{id:SpellAttackEffectId;label:string;type:st
  * Nunca se añade a una salvación ni se presupone que impactan todos los rayos. */
 export function spellHitDamage(effects:ActiveSpellAttackEffects,kind:HitKind,weaponDamageType='Contundente'):readonly SpellHitDamage[]{
  const parts:SpellHitDamage[]=[];
- if(effects.hunters_mark)parts.push({id:'hunters_mark',label:'Marca del cazador',type:'Fuerza',count:1,sides:6});
+ if(effects.hunters_mark){const sides=effects.hunters_mark.hunterMarkDie??6;if(sides!==6&&sides!==10)throw new RangeError('Dado de Marca del cazador inválido');parts.push({id:'hunters_mark',label:'Marca del cazador',type:'Fuerza',count:1,sides});}
  if(effects.hex)parts.push({id:'hex',label:'Maleficio',type:'Necrótico',count:1,sides:6});
  const minor=effects.conjure_minor_elementals;
  if(minor){const slot=minor.slotLevel??4;if(!Number.isInteger(slot)||slot<4||slot>9)throw new RangeError('Nivel de ranura inválido para elementales menores');parts.push({id:'conjure_minor_elementals',label:'Conjurar elementales menores',type:minor.element??'Fuego',count:2+slot-4,sides:8});}

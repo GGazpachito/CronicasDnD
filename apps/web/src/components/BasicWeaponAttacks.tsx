@@ -10,7 +10,7 @@ import {basicEquippedWeaponProfiles,type SheetAttackProfile} from '../../../../p
 import {hasEquippedShield,type InventoryState} from '../../../../packages/rules-engine/src/inventory';
 import type {AbilityScores,Ability} from '../../../../packages/rules-engine/src/abilities';
 import {WeaponRollCards,weaponAttackCard,type WeaponRollCard} from './WeaponRollCards';
-import {rollAdditionalAttackDamage,type AdditionalAttackDamage} from '../../../../packages/rules-engine/src/attack-damage';
+import {rollAdditionalAttackDamage,primaryAttackDamageTotal,type AdditionalAttackDamage} from '../../../../packages/rules-engine/src/attack-damage';
 import AttackDamageOptions from './AttackDamageOptions';
 import {lightAttackDamageModifier,effectiveGreatWeaponDice} from '../../../../packages/rules-engine/src/weapon-style-damage';
 const sign=(n:number)=>n>=0?`+${n}`:String(n);
@@ -73,7 +73,7 @@ export default function BasicWeaponAttacks({inventory,scores,proficiency,mode,ma
  result.push(...spellHitCards(applicable,'weapon',critical,damageType));setOmitted([]);
  if(extra&&additionalDamage)result.push({label:additionalDamage.label+' · '+extraType,kind:'damage',...extra});if(onHitExtras)result.push(...onHitExtras(profile,critical,{ability:actualAbility,damageType,cleave:isCleave,lightExtra}));setResults(result);setExtraType('');if(isCleave)setCleaveExtra(prev=>({...prev,[selectionId]:false}));setError('');}catch(e){setResults([]);setError(e instanceof Error?e.message:'Error de daño');}}}>Daño</button></span></div>;
   })}
-  <WeaponRollCards rolls={results}/>{lastCorrection&&d20Correction?.available&&<div className="overview-quick-actions"><button type="button" className="overview-roll-button" onClick={()=>{try{lastCorrection(d20Correction);}catch(e){setError(e instanceof Error?e.message:"No se pudo aplicar la corrección");}}}>{d20Correction.label} (si fallaste)</button></div>}{results.length>1&&results.every(result=>result.kind==='damage')&&<p role="status">Daño total antes de resistencias: <strong>{results.reduce((sum,result)=>sum+result.total,0)}</strong></p>}{error&&<p className="overview-dice-error" role="alert">{error}</p>}
+  <WeaponRollCards rolls={results}/>{lastCorrection&&d20Correction?.available&&<div className="overview-quick-actions"><button type="button" className="overview-roll-button" onClick={()=>{try{lastCorrection(d20Correction);}catch(e){setError(e instanceof Error?e.message:"No se pudo aplicar la corrección");}}}>{d20Correction.label} (si fallaste)</button></div>}{results.length>1&&results.every(result=>result.kind==='damage')&&<p role="status">{results.some(result=>result.secondaryTarget)?'Daño total al objetivo principal antes de resistencias:':'Daño total antes de resistencias:'} <strong>{primaryAttackDamageTotal(results)}</strong></p>}{error&&<p className="overview-dice-error" role="alert">{error}</p>}
   <p className="overview-panel-note">{footerNote??'Se aplica la competencia con armas sencillas, la de armas marciales si tu clase o rasgo la concede y las mejoras +1/+2/+3 de cada arma mágica equipada. Los críticos duplican los dados, nunca el modificador. Las decisiones tácticas se resuelven con el director.'}</p>
  </section>;
 }

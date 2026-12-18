@@ -13,7 +13,7 @@ export default function CreatePage(){
     <Link className="front-action-card" href="/barbarian?new=1"><span className="front-action-symbol" aria-hidden="true">⚒</span><h2>Bárbaro</h2><p>Niveles 1–20: Senda del Berserker, Poder indomable y Campeón primigenio.</p><strong>Crear Bárbaro</strong></Link>
     <Link className="front-action-card" href="/paladin?new=1"><span className="front-action-symbol" aria-hidden="true">✦</span><h2>Paladín</h2><p>Niveles 1–20: Imposición de manos, conjuros, Juramento de Devoción, Corcel fiel, auras, Golpes radiantes, Toque restaurador, Castigo de protección y Halo sagrado.</p><strong>Crear Paladín</strong></Link>
     <Link className="front-action-card" href="/rogue?new=1"><span className="front-action-symbol" aria-hidden="true">♠</span><h2>Pícaro</h2><p>Niveles 1–20: Pericia, Ataque furtivo, Ladrón, Golpes arteros, Reflejos de ladrón, beneficio épico y Golpe de suerte.</p><strong>Crear Pícaro</strong></Link>
-    <Link className="front-action-card" href="/ranger?new=1"><span className="front-action-symbol" aria-hidden="true">➶</span><h2>Explorador</h2><p>Niveles 1–15: magia de niveles 1–4, maestrías, Pericia, Incansable, Velo de la naturaleza y Cazador completo.</p><strong>Crear Explorador</strong></Link>
+    <Link className="front-action-card" href="/ranger?new=1"><span className="front-action-symbol" aria-hidden="true">➶</span><h2>Explorador</h2><p>Niveles 1–20: magia de niveles 1–5, maestrías, Pericia, Incansable, Cazador preciso, Sentidos ferales, beneficio épico y Matador de enemigos.</p><strong>Crear Explorador</strong></Link>
    </div>
   </div>
  </main>;

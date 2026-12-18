@@ -33,7 +33,7 @@ describe('Explorador 13–15 · paso 177',()=>{
   expect(rangerProgression(13)).toMatchObject({prepared:11,slots:[4,3,3,1,0],favoredEnemyMaximum:5,proficiencyBonus:5,relentlessHunter:true,naturesVeil:false,superiorHunterDefense:false});
   expect(rangerProgression(14)).toMatchObject({prepared:11,slots:[4,3,3,1,0],naturesVeil:true,superiorHunterDefense:false});
   expect(rangerProgression(15)).toMatchObject({prepared:12,slots:[4,3,3,2,0],naturesVeil:true,superiorHunterDefense:true,implemented:true});
-  expect(rangerProgression(16).implemented).toBe(false);expect(()=>promote(fifteen())).toThrow();
+  expect(rangerProgression(20).implemented).toBe(true);expect(()=>promote(fifteen())).toThrow();
  });
  it('incorpora los cinco conjuros SRD al catálogo y permite prepararlos al 13',()=>{
   expect(RANGER_LEVEL_FOUR_IDS).toEqual(['conjure_woodland_beings','dominate_beast','freedom_of_movement','locate_creature','stoneskin']);

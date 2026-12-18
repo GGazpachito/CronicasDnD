@@ -7,7 +7,7 @@ import type {D20Mode,D20Result} from '../../../../packages/rules-engine/src/d20'
  */
 export type WeaponRollCard=Readonly<{
  label:string;kind:'attack'|'damage';dice:readonly number[];bonus:number;total:number;
- formula:string;note?:string;critical?:boolean;fixedDamage?:number;
+ formula:string;note?:string;critical?:boolean;fixedDamage?:number;secondaryTarget?:boolean;
  chosen?:number;mode?:D20Mode;effectiveDie?:number;
 }>;
 const signed=(value:number)=>value>=0?`+${value}`:String(value);

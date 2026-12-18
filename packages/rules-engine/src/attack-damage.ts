@@ -31,3 +31,8 @@ export function rollAdditionalAttackDamage(spec:AdditionalAttackDamage|undefined
  if(!spec.types.includes(type))throw new RangeError('Tipo de daño adicional inválido');
  return rollAttackDamagePart({type,count:spec.count,sides:spec.sides,bonus:0,fixed:0},critical,draw);
 }
+
+/** El daño a un segundo objetivo no forma parte del total del impacto principal. */
+export function primaryAttackDamageTotal(parts:readonly Readonly<{total:number;secondaryTarget?:boolean}>[]):number{
+ return parts.reduce((sum,part)=>sum+(part.secondaryTarget?0:part.total),0);
+}
