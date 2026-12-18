@@ -1,3 +1,4 @@
+import {optionalExhaustion,exhaustionAfterRest,ensureExhaustionRestAllowed,type ExhaustionState} from './exhaustion';
 /** Paso 160 · Bárbaro niveles 1–20 auditado. SRD 5.2.1, pp. 28–30. */
 import {ABILITIES,abilityModifiers,type Ability} from './abilities';
 import {SKILLS,SKILL_ABILITIES,calculateSkillBonuses,calculateSavingThrows,type Skill} from './proficiencies';
@@ -38,7 +39,7 @@ export function barbarianPrimalProficiencyOptions(input:GuidedBarbarianInput):re
  return recommended.length?recommended:SKILLS.filter(skill=>!trained.has(skill));
 }
 export type BarbarianDeathMarks=Readonly<{successes:readonly [boolean,boolean,boolean];failures:readonly [boolean,boolean,boolean]}>;
-export type BarbarianState=Readonly<{hitPointsCurrent:number;temporaryHitPoints:number;spentHitDice:number;heroicInspiration:boolean;manualDeathMarks?:BarbarianDeathMarks;rageRemaining:number;rageActive:boolean;relentlessDC?:number;relentlessPending?:true;intimidatingPresenceUsed?:true;persistentRageUsed?:true;epicFateUsed?:true;epicProwessUsed?:true;epicNightDark?:true}>;
+export type BarbarianState=ExhaustionState & Readonly<{hitPointsCurrent:number;temporaryHitPoints:number;spentHitDice:number;heroicInspiration:boolean;manualDeathMarks?:BarbarianDeathMarks;rageRemaining:number;rageActive:boolean;relentlessDC?:number;relentlessPending?:true;intimidatingPresenceUsed?:true;persistentRageUsed?:true;epicFateUsed?:true;epicProwessUsed?:true;epicNightDark?:true}>;
 export type BarbarianSnapshot=Readonly<{schemaVersion:8;ruleset:'dnd-2024';input:GuidedBarbarianInput;barbarianState:BarbarianState}>;
 const DAMAGE_NAMES:Record<IncomingDamageType,string>={acid:'Ácido',bludgeoning:'Contundente',cold:'Frío',fire:'Fuego',force:'Fuerza',lightning:'Relámpago',necrotic:'Necrótico',piercing:'Perforante',poison:'Veneno',psychic:'Psíquico',radiant:'Radiante',slashing:'Cortante',thunder:'Trueno'};
 const advisory=(id:string,summary:string,explanation:string):RuleAdvisory=>({id:'barbarian:'+id,summary,explanation,source:'SRD 5.2.1'});
@@ -134,7 +135,7 @@ function integer(n:unknown,min:number,max:number,label:string):number{if(typeof 
 export function initialBarbarianState(input:GuidedBarbarianInput):BarbarianState{const sheet=calculateBarbarian(input);return {hitPointsCurrent:sheet.maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:input.species==='human',rageRemaining:sheet.rageMaximum,rageActive:false};}
 export function validateBarbarianState(input:GuidedBarbarianInput,raw:unknown):BarbarianState{
  const s=record(raw,'Estado del Bárbaro'),sheet=calculateBarbarian(input);
- onlyKeys(s,['hitPointsCurrent','temporaryHitPoints','spentHitDice','heroicInspiration','manualDeathMarks','rageRemaining','rageActive','incapacitated','relentlessDC','relentlessPending','intimidatingPresenceUsed','persistentRageUsed','epicFateUsed','epicProwessUsed','epicNightDark'],'Estado del Bárbaro');
+ onlyKeys(s,['exhaustion','hitPointsCurrent','temporaryHitPoints','spentHitDice','heroicInspiration','manualDeathMarks','rageRemaining','rageActive','incapacitated','relentlessDC','relentlessPending','intimidatingPresenceUsed','persistentRageUsed','epicFateUsed','epicProwessUsed','epicNightDark'],'Estado del Bárbaro');optionalExhaustion(s.exhaustion);
  integer(s.hitPointsCurrent,0,sheet.maximumHitPoints,'PG actuales');integer(s.temporaryHitPoints,0,9999,'PG temporales');integer(s.spentHitDice,0,input.level,'Dados de golpe gastados');integer(s.rageRemaining,0,sheet.rageMaximum,'Usos de Furia');
  for(const field of ['heroicInspiration','rageActive'])if(typeof s[field]!=='boolean')throw new RangeError(field+' inválido');
  if(s.incapacitated!==undefined&&typeof s.incapacitated!=='boolean')throw new RangeError('Estado antiguo de incapacidad inválido');
@@ -175,7 +176,7 @@ export function adjustBarbarianHealth(input:GuidedBarbarianInput,state:Barbarian
  return {...withoutRelentlessPending(state),temporaryHitPoints:state.temporaryHitPoints-absorbed,hitPointsCurrent,rageActive:hitPointsCurrent>0&&state.rageActive,...(pending?{relentlessPending:true as const}:{})};
 }
 export function shortRestBarbarian(input:GuidedBarbarianInput,state:BarbarianState,rolls:readonly number[]=[]):BarbarianState{
- validateBarbarianState(input,state);const sheet=calculateBarbarian(input);
+ validateBarbarianState(input,state);ensureExhaustionRestAllowed(state);const sheet=calculateBarbarian(input);
  if(!Array.isArray(rolls)||rolls.length>input.level-state.spentHitDice)throw new RangeError('No hay suficientes dados de golpe');
  const healing=rolls.reduce((sum,roll)=>sum+Math.max(0,integer(roll,1,12,'Dado de golpe d12')+sheet.abilityModifiers.constitution),0);
  const hitPointsCurrent=Math.min(sheet.maximumHitPoints,state.hitPointsCurrent+healing);
@@ -187,7 +188,7 @@ export function longRestBarbarian(input:GuidedBarbarianInput,state:BarbarianStat
  validateBarbarianState(input,state);let next=input;
  if(replacement!==undefined){if(!input.weaponMasteries.includes(replacement.from)||input.weaponMasteries.includes(replacement.to)||!BARBARIAN_MASTERY_OPTIONS.includes(replacement.to))throw new RangeError('Cambio de maestría no válido');next={...input,weaponMasteries:input.weaponMasteries.map(w=>w===replacement.from?replacement.to:w)};}
  const {manualDeathMarks,...rest}=resetRelentlessRage(withoutPersistentRageUsed(withoutIntimidatingPresenceUsed(resetBarbarianEpicFate(state))));void manualDeathMarks;
- const out:BarbarianState={...rest,hitPointsCurrent:calculateBarbarian(next).maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:next.species==='human'||state.heroicInspiration,rageRemaining:barbarianProgression(next.level).rageMaximum,rageActive:false};
+ const out:BarbarianState={...rest,...exhaustionAfterRest(state),hitPointsCurrent:calculateBarbarian(next).maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:next.species==='human'||state.heroicInspiration,rageRemaining:barbarianProgression(next.level).rageMaximum,rageActive:false};
  validateBarbarianState(next,out);return {input:next,state:out};
 }
 export function reconcileBarbarianEditedState(input:GuidedBarbarianInput,next:GuidedBarbarianInput,state:BarbarianState):BarbarianState{

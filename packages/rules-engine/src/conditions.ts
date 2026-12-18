@@ -1,3 +1,4 @@
+import {exhaustionEffects,validateExhaustion} from './exhaustion';
 /** Paso 17: condiciones del Apéndice C, PHB 2024 (reglas del personaje).
  * Datos declarativos y evaluación pura, sin ejecutar scripts de terceros.
  * No simula la percepción, posiciones ni criaturas ajenas: el contexto lo indica la mesa.
@@ -78,7 +79,7 @@ export function validateConditionLedger(value:unknown,nextId?:number):ConditionL
   if(!object(value))fail('Condiciones inválidas');
   exactKeys(value,['instances','exhaustion'],'Condiciones');
   if(!Array.isArray(value.instances)||value.instances.length>maxInstances)fail('Demasiadas condiciones');
-  const exhaustion=integer(value.exhaustion,0,6,'Agotamiento');
+  const exhaustion=validateExhaustion(value.exhaustion);
   const seen=new Set<number>();
   const instances:ConditionInstance[]=value.instances.map((v:unknown)=>{
     if(!object(v))fail('Entrada de condición inválida');
@@ -105,7 +106,7 @@ export function conditionCapabilities(ledger:ConditionLedger):ConditionCapabilit
   return {canTakeAction:!inactive,canTakeBonusAction:!inactive,canReact:!inactive,canSpeak:!inactive,
     canConcentrate:!inactive,
     speedZero:k.has('grappled')||k.has('restrained')||k.has('paralyzed')||k.has('petrified')||k.has('unconscious')||s.exhaustion===6,
-    speedPenaltyFeet:s.exhaustion*5,canApproachFearSource:!k.has('frightened'),deadByExhaustion:s.exhaustion===6};
+    speedPenaltyFeet:exhaustionEffects(s.exhaustion).speedPenaltyFeet,canApproachFearSource:!k.has('frightened'),deadByExhaustion:s.exhaustion===6};
 }
 /** Evaluación de una tirada concreta; no cambia el estado ni hace tiradas aleatorias. */
 export function evaluateConditionRoll(ledger:ConditionLedger,query:ConditionRollQuery):ConditionRollResult{
@@ -169,7 +170,7 @@ export function evaluateConditionRoll(ledger:ConditionLedger,query:ConditionRoll
   if(caps.deadByExhaustion)notes.push('Agotamiento 6: muerte según el manual; no se automatiza su resolución.');
   if(actionForbidden)notes.push('La acción está impedida por una condición o por el objetivo hechizador.');
   return {mode:advantages.length&&disadvantages.length?'normal':advantages.length?'advantage':disadvantages.length?'disadvantage':'normal',
-    d20Penalty:-2*s.exhaustion,automaticFailure,actionForbidden,automaticCriticalIfHit,advantages,disadvantages,notes};
+    d20Penalty:exhaustionEffects(s.exhaustion).d20Penalty,automaticFailure,actionForbidden,automaticCriticalIfHit,advantages,disadvantages,notes};
 }
 /** Combina fuentes, no los resultados agregados, para no perder las cancelaciones. */
 export function combineAdvantageSources(adv:boolean,dis:boolean):RollMode{

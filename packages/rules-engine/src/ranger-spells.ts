@@ -13,3 +13,5 @@ export const RANGER_SECOND_LEVEL_RULES:readonly WizardSpellRule[]=[{id:'silence'
 
 /** SRD 5.2.1 p. 60. Todas las fichas ya existen en el catálogo maestro. */
 export const RANGER_LEVEL_THREE_IDS=['conjure_animals','daylight','dispel_magic','meld_into_stone','nondetection','plant_growth','protection_from_energy','revivify','speak_with_plants','water_breathing','water_walk','wind_wall'] as const;
+
+export const RANGER_LEVEL_FOUR_IDS=['conjure_woodland_beings','dominate_beast','freedom_of_movement','locate_creature','stoneskin'] as const;

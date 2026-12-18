@@ -1,3 +1,4 @@
+import {optionalExhaustion,exhaustionAfterRest,ensureExhaustionRestAllowed,type ExhaustionState} from './exhaustion';
 /** Brujo Infernal niveles 1 a 20, reglas D&D 2024.
  * Elecciones, proyección, acciones y estado persistido están separados.
  * Patrón Infernal se elige en nivel 3: no concede rasgos prematuros.
@@ -240,7 +241,7 @@ export type GuidedWarlockInput=Readonly<{
  tomeCantripIds?:readonly string[];
  tomeRitualIds?:readonly string[];
 }>;
-export type WarlockOneState=Readonly<{
+export type WarlockOneState=ExhaustionState & Readonly<{
  hitPointsCurrent:number;temporaryHitPoints:number;heroicInspiration:boolean;
  pactSlotSpent:boolean;
  secondPactSlotSpent?:boolean;
@@ -855,13 +856,14 @@ export function chooseWarlockFiendishResilience(input:GuidedWarlockInput,state:W
 }
 /** Las ranuras se recuperan tras un descanso corto, pero no Astucia mágica. */
 export function warlockShortRest(state:WarlockOneState):WarlockOneState{
+ ensureExhaustionRestAllowed(state);
  return {...state,pactSlotSpent:false,...(state.secondPactSlotSpent!==undefined?{secondPactSlotSpent:false}:{}),...(state.thirdPactSlotSpent!==undefined?{thirdPactSlotSpent:false}:{}),...(state.fourthPactSlotSpent!==undefined?{fourthPactSlotSpent:false}:{}),...(state.fiendishResiliencePending!==undefined?{fiendishResiliencePending:true}:{})};
 }
 /** El descanso largo no invoca familiares ni libros por sí solo. */
 export function warlockLongRest(state:WarlockOneState,maximumHitPoints:number,isHuman:boolean):WarlockOneState{
  if(!Number.isInteger(maximumHitPoints)||maximumHitPoints<1)throw new RangeError('Máximo de PG inválido');
  const {manualDeathMarks,...rest}=state;void manualDeathMarks;
- return {...rest,pactSlotSpent:false,...(state.secondPactSlotSpent!==undefined?{secondPactSlotSpent:false}:{}),...(state.thirdPactSlotSpent!==undefined?{thirdPactSlotSpent:false}:{}),...(state.fourthPactSlotSpent!==undefined?{fourthPactSlotSpent:false}:{}),
+ return {...rest,...exhaustionAfterRest(state),pactSlotSpent:false,...(state.secondPactSlotSpent!==undefined?{secondPactSlotSpent:false}:{}),...(state.thirdPactSlotSpent!==undefined?{thirdPactSlotSpent:false}:{}),...(state.fourthPactSlotSpent!==undefined?{fourthPactSlotSpent:false}:{}),
   ...(state.magicalCunningUsed!==undefined?{magicalCunningUsed:false}:{}),hitPointsCurrent:maximumHitPoints,temporaryHitPoints:0,
   mageArmorActive:false,...(state.giftOfDepthsUsed!==undefined?{giftOfDepthsUsed:false}:{}),
   ...(state.darkOnesOwnLuckUsed!==undefined?{darkOnesOwnLuckUsed:0}:{}),
@@ -870,7 +872,7 @@ export function warlockLongRest(state:WarlockOneState,maximumHitPoints:number,is
 export function validateWarlockOneState(raw:unknown,input:GuidedWarlockInput,sheet:CalculatedWarlockOne):WarlockOneState{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError('Estado del Brujo inválido');
  const state=raw as Record<string,unknown>;
- if(Object.keys(state).some(k=>!['hitPointsCurrent','temporaryHitPoints','heroicInspiration','pactSlotSpent','secondPactSlotSpent','thirdPactSlotSpent','fourthPactSlotSpent','magicalCunningUsed','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','contactPatronUsed','fiendishResilienceType','fiendishResiliencePending','mysticArcanum6Used','mysticArcanum7Used','mysticArcanum8Used','mysticArcanum9Used','hurlThroughHellUsed','manualDeathMarks'].includes(k)))throw new RangeError('Estado del Brujo con campos desconocidos');
+ if(Object.keys(state).some(k=>!['exhaustion','hitPointsCurrent','temporaryHitPoints','heroicInspiration','pactSlotSpent','secondPactSlotSpent','thirdPactSlotSpent','fourthPactSlotSpent','magicalCunningUsed','mageArmorActive','tomePresent','familiarForm','familiarName','familiarInvestmentMovement','giftOfDepthsUsed','darkOnesOwnLuckUsed','contactPatronUsed','fiendishResilienceType','fiendishResiliencePending','mysticArcanum6Used','mysticArcanum7Used','mysticArcanum8Used','mysticArcanum9Used','hurlThroughHellUsed','manualDeathMarks'].includes(k)))throw new RangeError('Estado del Brujo con campos desconocidos');
  if(!Number.isInteger(state.hitPointsCurrent)||(state.hitPointsCurrent as number)<0||(state.hitPointsCurrent as number)>sheet.maximumHitPoints||
   !Number.isInteger(state.temporaryHitPoints)||(state.temporaryHitPoints as number)<0||(state.temporaryHitPoints as number)>10000)throw new RangeError('Puntos de golpe del Brujo inválidos');
  for(const k of ['heroicInspiration','pactSlotSpent','mageArmorActive','tomePresent']){
@@ -904,7 +906,7 @@ export function validateWarlockOneState(raw:unknown,input:GuidedWarlockInput,she
   if(!marks||!['successes','failures'].every(kind=>Array.isArray(marks[kind as 'successes'|'failures'])&&marks[kind as 'successes'|'failures'].length===3&&marks[kind as 'successes'|'failures'].every(mark=>typeof mark==='boolean')))
    throw new RangeError('Marcadores de salvación de muerte del Brujo inválidos');
  }
- return {hitPointsCurrent:state.hitPointsCurrent as number,temporaryHitPoints:state.temporaryHitPoints as number,
+ return {...optionalExhaustion(state.exhaustion),hitPointsCurrent:state.hitPointsCurrent as number,temporaryHitPoints:state.temporaryHitPoints as number,
   heroicInspiration:state.heroicInspiration as boolean,pactSlotSpent:state.pactSlotSpent as boolean,
   ...(input.level>=2?{secondPactSlotSpent:state.secondPactSlotSpent===true,magicalCunningUsed:state.magicalCunningUsed===true}:{}),
   ...(input.level>=11?{thirdPactSlotSpent:state.thirdPactSlotSpent===true,mysticArcanum6Used:state.mysticArcanum6Used===true}:{}),

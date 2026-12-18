@@ -1,3 +1,4 @@
+import {optionalExhaustion,type ExhaustionState} from './exhaustion';
 /** Paso 48: creación inicial de Mago, PHB 2024 pp. 165-168.
  * El Mago usa su propio modelo; no se convierte artificialmente en Guerrero.
  * Las especies y dotes con efectos activos se muestran como pendientes de automatizar.
@@ -331,7 +332,7 @@ export function calculateGuidedWizardOne(input:GuidedWizardInput):WizardLevelOne
  return calculateGuidedWizard(input);
 }
 export type WizardDeathMarks=Readonly<{successes:readonly [boolean,boolean,boolean];failures:readonly [boolean,boolean,boolean]}>;
-export type WizardLevelOneState=Readonly<{
+export type WizardLevelOneState=ExhaustionState & Readonly<{
  hitPointsCurrent:number;temporaryHitPoints:number;heroicInspiration:boolean;magic:WizardMagicState;
  /** Registro manual opcional para mantener la compatibilidad con guardados de la 48. */
  manualDeathMarks?:WizardDeathMarks;
@@ -345,7 +346,7 @@ export function initialWizardOneState(input:GuidedWizardInput):WizardLevelOneSta
 export function validateWizardOneState(raw:unknown,sheet:WizardLevelOneView):WizardLevelOneState{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new RangeError('Estado de Mago inválido');
  const state=raw as Record<string,unknown>;
- if(Object.keys(state).some(k=>!['hitPointsCurrent','temporaryHitPoints','heroicInspiration','magic','manualDeathMarks','slotMarks'].includes(k)))throw new RangeError('Estado de Mago contiene datos desconocidos');
+ if(Object.keys(state).some(k=>!['exhaustion','hitPointsCurrent','temporaryHitPoints','heroicInspiration','magic','manualDeathMarks','slotMarks'].includes(k)))throw new RangeError('Estado de Mago contiene datos desconocidos');
  const hp=state.hitPointsCurrent,tp=state.temporaryHitPoints;
  if(!Number.isInteger(hp)||(hp as number)<0||(hp as number)>sheet.maximumHitPoints||!Number.isInteger(tp)||(tp as number)<0||(tp as number)>10000||typeof state.heroicInspiration!=='boolean')throw new RangeError('PG o inspiración del Mago inválidos');
  const magic=state.magic as WizardMagicState;
@@ -366,7 +367,7 @@ export function validateWizardOneState(raw:unknown,sheet:WizardLevelOneView):Wiz
  const marks=state.slotMarks;
  if(marks!==undefined&&(!Array.isArray(marks)||marks.length!==slots.maximum.reduce((a,b)=>a+b,0)||marks.some(value=>typeof value!=='boolean')||slots.maximum.some((maximum,i)=>{const offset=slots.maximum.slice(0,i).reduce((a,b)=>a+b,0);return marks.slice(offset,offset+maximum).filter(Boolean).length!==maximum-slots.remaining[i]})))
   throw new RangeError('Las marcas de espacios de conjuro no coinciden con las ranuras disponibles');
- return {hitPointsCurrent:hp as number,temporaryHitPoints:tp as number,heroicInspiration:state.heroicInspiration,magic:{slots,arcaneRecoveryUsed:magic.arcaneRecoveryUsed,overchannelUses:magic.overchannelUses,signatureUsed:[...magic.signatureUsed]},...(manualDeathMarks?{manualDeathMarks}:{}),...(marks!==undefined?{slotMarks:[...(marks as boolean[])]}:{})};
+ return {...optionalExhaustion(state.exhaustion),hitPointsCurrent:hp as number,temporaryHitPoints:tp as number,heroicInspiration:state.heroicInspiration,magic:{slots,arcaneRecoveryUsed:magic.arcaneRecoveryUsed,overchannelUses:magic.overchannelUses,signatureUsed:[...magic.signatureUsed]},...(manualDeathMarks?{manualDeathMarks}:{}),...(marks!==undefined?{slotMarks:[...(marks as boolean[])]}:{})};
 }
 export type WizardCharacterSnapshot=Readonly<{
  schemaVersion:3;ruleset:'dnd-2024';input:GuidedWizardInput;wizardState:WizardLevelOneState;

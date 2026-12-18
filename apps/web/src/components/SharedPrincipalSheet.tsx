@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import SharedExhaustionPanel,{type ExhaustionPanelProps} from "./SharedExhaustionPanel";
 import { ABILITIES, type Ability, type AbilityScores } from "../../../../packages/rules-engine/src/abilities";
 import { SKILLS, SKILL_ABILITIES, type Skill } from "../../../../packages/rules-engine/src/proficiencies";
 import { rollD20, combineD20Sources, d20WithMinimumDie, type D20Mode, type D20Result, type D20Correction } from "../../../../packages/rules-engine/src/d20";
@@ -53,6 +54,7 @@ type Props={
   attacksContent:ReactNode;
   resourcesContent:ReactNode;
   footerContent:ReactNode;
+  exhaustion:ExhaustionPanelProps;
   /** Exclusivo de las clases lanzadoras que disponen de espacios. */
   spellSlotsContent?:ReactNode;
   warningContent?:ReactNode;
@@ -135,6 +137,6 @@ export default function SharedPrincipalSheet(props:Props){
     {props.spellSlotsContent}
    </div>
   </div>
-  <div className="overview-foot-grid">{props.footerContent}</div>
+  <div className="overview-foot-grid"><SharedExhaustionPanel {...props.exhaustion}/>{props.footerContent}</div>
  </div>;
 }

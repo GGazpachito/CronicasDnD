@@ -1232,3 +1232,15 @@
 .overview-defenses-list.is-dense .overview-defense-group>p{font-size:11px;line-height:1.25}
 .overview-defense-source{color:var(--muted);font-size:10px;line-height:1.3;margin:0;overflow-wrap:anywhere}
 @container (max-width:160px){.overview-defenses h3{font-size:14px}.overview-defense-group>p{font-size:11px}}
+
+/* Agotamiento transversal: seis puntos que se adaptan al ancho de su propia tarjeta. */
+.overview-exhaustion{min-width:0}
+.overview-exhaustion-points{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:12px 0}
+.overview-exhaustion-points button{min-width:0;width:100%;max-width:34px;aspect-ratio:1;border:1.5px solid #977b57;border-radius:50%;background:#182631;color:#ded6c9;display:grid;place-items:center;padding:0;font:inherit;font-weight:700;font-size:12px;cursor:pointer;line-height:1;justify-self:center}
+.overview-exhaustion-points button.is-marked{border-color:#e4b587;background:#89533c;color:#fff4e3}
+.overview-exhaustion-points button:focus-visible{outline:2px solid #f1d19b;outline-offset:2px}
+.overview-exhaustion-points button:disabled{opacity:.42;cursor:not-allowed}
+.overview-exhaustion-effects{display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}
+.overview-exhaustion-effects>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 6px}
+.overview-exhaustion-effects>div strong{color:#e5ad87}
+.overview-exhaustion-death{color:#f0a5a1}

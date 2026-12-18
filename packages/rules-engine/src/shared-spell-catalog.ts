@@ -20,7 +20,7 @@ import {PALADIN_FIFTH_LEVEL_RULES} from './paladin-fifth-level-spells';
 import {PALADIN_FOURTH_LEVEL_RULES} from './paladin-fourth-level-spells';
 import {PALADIN_THIRD_LEVEL_RULES} from './paladin-third-level-spells';
 import {PALADIN_SECOND_LEVEL_RULES} from './paladin-second-level-spells';
-import {RANGER_FIRST_LEVEL_RULES,RANGER_LEVEL_ONE_IDS,RANGER_LEVEL_TWO_IDS,RANGER_LEVEL_THREE_IDS,RANGER_SECOND_LEVEL_RULES} from './ranger-spells';
+import {RANGER_FIRST_LEVEL_RULES,RANGER_LEVEL_ONE_IDS,RANGER_LEVEL_TWO_IDS,RANGER_LEVEL_THREE_IDS,RANGER_LEVEL_FOUR_IDS,RANGER_SECOND_LEVEL_RULES} from './ranger-spells';
 import type {WizardSpellRule} from './wizard-spell-details';
 
 const warlockSpells=[...WARLOCK_LEVEL_ONE_CANTRIPS,...WARLOCK_LEVEL_ONE_SPELLS,...WARLOCK_LEVEL_TWO_SPELLS,...WARLOCK_LEVEL_THREE_SPELLS,...WARLOCK_LEVEL_FOUR_SPELLS,...WARLOCK_LEVEL_FIVE_SPELLS,...WARLOCK_LEVEL_SIX_SPELLS,...WARLOCK_LEVEL_SEVEN_SPELLS,...WARLOCK_LEVEL_EIGHT_SPELLS,...WARLOCK_LEVEL_NINE_SPELLS];
@@ -39,7 +39,7 @@ export const SHARED_CLASS_SPELL_LISTS=Object.freeze([
  {id:'warlock',label:'Brujo',spellIds:[...new Set(warlockSpells.map(rule=>rule.id))]},
  {id:'druid',label:'Druida',spellIds:DRUID_SPELL_IDS},
  {id:'paladin',label:'Paladín',spellIds:PALADIN_SPELL_IDS},
- {id:'ranger',label:'Explorador',spellIds:[...RANGER_LEVEL_ONE_IDS,...RANGER_LEVEL_TWO_IDS,...RANGER_LEVEL_THREE_IDS].filter(id=>combined.has(id))},
+ {id:'ranger',label:'Explorador',spellIds:[...RANGER_LEVEL_ONE_IDS,...RANGER_LEVEL_TWO_IDS,...RANGER_LEVEL_THREE_IDS,...RANGER_LEVEL_FOUR_IDS].filter(id=>combined.has(id))},
  {id:'fiend',label:'Patrón Infernal',spellIds:[...WARLOCK_FIEND_LEVEL_THREE_SPELLS,...WARLOCK_FIEND_LEVEL_FIVE_SPELLS,...WARLOCK_FIEND_LEVEL_SEVEN_SPELLS,...WARLOCK_FIEND_LEVEL_NINE_SPELLS].map(rule=>rule.id)},
  ...DRUID_LANDS.map(land=>({id:`land_${land}`,label:`Círculo de la Tierra · ${CIRCLE_LAND_SPELLS[land].label}`,spellIds:[...circleLandSpellIds(land,9)]})),
 ]);

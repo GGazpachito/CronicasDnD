@@ -2,7 +2,7 @@
 
 import {useState} from 'react';
 import {
-  addCharacterCondition,changeExhaustion,removeCharacterCondition,type CombatState,
+  addCharacterCondition,removeCharacterCondition,type CombatState,
 } from '../../../../packages/rules-engine/src/combat';
 import {
   CONDITION_NAMES,conditionCapabilities,conditionKinds,evaluateConditionRoll,initialConditionLedger,
@@ -42,7 +42,7 @@ export default function ConditionsPanel({combat,outOfSync,onChange,baseSpeed}:Pr
   return <section className="condition-panel panel" aria-label="Condiciones y agotamiento">
     <div className="save-panel-head"><div><span className="eyebrow">FASE 4.5 · REGLAS 2024</span><h2>Condiciones y agotamiento</h2></div><span className="save-label">Guardado manual</span></div>
     {!ready?<p role="alert" className="play-warning">El personaje no está sincronizado. Soluciona el estado de partida antes de añadir condiciones.</p>:<>
-      <p className="muted-note">Puedes registrar varias fuentes de una condición con sus duraciones independientes. Sus efectos no se acumulan. Agotamiento se controla por niveles.</p>
+      <p className="muted-note">Puedes registrar varias fuentes de una condición con sus duraciones independientes. Sus efectos no se acumulan. El Agotamiento se registra en su módulo compartido de Principal.</p>
       <div className="condition-grid">
         <div className="condition-block">
           <h3>Añadir una condición</h3>
@@ -51,11 +51,7 @@ export default function ConditionsPanel({combat,outOfSync,onChange,baseSpeed}:Pr
           <label className="switch-field"><span>Hasta retirarla manualmente</span><input type="checkbox" checked={indefinite} onChange={e=>setIndefinite(e.target.checked)}/></label>
           {!indefinite&&<label className="field"><span>Rondas restantes (control manual)</span><input type="number" min={1} max={100} value={rounds} onChange={e=>setRounds(Number(e.target.value))}/></label>}
           <button type="button" className="combat-primary" disabled={ledger.instances.length>=30||!source.trim()} onClick={()=>perform(s=>addCharacterCondition(s,kind,source,indefinite?null:rounds))}>Aplicar condición</button>
-          <div className="condition-exhaustion">
-            <strong>Agotamiento: nivel {ledger.exhaustion}/6</strong>
-            <div className="condition-exhaustion-actions"><button type="button" disabled={ledger.exhaustion===0} onClick={()=>perform(s=>changeExhaustion(s,-1))}>− Un nivel</button><button type="button" disabled={ledger.exhaustion===6} onClick={()=>perform(s=>changeExhaustion(s,1))}>+ Un nivel</button></div>
-            <p className="muted-note">Penalización al d20: {-(ledger.exhaustion*2)} · Reducción de velocidad: {ledger.exhaustion*5} pies. Un descanso largo reduce un nivel. Con 6 niveles, el personaje muere según las reglas; la muerte no está automatizada.</p>
-          </div>
+
         </div>
         <div className="condition-block">
           <h3>Condiciones activas ({ledger.instances.length})</h3>

@@ -10,6 +10,7 @@ import { PrincipalHealthControls, PrincipalResourceControls } from "./PrincipalS
 import SharedInspirationPanel from "./SharedInspirationPanel";
 import PrincipalEquippedAttacks from "./PrincipalEquippedAttacks";
 import SharedPrincipalSheet from "./SharedPrincipalSheet";
+import {changeExhaustion} from "../../../../packages/rules-engine/src/combat";
 import SharedRestButtons from './SharedRestButtons';
 import {rollDie} from '../../../../packages/rules-engine/src/dice';
 
@@ -118,6 +119,7 @@ export default function PrincipalOverview({ result, error, input, adventure, out
   return <>
     {outOfSync&&<div className="overview-warning" role="status">La partida no está sincronizada con la hoja. Revísala en el editor.</div>}
     <SharedPrincipalSheet
+      exhaustion={{level:current?.combat.conditions?.exhaustion??0,disabled:!current,weaponRollsAlreadyAdjusted:true,onChange:level=>{if(!current)return;try{const combat=changeExhaustion(current.combat,level-(current.combat.conditions?.exhaustion??0));onAdventureChange({...current,combat});setActionError(null);setActionNote("Agotamiento actualizado.");}catch(e){setActionError(e instanceof Error?e.message:"No se pudo modificar el Agotamiento");}}}}
       abilityScores={sheet.abilityScores} abilityModifiers={sheet.abilityModifiers}
       proficiencyBonus={sheet.proficiencyBonus} skillBonuses={sheet.skillBonuses}
       savingThrowBonuses={sheet.savingThrowBonuses}

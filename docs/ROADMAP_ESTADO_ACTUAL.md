@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 176 · 18/12/2026
+## Estado al paso 177 · 18/12/2026
 
-Base: ZIP de main y superposición de los paquetes incrementales 170–175. Paso 175 aceptado por el usuario; paso 176 preparado, pendiente de validación local y publicación. No se ha contrastado esta base con un commit remoto en esta sesión.
+Base: ZIP de main y superposición de los paquetes incrementales 170–176. Paso 176 aceptado por el usuario; paso 177 preparado, pendiente de validación local y publicación. No se ha contrastado esta base con un commit remoto en esta sesión.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -16,7 +16,7 @@ Base: ZIP de main y superposición de los paquetes incrementales 170–175. Paso
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
 | Bárbaro | 1–20 (auditado y publicado) | Senda del Berserker |
 | Pícaro | 1–20 (auditoría paso 170 aceptada) | Ladrón |
-| Explorador | 1–12 (paso 176 pendiente de aceptación) | Cazador (nivel 3) |
+| Explorador | 1–15 (paso 177 pendiente de aceptación) | Cazador (nivel 3) |
 | Bardo, Clérigo y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -57,7 +57,7 @@ Base: ZIP de main y superposición de los paquetes incrementales 170–175. Paso
 - [Paso 171](implementation/PASO_171_EXPLORADOR_NIVEL_1.md): nueva clase, Enemigo predilecto, magia, maestrías y guardado 10.
 - [Paso 172](implementation/PASO_172_EXPLORADOR_NIVEL_2.md): Explorador hábil, idiomas, estilo de combate o Guerrero druídico y progresión reversible.
 - [Paso 173](implementation/PASO_173_EXPLORADOR_NIVEL_3.md): Cazador, Conocimiento y Presa, descansos y progresión reversible.
-- Siguiente propuesta: niveles 13–15 del Explorador y, tras completar la clase, auditoría integral.
+- Siguiente propuesta: niveles 16–18 del Explorador y, tras completar la clase, auditoría integral.
 
 ## Prioridades sin cambios
 
@@ -171,3 +171,8 @@ Paso 174 aceptado por el usuario. Paso 175 pendiente de comprobación local. A p
 ## Paso 176 · Explorador 10–12
 
 Paso 175 aceptado. [Paso 176](implementation/PASO_176_EXPLORADOR_NIVELES_10_12.md): Incansable (PG temporales y contador de Agotamiento en Recursos), Presa superior del cazador y tercera mejora o dote. Se mantiene el esquema 10 y la subida/bajada de un nivel por operación. Siguiente: niveles 13–15.
+
+
+## Paso 177 · Explorador 13–15 y Agotamiento transversal
+
+Paso 176 aceptado. [Paso 177](implementation/PASO_177_EXPLORADOR_NIVELES_13_15_AGOTAMIENTO.md): Cazador implacable, Velo de la naturaleza, Defensa superior del cazador y conjuros de nivel 4. A petición del usuario, el Agotamiento deja de ser un recurso exclusivo del Explorador y pasa a Principal mediante un módulo común a las nueve clases jugables. Se conservan los esquemas de guardado y la progresión individual. Siguiente propuesta: niveles 16–18.

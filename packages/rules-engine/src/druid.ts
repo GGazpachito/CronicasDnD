@@ -1,3 +1,4 @@
+import {optionalExhaustion,exhaustionAfterRest,ensureExhaustionRestAllowed,type ExhaustionState} from './exhaustion';
 /** Progresión del Druida SRD 5.2.1: niveles 1 a 20.
  * Forma salvaje consulta exclusivamente el Bestiario compartido. Las decisiones
  * de partida no se ejecutan sin la confirmación del jugador.
@@ -101,7 +102,7 @@ function wildShapeWithActiveForm(wild:WildShapeState,activeShapeId:string|null,r
 export type DruidDeathMarks=Readonly<{successes:readonly [boolean,boolean,boolean];failures:readonly [boolean,boolean,boolean]}>;
 export type DruidSanctuaryState=Readonly<{roundsRemaining:number;inside:boolean}>;
 export type DruidSanctuaryAction='activate'|'end'|'advanceRound'|'enter'|'leave';
-export type DruidState=Readonly<{hitPointsCurrent:number;temporaryHitPoints:number;spellSlotsSpent:readonly boolean[];wildShape:WildShapeState;heroicInspiration:boolean;manualDeathMarks?:DruidDeathMarks;
+export type DruidState=ExhaustionState & Readonly<{hitPointsCurrent:number;temporaryHitPoints:number;spellSlotsSpent:readonly boolean[];wildShape:WildShapeState;heroicInspiration:boolean;manualDeathMarks?:DruidDeathMarks;
  /** Indicador histórico de uso diario de Resurgimiento salvaje (compatible con esquema 5). */
  wildResurgenceSlotRestored?:boolean;
  /** Ranura adicional de nivel 1: ausencia en guardados antiguos no implica una ranura nueva. */
@@ -411,6 +412,7 @@ export function initialDruidState(input:GuidedDruidInput):DruidState{
 export function validateDruidState(input:GuidedDruidInput,state:DruidState):void{
  const sheet=calculateDruid(input);
  if(!state||!Number.isInteger(state.hitPointsCurrent)||state.hitPointsCurrent<0||state.hitPointsCurrent>sheet.maximumHitPoints||!Number.isInteger(state.temporaryHitPoints)||state.temporaryHitPoints<0||state.temporaryHitPoints>9999)throw new RangeError('Puntos de golpe de Druida inválidos');
+ optionalExhaustion(state.exhaustion);
  if(!Array.isArray(state.spellSlotsSpent)||state.spellSlotsSpent.length!==sheet.slotCount||state.spellSlotsSpent.some(x=>typeof x!=='boolean'))throw new RangeError('Ranuras mágicas del Druida inválidas');
  const wild=state.wildShape;
  if(!wild||!Number.isInteger(wild.remaining)||wild.remaining<0||wild.remaining>sheet.wildShapeMaximum||wild.activeShapeId!==null&&(!input.knownForms?.includes(wild.activeShapeId)||input.level<2))throw new RangeError('Recursos de Forma salvaje inválidos');
@@ -445,7 +447,7 @@ export function validateDruidSnapshot(raw:unknown):DruidSnapshot{
  if(source.schemaVersion!==5||source.ruleset!=='dnd-2024'||Object.keys(source).some(key=>!['schemaVersion','ruleset','input','druidState'].includes(key)))throw new RangeError('Versión o estructura de Druida incompatible');
  const allowed=['classId','level','name','background','species','assignedAbilities','abilityGenerationMethod','increaseMode','plusTwoAbility','plusOneAbility','druidSkills','primalOrder','cantripIds','preparedIds','learnedSpellIds','excludedGrantedLearnedIds','excludedGrantedPreparedIds','previousLevel1PreparedIds','previousLevel1CantripIds','knownForms','level2HitDieRoll','circleLand','level3HitDieRoll','previousLevel2PreparedIds','previousLevel2CantripIds','level4Improvement','level4HitDieRoll','previousLevel3PreparedIds','previousLevel3CantripIds','previousLevel3KnownForms','level5HitDieRoll','previousLevel4PreparedIds','previousLevel4CantripIds','previousLevel4KnownForms','level6HitDieRoll','previousLevel5PreparedIds','previousLevel5CantripIds','previousLevel5KnownForms','elementalFury','level7HitDieRoll','previousLevel6PreparedIds','previousLevel6CantripIds','previousLevel6KnownForms','level8Improvement','level8HitDieRoll','previousLevel7PreparedIds','previousLevel7CantripIds','previousLevel7KnownForms','level9HitDieRoll','previousLevel8PreparedIds','previousLevel8CantripIds','previousLevel8KnownForms','level10HitDieRoll','previousLevel9PreparedIds','previousLevel9CantripIds','previousLevel9KnownForms','level11HitDieRoll','previousLevel10PreparedIds','previousLevel10CantripIds','previousLevel10KnownForms','level12Improvement','level12HitDieRoll','previousLevel11PreparedIds','previousLevel11CantripIds','previousLevel11KnownForms','level13HitDieRoll','previousLevel12PreparedIds','previousLevel12CantripIds','previousLevel12KnownForms','level14HitDieRoll','previousLevel13PreparedIds','previousLevel13CantripIds','previousLevel13KnownForms','level15HitDieRoll','previousLevel14PreparedIds','previousLevel14CantripIds','previousLevel14KnownForms','level16Improvement','level16HitDieRoll','previousLevel15PreparedIds','previousLevel15CantripIds','previousLevel15KnownForms','level17HitDieRoll','previousLevel16PreparedIds','previousLevel16CantripIds','previousLevel16KnownForms','level18HitDieRoll','previousLevel17PreparedIds','previousLevel17CantripIds','previousLevel17KnownForms','epicBoon','level19Feat','level19HitDieRoll','previousLevel18PreparedIds','previousLevel18CantripIds','previousLevel18KnownForms','level20HitDieRoll','previousLevel19PreparedIds','previousLevel19CantripIds','previousLevel19KnownForms','profile','companions','equipmentChoice','backgroundEquipment','inventoryActions'];
  if(!source.input||typeof source.input!=='object'||Array.isArray(source.input)||Object.keys(source.input).some(key=>!allowed.includes(key)))throw new RangeError('Elecciones del Druida desconocidas');
- if(!source.druidState||typeof source.druidState!=='object'||Array.isArray(source.druidState)||Object.keys(source.druidState).some(key=>!['hitPointsCurrent','temporaryHitPoints','spellSlotsSpent','wildShape','heroicInspiration','manualDeathMarks','wildResurgenceSlotRestored','wildResurgenceSlotSpent','wildCompanion','naturalRecoveryFreeCastUsed','naturalRecoverySlotsUsed','sanctuary','nightSpiritDimLight','archdruidSlot'].includes(key)))throw new RangeError('Estado del Druida desconocido');
+ if(!source.druidState||typeof source.druidState!=='object'||Array.isArray(source.druidState)||Object.keys(source.druidState).some(key=>!['exhaustion','hitPointsCurrent','temporaryHitPoints','spellSlotsSpent','wildShape','heroicInspiration','manualDeathMarks','wildResurgenceSlotRestored','wildResurgenceSlotSpent','wildCompanion','naturalRecoveryFreeCastUsed','naturalRecoverySlotsUsed','sanctuary','nightSpiritDimLight','archdruidSlot'].includes(key)))throw new RangeError('Estado del Druida desconocido');
  const input=source.input as GuidedDruidInput,state=source.druidState as DruidState;
  makeDruidSnapshot(input,state);
  if(Object.keys(state.wildShape).some(key=>!['remaining','activeShapeId','equipment'].includes(key)))throw new RangeError('Datos extraños de Forma salvaje');
@@ -936,13 +938,13 @@ export function adjustDruidWildShapeUses(input:GuidedDruidInput,state:DruidState
  return {...state,wildShape:{...state.wildShape,remaining:Math.max(0,Math.min(wildShapeLimits(input.level).maximum,state.wildShape.remaining+delta))}};
 }
 export function shortRestDruid(input:GuidedDruidInput,state:DruidState):DruidState{
- validateDruidState(input,state);
+ validateDruidState(input,state);ensureExhaustionRestAllowed(state);
  return {...withoutDruidSanctuary(state),wildShape:{...state.wildShape,remaining:Math.min(wildShapeLimits(input.level).maximum,state.wildShape.remaining+1)}};
 }
 export function longRestDruid(input:GuidedDruidInput,state:DruidState):DruidState{
  validateDruidState(input,state);
  const {archdruidSlot,wildResurgenceSlotSpent,wildCompanion,manualDeathMarks,...rest}=state;void archdruidSlot;void wildResurgenceSlotSpent;void wildCompanion;void manualDeathMarks;
- return {...withoutDruidSanctuary(rest),hitPointsCurrent:calculateDruid(input).maximumHitPoints,temporaryHitPoints:0,heroicInspiration:input.species==='human'?true:state.heroicInspiration,spellSlotsSpent:state.spellSlotsSpent.map(()=>false),wildShape:{remaining:wildShapeLimits(input.level).maximum,activeShapeId:null},...(input.level>=5?{wildResurgenceSlotRestored:false}:{}),...(input.level>=6?{naturalRecoveryFreeCastUsed:false,naturalRecoverySlotsUsed:false}:{})};
+ return {...withoutDruidSanctuary(rest),...exhaustionAfterRest(state),hitPointsCurrent:calculateDruid(input).maximumHitPoints,temporaryHitPoints:0,heroicInspiration:input.species==='human'?true:state.heroicInspiration,spellSlotsSpent:state.spellSlotsSpent.map(()=>false),wildShape:{remaining:wildShapeLimits(input.level).maximum,activeShapeId:null},...(input.level>=5?{wildResurgenceSlotRestored:false}:{}),...(input.level>=6?{naturalRecoveryFreeCastUsed:false,naturalRecoverySlotsUsed:false}:{})};
 }
 
 /** Protección condicional: la mesa declara penumbra/oscuridad. No aplica daño automáticamente. */

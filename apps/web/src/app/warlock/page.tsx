@@ -211,10 +211,10 @@ function WarlockPageContent(){
    return {...previous,manualDeathMarks:{...current,[kind]:next}};
   });
  }
- function shortRest(){setState(warlockShortRest);setFeedback(input.level>=10?'Descanso corto: ranuras recuperadas. Ahora puedes elegir o cambiar tu Resistencia infernal. Los PG no cambian automáticamente.':'Descanso corto: se recuperan las ranuras de Magia de Pacto; Suerte del Oscuro y Astucia mágica no se recargan hasta el descanso largo. Los PG no cambian automáticamente.');}
+ function shortRest(){try{setState(warlockShortRest(state));}catch(e){setFeedback(e instanceof Error?e.message:'Descanso no disponible');return;}setFeedback(input.level>=10?'Descanso corto: ranuras recuperadas. Ahora puedes elegir o cambiar tu Resistencia infernal. Los PG no cambian automáticamente.':'Descanso corto: se recuperan las ranuras de Magia de Pacto; Suerte del Oscuro y Astucia mágica no se recargan hasta el descanso largo. Los PG no cambian automáticamente.');}
  function longRest(){
   if(!sheet)return;
-  setState(prev=>warlockLongRest(prev,sheet.maximumHitPoints,input.species==='human'));
+  try{setState(warlockLongRest(state,sheet.maximumHitPoints,input.species==='human'));}catch(e){setFeedback(e instanceof Error?e.message:'Descanso no disponible');return;}
   setLastLuckRoll(null);
   setLastHurlDamageDice(null);
   setFeedback(input.level>=10?'Descanso largo: recursos y PG recuperados. Ahora puedes elegir o cambiar tu Resistencia infernal.':'Descanso largo: ranuras, Astucia mágica y PG recuperados. Revisa los efectos temporales.');
@@ -388,7 +388,7 @@ function WarlockPageContent(){
    {creationConfirmed&&<><CharacterTabs activeTab={tab} onChange={setTab}/>
    <section id="sheet-panel-principal" role="tabpanel" aria-labelledby="sheet-tab-principal" hidden={tab!=='principal'} className="sheet-tab-panel">
     <div className="sheet-section-heading"><div><span className="eyebrow">PRINCIPAL</span><h2>Hoja del Brujo</h2><p>Valores pasivos automáticos, ataques y tiradas manuales.</p></div></div>
-    {!sheet?<div className="panel overview-unavailable" role="alert"><h3>Revisa tu creación</h3><p>{calculated.error}</p><button type="button" onClick={openEditor}>Editar personaje</button></div>:<SharedPrincipalSheet
+    {!sheet?<div className="panel overview-unavailable" role="alert"><h3>Revisa tu creación</h3><p>{calculated.error}</p><button type="button" onClick={openEditor}>Editar personaje</button></div>:<SharedPrincipalSheet exhaustion={{level:state.exhaustion??0,onChange:level=>setState(previous=>({...previous,exhaustion:level}))}}
      abilityCheckModes={armorAbilityCheckModes(equippedArmor(sheet.inventory),['light'])} abilityScores={sheet.abilityScores} abilityModifiers={sheet.abilityModifiers} proficiencyBonus={sheet.proficiencyBonus}
      skillBonuses={sheet.skillBonuses} savingThrowBonuses={sheet.savingThrowBonuses}
      trainedSkills={new Set(sheet.skillProficiencies)} trainedSaves={new Set<Ability>(['wisdom','charisma'])}

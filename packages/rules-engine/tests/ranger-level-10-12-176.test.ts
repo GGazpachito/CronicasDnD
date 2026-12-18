@@ -23,10 +23,10 @@ function up(a=nine(),overrides:Partial<RangerLevelTenTwelveChoice>={}){return ad
 const ten=()=>up(),eleven=()=>up(ten()),twelve=()=>up(eleven());
 
 describe('Explorador 10–12 · paso 176',()=>{
- it('tabla oficial 10–12, sin anticipar nivel 13',()=>{
+ it('tabla oficial 10–12, sin anticipar nivel 16',()=>{
   expect(rangerProgression(10)).toMatchObject({prepared:9,slots:[4,3,2,0,0],favoredEnemyMaximum:4,proficiencyBonus:4,tireless:true,superiorHunterPrey:false,implemented:true});
   for(const n of [11,12])expect(rangerProgression(n)).toMatchObject({prepared:10,slots:[4,3,3,0,0],favoredEnemyMaximum:4,proficiencyBonus:4,tireless:true,superiorHunterPrey:true,implemented:true});
-  expect(rangerProgression(13).implemented).toBe(false);
+  expect(rangerProgression(16).implemented).toBe(false);
   expect(()=>up(twelve())).toThrow();expect(()=>up(nine(),{improvement:{mode:'plus_two',first:'wisdom'}})).toThrow();
  });
  it('Incansable añade usos por SAB sin recuperar los demás recursos ni el daño sufrido',()=>{const a=nine(),b=up({...a,state:{...a.state,spellSlotsRemaining:1,spellSlotsLevel2Remaining:0,spellSlotsLevel3Remaining:1,favoredEnemyRemaining:2,hitPointsCurrent:a.state.hitPointsCurrent-4,temporaryHitPoints:5}});expect(b.state).toMatchObject({tirelessRemaining:3,spellSlotsRemaining:1,spellSlotsLevel2Remaining:0,spellSlotsLevel3Remaining:1,favoredEnemyRemaining:2,hitPointsCurrent:calculateRanger(b.input).maximumHitPoints-4,temporaryHitPoints:5});expect(calculateRanger(a.input).tirelessMaximum).toBe(0);expect(rangerTraits(b.input,calculateRanger(b.input)).traits.find(t=>t.id==='ranger:tireless')).toMatchObject({level:10,automation:'partial'});});

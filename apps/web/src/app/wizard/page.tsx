@@ -1,4 +1,5 @@
 'use client';
+import {exhaustionAfterRest,ensureExhaustionRestAllowed} from '../../../../../packages/rules-engine/src/exhaustion';
 import {SpellAttackEffectsProvider,useSpellAttackEffects} from '../../components/SpellAttackEffects';
 
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
@@ -179,12 +180,14 @@ function WizardPageContent(){
  }
  function recoverArcane(slotLevels:readonly number[]=[1]){try{setState(previous=>recoverWizardArcaneSlots(previous,slotLevels,input.level));setError('');}catch(e){setError(e instanceof Error?e.message:'Recuperación no disponible');}}
  function finishLongRest(nextInput:GuidedWizardInput){
+  try{ensureExhaustionRestAllowed(state);}catch(e){setError(e instanceof Error?e.message: "Descanso no disponible");return;}
   setInput(nextInput);
-  setState(previous=>{const {manualDeathMarks,...rest}=previous;void manualDeathMarks;return {...resetWizardSlots(rest,input.level),hitPointsCurrent:sheet?.maximumHitPoints??previous.hitPointsCurrent,temporaryHitPoints:0,heroicInspiration:input.species==='human'?true:previous.heroicInspiration};});
+  setState(previous=>{const {manualDeathMarks,...rest}=previous;void manualDeathMarks;return {...resetWizardSlots(rest,input.level),...exhaustionAfterRest(previous),hitPointsCurrent:sheet?.maximumHitPoints??previous.hitPointsCurrent,temporaryHitPoints:0,heroicInspiration:input.species==='human'?true:previous.heroicInspiration};});
   setMasteryRestOpen(false);setOverchannelResult('');setOverchannelConfirmed(false);setShortRestNotice('');setSpellRecallResult('');setError('');
  }
- function rest(){if(input.level>=18){setMasteryRestOpen(true);return;}finishLongRest(input);}
+ function rest(){if(state.exhaustion===6){setError("Agotamiento 6: no se puede descansar");return;}if(input.level>=18){setMasteryRestOpen(true);return;}finishLongRest(input);}
  function shortRest(){
+  try{ensureExhaustionRestAllowed(state);}catch(e){setError(e instanceof Error?e.message:"Descanso no disponible");return;}
   setState(previous=>({...previous,magic:wizardShortRest(previous.magic)}));
   setShortRestNotice(input.level>=20?'Descanso corto registrado. Se han recuperado los dos usos gratuitos de Conjuros de firma.':'Descanso corto registrado. Puedes gestionar Recuperación arcana y, desde nivel 5, Memorizar conjuro.');
   setSpellRecallResult('');setError('');
@@ -297,7 +300,7 @@ function WizardPageContent(){
    {creationConfirmed&&<><CharacterTabs activeTab={tab} onChange={setTab}/>
    <section id="sheet-panel-principal" role="tabpanel" aria-labelledby="sheet-tab-principal" hidden={tab!=='principal'} className="sheet-tab-panel">
     <div className="sheet-section-heading"><div><span className="eyebrow">PÁGINA PRINCIPAL</span><h2>Tu hoja de personaje</h2><p>Valores calculados, tiradas manuales y estado de partida. La misma estructura para todas las clases.</p></div></div>
-    {!sheet?<section className="overview-unavailable panel" role="alert"><h3>Revisa las elecciones de creación</h3><p>{computed.error}</p><button type="button" onClick={openEditor}>Editar personaje</button></section>:<SharedPrincipalSheet
+    {!sheet?<section className="overview-unavailable panel" role="alert"><h3>Revisa las elecciones de creación</h3><p>{computed.error}</p><button type="button" onClick={openEditor}>Editar personaje</button></section>:<SharedPrincipalSheet exhaustion={{level:state.exhaustion??0,onChange:level=>setState(previous=>({...previous,exhaustion:level}))}}
       abilityCheckModes={armorAbilityCheckModes(equippedArmor(sheet.inventory),[])} abilityScores={sheet.abilityScores} abilityModifiers={sheet.abilityModifiers} proficiencyBonus={wizardProgression(input.level,input.level>=3?'evoker':undefined).proficiencyBonus}
       skillBonuses={sheet.skillBonuses} savingThrowBonuses={sheet.savingThrowBonuses}
       trainedSkills={new Set<Skill>(sheet.skillProficiencies)} trainedSaves={new Set<Ability>(['intelligence','wisdom'])}

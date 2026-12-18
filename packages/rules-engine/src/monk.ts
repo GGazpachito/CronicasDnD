@@ -1,3 +1,4 @@
+import {optionalExhaustion,exhaustionAfterRest,ensureExhaustionRestAllowed,type ExhaustionState} from './exhaustion';
 /** Paso 138. Monje de niveles 1 a 20, auditoría de cierre. Selección, proyección y estado de partida separados. */
 import {ABILITIES,abilityModifiers,type Ability} from './abilities';
 import {SKILLS,SKILL_ABILITIES,calculateSkillBonuses,calculateSavingThrows,type Skill} from './proficiencies';
@@ -32,7 +33,7 @@ export type GuidedMonkInput=CharacterOriginSelection & MonkInventoryInput & Read
  classId:'monk';level:1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20;epicBoon?:Level19Choice['epicBoon'];level19Feat?:FighterAbilityImprovement;level4Improvement?:FighterAbilityImprovement;level8Improvement?:FighterAbilityImprovement;level12Improvement?:FighterAbilityImprovement;level16Improvement?:FighterAbilityImprovement;subclass?:typeof MONK_SUBCLASS.id;levelHitPointRolls?:readonly number[];name:string;monkSkills:readonly Skill[];profile?:CharacterProfile;companions?:readonly CompanionSheet[];
 }>;
 export type MonkDeathMarks=Readonly<{successes:readonly [boolean,boolean,boolean];failures:readonly [boolean,boolean,boolean]}>;
-export type MonkState=Readonly<{hitPointsCurrent:number;temporaryHitPoints:number;spentHitDice:number;heroicInspiration:boolean;manualDeathMarks?:MonkDeathMarks;focusRemaining?:number;uncannyMetabolismUsed?:boolean;wholenessOfBodySpent?:number;epicFateUsed?:boolean}>;
+export type MonkState=ExhaustionState & Readonly<{hitPointsCurrent:number;temporaryHitPoints:number;spentHitDice:number;heroicInspiration:boolean;manualDeathMarks?:MonkDeathMarks;focusRemaining?:number;uncannyMetabolismUsed?:boolean;wholenessOfBodySpent?:number;epicFateUsed?:boolean}>;
 export type MonkSnapshot=Readonly<{schemaVersion:6;ruleset:'dnd-2024';input:GuidedMonkInput;monkState:MonkState}>;
 const DAMAGE_NAMES:Record<IncomingDamageType,string>={acid:'Ácido',bludgeoning:'Contundente',cold:'Frío',fire:'Fuego',force:'Fuerza',lightning:'Relámpago',necrotic:'Necrótico',piercing:'Perforante',poison:'Veneno',psychic:'Psíquico',radiant:'Radiante',slashing:'Cortante',thunder:'Trueno'};
 const advisory=(id:string,summary:string,explanation:string):RuleAdvisory=>({id:'monk:'+id,summary,explanation,source:'SRD 5.2.1'});
@@ -133,7 +134,7 @@ function integer(n:unknown,min:number,max:number,label:string):number{if(typeof 
 export function initialMonkState(input:GuidedMonkInput):MonkState{return {hitPointsCurrent:calculateMonk(input).maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:input.species==='human',...(input.level>=2?{focusRemaining:monkProgression(input.level).focusMaximum,uncannyMetabolismUsed:false}:{}),...(input.level>=6?{wholenessOfBodySpent:0}:{}),...(input.epicBoon?.id==='fate'?{epicFateUsed:false}:{})};}
 export function validateMonkState(input:GuidedMonkInput,raw:unknown):MonkState{
  const s=record(raw,'Estado del Monje'),sheet=calculateMonk(input);
- onlyKeys(s,['hitPointsCurrent','temporaryHitPoints','spentHitDice','heroicInspiration','manualDeathMarks','focusRemaining','uncannyMetabolismUsed','wholenessOfBodySpent','epicFateUsed'],'Estado del Monje');
+ onlyKeys(s,['exhaustion','hitPointsCurrent','temporaryHitPoints','spentHitDice','heroicInspiration','manualDeathMarks','focusRemaining','uncannyMetabolismUsed','wholenessOfBodySpent','epicFateUsed'],'Estado del Monje');optionalExhaustion(s.exhaustion);
  integer(s.hitPointsCurrent,0,sheet.maximumHitPoints,'PG actuales');integer(s.temporaryHitPoints,0,9999,'PG temporales');integer(s.spentHitDice,0,input.level,'Dados de golpe gastados');
  if(input.level>=2){integer(s.focusRemaining,0,sheet.focusMaximum,'Puntos de concentración');if(typeof s.uncannyMetabolismUsed!=='boolean')throw new RangeError('Estado de Metabolismo extraordinario inválido');}
  else if(s.focusRemaining!==undefined||s.uncannyMetabolismUsed!==undefined)throw new RangeError('Concentración no disponible en nivel 1');
@@ -161,14 +162,14 @@ export function adjustMonkHealth(input:GuidedMonkInput,state:MonkState,delta:num
  return {...state,temporaryHitPoints:state.temporaryHitPoints-absorbed,hitPointsCurrent:Math.max(0,state.hitPointsCurrent+delta+absorbed)};
 }
 export function shortRestMonk(input:GuidedMonkInput,state:MonkState,rolls:readonly number[]=[]):MonkState{
- validateMonkState(input,state);const sheet=calculateMonk(input);
+ validateMonkState(input,state);ensureExhaustionRestAllowed(state);const sheet=calculateMonk(input);
  if(!Array.isArray(rolls)||rolls.length>input.level-state.spentHitDice)throw new RangeError('No hay suficientes dados de golpe');
  const healing=rolls.reduce((sum,roll)=>sum+Math.max(1,integer(roll,1,8,'Dado de golpe d8')+sheet.abilityModifiers.constitution),0);
  return {...state,spentHitDice:state.spentHitDice+rolls.length,hitPointsCurrent:Math.min(sheet.maximumHitPoints,state.hitPointsCurrent+healing),...(input.level>=2?{focusRemaining:sheet.focusMaximum}:{}),...(input.epicBoon?.id==='fate'?{epicFateUsed:false}:{})};
 }
 export function longRestMonk(input:GuidedMonkInput,state:MonkState):MonkState{
  validateMonkState(input,state);const {manualDeathMarks,...rest}=state;void manualDeathMarks;
- return {...rest,hitPointsCurrent:calculateMonk(input).maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:input.species==='human'||state.heroicInspiration,...(input.level>=2?{focusRemaining:monkProgression(input.level).focusMaximum,uncannyMetabolismUsed:false}:{}),...(input.level>=6?{wholenessOfBodySpent:0}:{}),...(input.epicBoon?.id==='fate'?{epicFateUsed:false}:{})};
+ return {...rest,...exhaustionAfterRest(state),hitPointsCurrent:calculateMonk(input).maximumHitPoints,temporaryHitPoints:0,spentHitDice:0,heroicInspiration:input.species==='human'||state.heroicInspiration,...(input.level>=2?{focusRemaining:monkProgression(input.level).focusMaximum,uncannyMetabolismUsed:false}:{}),...(input.level>=6?{wholenessOfBodySpent:0}:{}),...(input.epicBoon?.id==='fate'?{epicFateUsed:false}:{})};
 }
 /** Los recursos se mutan exclusivamente mediante acciones explícitas y validadas. */
 export function adjustMonkFocus(input:GuidedMonkInput,state:MonkState,delta:-1|1):MonkState{
