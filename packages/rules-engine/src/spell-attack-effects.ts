@@ -67,6 +67,15 @@ export function spellHitDamage(effects:ActiveSpellAttackEffects,kind:HitKind,wea
  if(kind==='weapon'&&effects.enlarge_reduce&&(effects.enlarge_reduce.sizeMode??'enlarge')==='enlarge')parts.push({id:'enlarge_reduce',label:'Agrandar',type:weaponDamageType,count:1,sides:4});
  return parts;
 }
+/** Declaración de Presa superior: solo daño de otra criatura, nunca un crítico.
+ * El llamante confirma que el personaje posee el rasgo y ha dañado al objetivo marcado. */
+export function rollSuperiorMarkedDamage(effects:ActiveSpellAttackEffects,draw:(sides:number)=>number=rollDie){
+ const mark=effects.hunters_mark;
+ if(!mark?.superiorPrey)return undefined;
+ const sides=mark.hunterMarkDie??6;
+ if(sides!==6&&sides!==10)throw new RangeError('Dado de Marca del cazador inválido');
+ return {label:'Presa superior · segundo objetivo · Fuerza',secondaryTarget:true as const,...rollAttackDamagePart({type:'Fuerza',count:1,sides,bonus:0,fixed:0},false,draw)};
+}
 export function rollSpellHitDamage(effects:ActiveSpellAttackEffects,kind:HitKind,critical=false,weaponDamageType='Contundente',draw:(sides:number)=>number=rollDie){
  return spellHitDamage(effects,kind,weaponDamageType).map(part=>({...part,...rollAttackDamagePart({...part,bonus:0,fixed:0},critical,draw)}));
 }

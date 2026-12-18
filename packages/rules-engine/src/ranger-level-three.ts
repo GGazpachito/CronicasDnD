@@ -12,7 +12,7 @@ export function advanceRangerToLevelThree(input:GuidedRangerInput,state:RangerSt
  if(input.level!==2)throw new RangeError('Solo se puede subir de nivel 2 a 3');
  const cantrips=choice.druidicCantripIds??input.druidicCantripIds;validateRangerStyle(input.fightingStyle,cantrips);
  if(input.druidicCantripIds&&cantrips&&cantrips.filter(id=>!input.druidicCantripIds!.includes(id)).length>1)throw new RangeError('Solo puedes sustituir un truco al subir de nivel');
- const next:GuidedRangerInput={...input,...(choice.druidicCantripIds!==undefined?{level2CantripIds:input.druidicCantripIds,druidicCantripIds:cantrips}:{}),level:3,subclass:RANGER_SUBCLASS.id,hunterPrey:validateHunterPrey(choice.hunterPrey),level2PreparedIds:[...input.preparedIds],preparedIds:choice.preparedIds,levelHitPointRolls:appendLevelHitPointRoll(2,input.levelHitPointRolls,10,6,choice.hitDieRoll)};
+ const next:GuidedRangerInput={...input,...(input.fightingStyle==='druidic_warrior'?{level2CantripIds:input.druidicCantripIds,druidicCantripIds:cantrips}:{}),level:3,subclass:RANGER_SUBCLASS.id,hunterPrey:validateHunterPrey(choice.hunterPrey),level2PreparedIds:[...input.preparedIds],preparedIds:choice.preparedIds,levelHitPointRolls:appendLevelHitPointRoll(2,input.levelHitPointRolls,10,6,choice.hitDieRoll)};
  return {input:next,state:reconcileRangerEditedState(input,next,state)};
 }
 export function lowerRangerToLevelTwo(input:GuidedRangerInput,state:RangerState){
@@ -32,6 +32,6 @@ function restPrey(input:GuidedRangerInput,prey?:HunterPrey,defense?:HunterDefens
 export function shortRestRangerHunter(input:GuidedRangerInput,state:RangerState,prey?:HunterPrey,defense?:HunterDefense){
  const recovered=shortRestRanger(input,state),next=restPrey(input,prey,defense);return {input:next,state:validateRangerState(next,recovered)};
 }
-export function longRestRangerHunter(input:GuidedRangerInput,state:RangerState,masteries?:readonly WeaponId[],prey?:HunterPrey,defense?:HunterDefense){
- validateRangerState(input,state);return longRestRanger(restPrey(input,prey,defense),state,masteries);
+export function longRestRangerHunter(input:GuidedRangerInput,state:RangerState,masteries?:readonly WeaponId[],prey?:HunterPrey,defense?:HunterDefense,preparedIds?:readonly string[]){
+ validateRangerState(input,state);return longRestRanger(restPrey(input,prey,defense),state,masteries,preparedIds);
 }

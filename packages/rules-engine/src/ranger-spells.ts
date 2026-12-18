@@ -15,3 +15,11 @@ export const RANGER_SECOND_LEVEL_RULES:readonly WizardSpellRule[]=[{id:'silence'
 export const RANGER_LEVEL_THREE_IDS=['conjure_animals','daylight','dispel_magic','meld_into_stone','nondetection','plant_growth','protection_from_energy','revivify','speak_with_plants','water_breathing','water_walk','wind_wall'] as const;
 
 export const RANGER_LEVEL_FOUR_IDS=['conjure_woodland_beings','dominate_beast','freedom_of_movement','locate_creature','stoneskin'] as const;
+
+/** SRD 5.2.1: conjuros de nivel 5 del Explorador; fichas ya compartidas. */
+export const RANGER_LEVEL_FIVE_IDS=['commune_with_nature','greater_restoration','tree_stride'] as const;
+
+/** Conserva la ficha canónica sin mutarla; aplica Matador de enemigos a las vistas del personaje. */
+export function rangerSpellRuleAtLevel(rule:WizardSpellRule,level:number):WizardSpellRule{
+ return rule.id==='hunters_mark'&&level===20?{...rule,description:rule.description.replace(/1d6/g,'1d10'),rolls:rule.rolls.map(roll=>({...roll,formula:roll.formula.replace(/1d6/g,'1d10')}))}:rule;
+}

@@ -2,9 +2,9 @@
 
 Complemento operativo de [ROADMAP_CRONICASDND.md](ROADMAP_CRONICASDND.md). Conserva sin reescribir la planificación estratégica y los registros históricos anteriores. Actualizar con cada entrega y distinguir implementación propuesta de aceptación local.
 
-## Estado al paso 179 · 18/12/2026
+## Estado al paso 180 · 18/12/2026
 
-Base: ZIP de main y superposición de los paquetes incrementales 170–178. Paso 178 aceptado por el usuario; paso 179 preparado, pendiente de validación local y publicación. No se ha contrastado esta base con un commit remoto en esta sesión.
+Base: ZIP de main y superposición de los paquetes incrementales 170–179. Paso 179 aceptado por el usuario; auditoría del paso 180 preparada, pendiente de validación local y publicación. No se ha contrastado esta base con un commit remoto en esta sesión.
 
 | Clase | Progresión | Subclase SRD |
 |---|---|---|
@@ -16,7 +16,7 @@ Base: ZIP de main y superposición de los paquetes incrementales 170–178. Paso
 | Paladín | 1–20 (aceptado; auditoría exhaustiva aplazada) | Juramento de Devoción |
 | Bárbaro | 1–20 (auditado y publicado) | Senda del Berserker |
 | Pícaro | 1–20 (auditoría paso 170 aceptada) | Ladrón |
-| Explorador | 1–20 (paso 179 pendiente de aceptación; auditoría pendiente) | Cazador (nivel 3) |
+| Explorador | 1–20 (paso 179 aceptado; auditoría 180 preparada, pendiente de aceptación) | Cazador (nivel 3) |
 | Bardo, Clérigo y Hechicero | Pendiente | Pendiente |
 
 ## Continuidad
@@ -186,3 +186,8 @@ Paso 177 aceptado. [Paso 178](implementation/PASO_178_EXPLORADOR_NIVELES_16_18.m
 ## Paso 179 · Explorador 19–20
 
 Paso 178 aceptado. [Paso 179](implementation/PASO_179_EXPLORADOR_NIVELES_19_20.md): beneficio épico o dote y Matador de enemigos. Se unifica el interruptor de Marca del cazador con el efecto compartido en Ataques y Hechizos, añade el daño al impacto, y sustituye el botón independiente de Presa superior por una opción del mismo golpe con resultado secundario. Se conserva el esquema 10 y Agotamiento. Próximo paso: auditoría integral.
+
+
+## Paso 180 · Auditoría integral del Explorador
+
+Paso 179 aceptado. [Paso 180](implementation/PASO_180_AUDITORIA_EXPLORADOR.md): revisión de los veinte niveles y los 48 conjuros SRD, recorrido completo de ascensos/descensos, guardado JSON y correcciones en descanso, conjuros, Presa superior, historial y Recursos. 37 pruebas nuevas y 2.121 totales superadas (Vitest real), ESLint, TypeScript, build y SSR correctos. Pendiente navegador, persistencia real y CI local/remota del usuario. Mantiene esquema 10 y Agotamiento compartido. Siguiente clase pendiente de elección (Bardo, Clérigo o Hechicero); auditoría del Paladín sigue aplazada.

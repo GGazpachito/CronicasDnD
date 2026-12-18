@@ -8,6 +8,7 @@ import FeatChoicePicker from './FeatChoicePicker';
 import {calculateRanger,rangerPreparableIds,type GuidedRangerInput,type RangerState} from '../../../../packages/rules-engine/src/ranger';
 import {advanceRangerNineteenTwenty} from '../../../../packages/rules-engine/src/ranger-level-nineteen-twenty';
 import {defaultRangerNextPrepared} from '../../../../packages/rules-engine/src/ranger-level-four-six';
+import {rangerSpellRuleAtLevel} from '../../../../packages/rules-engine/src/ranger-spells';
 import {rangerProgression} from '../../../../packages/rules-engine/src/ranger-progression';
 import {DRUIDIC_WARRIOR_RULES} from '../../../../packages/rules-engine/src/ranger-styles';
 import {sharedSpellRule} from '../../../../packages/rules-engine/src/shared-spell-catalog';
@@ -21,7 +22,7 @@ export default function RangerNineteenTwentyLevelUpWizard({input,state,onClose,o
  let preview:ReturnType<typeof advanceRangerNineteenTwenty>|null=null,error='';
  try{preview=advanceRangerNineteenTwenty(input,state,{hitDieRoll,preparedIds,...(target===19?(kind==='epic'?{epicBoon:{id:boon,ability}}:{level19Feat:improvement}):{}),...(input.fightingStyle==='druidic_warrior'?{druidicCantripIds:cantrips}:{})});}catch(e){error=e instanceof Error?e.message:'Elecciones inválidas';}
  const after=preview?calculateRanger(preview.input):null;
- const rules=[...rangerPreparableIds(target),'hunters_mark'].flatMap(id=>{const rule=sharedSpellRule(id);return rule?[rule]:[];});
+ const rules=[...rangerPreparableIds(target),'hunters_mark'].flatMap(id=>{const rule=sharedSpellRule(id);return rule?[rangerSpellRuleAtLevel(rule,target)]:[];});
  const feature=target===19?'Beneficio épico o dote':'Matador de enemigos';
  return <LevelUpDialogFrame eyebrow="PROGRESIÓN · EXPLORADOR" title={`Subir al nivel ${target}`} subtitle={feature} stage={stage} onClose={onClose} footer={<><button type="button" className="level-wizard-cancel" onClick={onClose}>Cancelar</button><div className="level-wizard-actions-right">{stage>0&&<button type="button" onClick={()=>setStage(stage===2?1:0)}>Atrás</button>}{stage<2?<button type="button" disabled={stage===1&&!preview} onClick={()=>setStage(stage===0?1:2)}>Continuar</button>:<button type="button" disabled={!preview} onClick={()=>{if(preview)onConfirm(preview.input,preview.state);}}>Confirmar subida</button>}</div></>}>
  {stage===0&&<section className="level-wizard-section"><h3>Nuevos rasgos</h3><ul className="level-wizard-milestones">{target===19?<li><strong>Beneficio épico o dote</strong><p>Elige un beneficio épico (recomendado: Viaje dimensional) u otra dote válida. Conserva las cuatro elecciones anteriores.</p></li>:<li><strong>Matador de enemigos</strong><p>Marca del cazador inflige 1d10 de fuerza por impacto en lugar de 1d6. En crítico, 2d10. Presa superior emplea el mismo tamaño de dado para la segunda criatura.</p></li>}<li><strong>Conjuros</strong><p>{progress.prepared} preparados ordinarios; Marca del cazador adicional. Espacios de nivel 1: {progress.slots[0]}; nivel 2: {progress.slots[1]}; nivel 3: {progress.slots[2]}; nivel 4: {progress.slots[3]}; nivel 5: {progress.slots[4]}.</p></li></ul></section>}

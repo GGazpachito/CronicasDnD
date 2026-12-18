@@ -1,5 +1,6 @@
 /** Paso 173. Cazador, SRD 5.2.1 p. 61. La mesa confirma objetivos y turnos. */
 import {rollAttackDamagePart} from './attack-damage';
+import {rollSuperiorMarkedDamage} from './spell-attack-effects';
 import {WEAPON_STATS} from './attacks';
 import type {SheetAttackProfile} from './basic-weapon-profile';
 import type {CalculatedRanger} from './ranger';
@@ -29,5 +30,5 @@ export function validateHunterDefense(value:unknown):HunterDefense{
 /** Presa superior: daño al segundo objetivo, no una tirada de ataque ni un crítico. */
 export function rollSuperiorHunterPreyDamage(sheet:CalculatedRanger,draw?:(sides:number)=>number){
  if(sheet.subclass!=='hunter'||!sheet.superiorHunterPrey)throw new RangeError('Presa superior del cazador no disponible');
- return rollAttackDamagePart({type:'Fuerza',count:1,sides:sheet.hunterMarkDie,bonus:0,fixed:0},false,draw);
+ return rollSuperiorMarkedDamage({hunters_mark:{hunterMarkDie:sheet.hunterMarkDie,superiorPrey:true}},draw)!;
 }

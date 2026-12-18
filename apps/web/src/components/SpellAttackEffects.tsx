@@ -3,13 +3,13 @@ import {createContext,useContext,useState,type ReactNode} from 'react';
 import {EFFECT_IDS,SPELL_ATTACK_EFFECTS,isSpellAttackEffect,setSpellAttackEffect,eligibleEffectWeapons,effectWeaponKey,spellHitDamage,rollSpellHitDamage,type SpellAttackEffectId,type ActiveSpellAttackEffects,type SpellAttackEffect,type SpellEffectAbility,type SpellEffectWeapon,type HitKind,type ElementalDamageType} from '../../../../packages/rules-engine/src/spell-attack-effects';
 import type {WeaponRollCard} from './WeaponRollCards';
 
-type Controller={hunterMarkDie?:6|10;effects:ActiveSpellAttackEffects;toggle:(id:SpellAttackEffectId,enabled:boolean)=>void;configure:(id:SpellAttackEffectId,change:Partial<SpellAttackEffect>)=>void;clear:()=>void};
+type Controller={hunterMarkDie?:6|10;rangerSuperiorPrey?:boolean;effects:ActiveSpellAttackEffects;toggle:(id:SpellAttackEffectId,enabled:boolean)=>void;configure:(id:SpellAttackEffectId,change:Partial<SpellAttackEffect>)=>void;clear:()=>void};
 const Context=createContext<Controller|null>(null);
-export function SpellAttackEffectsProvider({ability,children,hunterMarkDie}:{ability:SpellEffectAbility;children:ReactNode;hunterMarkDie?:6|10}){
+export function SpellAttackEffectsProvider({ability,children,hunterMarkDie,rangerSuperiorPrey}:{ability:SpellEffectAbility;children:ReactNode;hunterMarkDie?:6|10;rangerSuperiorPrey?:boolean}){
  const [effects,setEffects]=useState<ActiveSpellAttackEffects>({});
  const toggle=(id:SpellAttackEffectId,enabled:boolean)=>setEffects(previous=>setSpellAttackEffect(previous,id,enabled,{ability,...(id==='hunters_mark'&&hunterMarkDie?{hunterMarkDie}:{})}));
  const configure=(id:SpellAttackEffectId,change:Partial<SpellAttackEffect>)=>setEffects(previous=>previous[id]?{...previous,[id]:{...previous[id],...change}}:previous);
- return <Context.Provider value={{hunterMarkDie,effects,toggle,configure,clear:()=>setEffects({})}}>{children}</Context.Provider>;
+ return <Context.Provider value={{hunterMarkDie,rangerSuperiorPrey,effects,toggle,configure,clear:()=>setEffects({})}}>{children}</Context.Provider>;
 }
 export function useSpellAttackEffects(){return useContext(Context);}
 export function SpellAttackEffectControl({spellId}:{spellId:string}){

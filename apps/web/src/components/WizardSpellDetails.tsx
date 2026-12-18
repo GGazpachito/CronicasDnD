@@ -1,5 +1,5 @@
 'use client';
-import {isSpellAttackEffect,spellHitDamage,rollSpellHitDamage,type SpellAttackEffectId} from '../../../../packages/rules-engine/src/spell-attack-effects';
+import {isSpellAttackEffect,spellHitDamage,rollSpellHitDamage,rollSuperiorMarkedDamage,type SpellAttackEffectId} from '../../../../packages/rules-engine/src/spell-attack-effects';
 import {useSpellAttackEffects,SpellAttackEffectControl,SpellHitOptions,hitEffects} from './SpellAttackEffects';
 import {parseSpellDice} from '../../../../packages/rules-engine/src/spell-dice';
 import {useState} from 'react';
@@ -43,7 +43,9 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
   const extra=bonus===0?'':bonus>0?` + ${bonus} (${(healingRoll?adjustments?.healingBonusLabel:adjustments?.damageBonusLabel)??'Carisma'})`:` − ${-bonus} (${(healingRoll?adjustments?.healingBonusLabel:adjustments?.damageBonusLabel)??'Carisma'})`;
   const riders=onHit?rollSpellHitDamage(activeHitEffects,'spell',critical):[];
   const detail=riders.map(part=>part.label+' · '+part.type+': ['+part.dice.join(', ')+'] = '+part.total);
-  setResult([`${label}: [${r.dice.join(', ')}]${base}${extra} = ${total}`,...detail,...(riders.length?['Total antes de resistencias: '+(total+riders.reduce((sum,part)=>sum+part.total,0))]:[])].join(' · '));if(onHit)setOmitted([]);
+  // Presa superior se activa al causar daño, no exclusivamente al impactar con ataque.
+  const secondary=damageRoll&&controller?.rangerSuperiorPrey?rollSuperiorMarkedDamage(effects):undefined;
+  setResult([`${label}: [${r.dice.join(', ')}]${base}${extra} = ${total}`,...detail,...(riders.length||secondary?['Total '+(secondary?'al objetivo principal ':'')+'antes de resistencias: '+(total+riders.reduce((sum,part)=>sum+part.total,0))]:[]),...(secondary?[secondary.label+': ['+secondary.dice.join(', ')+'] = '+secondary.total]:[])].join(' · '));if(onHit)setOmitted([]);if(secondary)controller?.configure('hunters_mark',{superiorPrey:false});
  }catch(e){setResult(e instanceof Error?e.message:'Error de tirada');}}
  return <details className="wizard-spell-details">
   <summary>{showTitle?`${spell.name} · `:''}{readOnly?'Ver ficha del conjuro':'Ver reglas y tiradas'}</summary>
