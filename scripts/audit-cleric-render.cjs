@@ -70,3 +70,26 @@ for(const r of [{input,state:cleric.initialClericState(input)},two,three,four,fi
  const wizard=renderToStaticMarkup(h(component('ClericLevelUpWizard').default,{input:r.input,state:r.state,onClose:()=>{},onConfirm:()=>{}}));
  assert(wizard.includes('Novedades'));assert(wizard.includes('level-wizard-milestones'));assert(wizard.includes('Subir al nivel '+(r.input.level+1)));
 }
+const seven=progression.advanceClericLevel(six.input,six.state,{hitDieRoll:5,cantripIds:six.input.cantripIds,preparedIds:[...progression.defaultClericNextPrepared(six.input).slice(0,10),'banishment'],blessedStrike:'divine_strike'});
+const potent=progression.advanceClericLevel(six.input,six.state,{hitDieRoll:5,cantripIds:six.input.cantripIds,preparedIds:progression.defaultClericNextPrepared(six.input),blessedStrike:'potent_spellcasting'});
+const eight=progression.advanceClericLevel(potent.input,potent.state,{hitDieRoll:5,cantripIds:potent.input.cantripIds,preparedIds:progression.defaultClericNextPrepared(potent.input),improvement:{mode:'two_ones',first:'wisdom',second:'constitution'}});
+const nine=progression.advanceClericLevel(eight.input,eight.state,{hitDieRoll:5,cantripIds:eight.input.cantripIds,preparedIds:[...progression.defaultClericNextPrepared(eight.input).slice(0,12),'hallow','flame_strike']});
+for(const r of [seven,potent,eight,nine]){
+ const sheet=cleric.calculateCleric(r.input);
+ const magic=render(h(component('ClericSpellLibrary').default,{input:r.input,sheet,mode:'normal',onPrepared:()=>{},onBlessedHealing:()=>true}));
+ const rest=renderToStaticMarkup(h(component('ClericResources').default,{input:r.input,state:r.state,onShortRest:()=>{},onLongRest:()=>true,onChannel:()=>null,onCorrect:()=>{}}));
+ const attacks=render(h(component('ClericWeaponAttacks').default,{sheet,mode:'normal'}));
+ assert(rest.includes('Chispa divina · 2d8 + SAB'));assert(rest.includes('>Daño</button>'));assert(!rest.includes('Preservar vida'));
+ assert(magic.includes('Aura de vida'));assert(magic.includes('Protección contra la muerte'));assert(magic.includes('Nivel 4'));
+ assert(attacks.includes('Golpe divino · +1d8')===(r.input.blessedStrike==='divine_strike'));
+ if(r.input.blessedStrike==='potent_spellcasting')assert(magic.includes('Daño radiante · 2d8 +'+(r.input.level>=8?5:4)));
+ if(r.input.level===9){for(const label of ['Restablecimiento mayor','Curar heridas en masa','Curación por objetivo · 5d8 +12','Consagrar','Descarga de llamas','Nivel 5'])assert(magic.includes(label),label);}
+ console.log('SSR Clérigo nivel '+r.input.level+' · '+r.input.blessedStrike+': ataques, conjuros y recursos correctos');
+}
+const strike=cleric.rollClericDivineStrike(cleric.calculateCleric(seven.input),'mace',true,()=>6);
+const strikeMarkup=renderToStaticMarkup(h(component('WeaponRollCards').WeaponRollCards,{rolls:[{label:'Golpe divino',kind:'damage',...strike}]}));
+assert(strikeMarkup.includes('overview-dice-card'));assert(strikeMarkup.includes('2d8'));assert(strikeMarkup.includes('>12<'));
+for(const r of [six,seven,eight]){
+ const wizard=renderToStaticMarkup(h(component('ClericLevelUpWizard').default,{input:r.input,state:r.state,onClose:()=>{},onConfirm:()=>{}}));
+ assert(wizard.includes('level-wizard-milestones'));assert(wizard.includes('Subir al nivel '+(r.input.level+1)));
+}

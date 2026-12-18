@@ -204,3 +204,7 @@ Paso 181 aceptado. [Paso 182](implementation/PASO_182_CLERIGO_NIVELES_2_3.md): s
 ## Paso 183 · Clérigo niveles 4–6
 
 Paso 182 aceptado. [Paso 183](implementation/PASO_183_CLERIGO_NIVELES_4_6.md): mejora o dote y truco en nivel 4; competencia +3, Abrasar muertos vivientes y conjuros de nivel 3 en nivel 5; Sanador bendito y tercer uso de Canalizar divinidad en nivel 6. Preservar vida pasa a resolución manual en Rasgos, una sola tirada de daño de Chispa divina y resultados de conjuros/Canalizar con las tarjetas de dados compartidas. Sigue esquema 11. Siguiente propuesta: niveles 7–9.
+
+## Paso 184 · Clérigo niveles 7–9
+
+Paso 183 aceptado. [Paso 184](implementation/PASO_184_CLERIGO_NIVELES_7_9.md): Golpes benditos con elección exclusiva, Chispa divina 2d8, segunda mejora o dote de nivel 8, competencia +4 y conjuros SRD de niveles 4–5 con cuatro nuevos preparados de Dominio de la Vida. Golpe divino se activa antes del daño de un impacto con arma y se desactiva al tirar; Lanzamiento de conjuros potente suma SAB a Llama sagrada. Se mantiene el esquema 11 y Preservar vida manual. Siguiente propuesta: niveles 10–12.

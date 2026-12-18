@@ -1,7 +1,7 @@
 'use client';
 import {SHARED_SPELL_RULES,SHARED_CLASS_SPELL_LISTS,sharedSpellRule} from '../../../../packages/rules-engine/src/shared-spell-catalog';
 import {clericOrdinarySpellIds,CLERIC_UPCAST_DICE,discipleOfLifeBonus,blessedHealerBonus} from '../../../../packages/rules-engine/src/cleric-spells';
-import type {CalculatedCleric,GuidedClericInput} from '../../../../packages/rules-engine/src/cleric';
+import {clericPotentCantripBonus,type CalculatedCleric,type GuidedClericInput} from '../../../../packages/rules-engine/src/cleric';
 import type {WizardSpellRule} from '../../../../packages/rules-engine/src/wizard-spell-details';
 import type {D20Mode} from '../../../../packages/rules-engine/src/d20';
 import SpellLibraryPanel from './SpellLibraryPanel';
@@ -13,9 +13,10 @@ export default function ClericSpellLibrary({input,sheet,mode,onPrepared,onBlesse
  const bonuses:Record<string,number>={},adjustments:Record<string,SpellRollAdjustments>={};
  for(const grant of grants)if(!classIds.includes(grant.id)&&!Object.hasOwn(bonuses,grant.id))bonuses[grant.id]=sheet.proficiencyBonus+sheet.abilityModifiers[grant.spellcastingAbility];
  for(const rule of rules)adjustments[rule.id]={rollCards:true};
- for(const id of ['cure_wounds','healing_word','mass_healing_word'])adjustments[id]={...adjustments[id],rollCards:true,healingBonus:(bonuses[id]??sheet.spellAttackBonus)-sheet.proficiencyBonus,healingBonusLabel:bonuses[id]===undefined?'Sabiduría':'Característica de origen'};
+ for(const id of ['cure_wounds','healing_word','mass_healing_word','mass_cure_wounds'])adjustments[id]={...adjustments[id],rollCards:true,healingBonus:(bonuses[id]??sheet.spellAttackBonus)-sheet.proficiencyBonus,healingBonusLabel:bonuses[id]===undefined?'Sabiduría':'Característica de origen'};
  if(sheet.level>=3)adjustments.spiritual_weapon={...adjustments.spiritual_weapon,rollCards:true,damageBonus:sheet.abilityModifiers.wisdom,damageBonusLabel:'Sabiduría'};
- const maxSlotLevel=sheet.slotLevel3Maximum?3:sheet.slotLevel2Maximum?2:1;
+ const maxSlotLevel=sheet.slotLevel5Maximum?5:sheet.slotLevel4Maximum?4:sheet.slotLevel3Maximum?3:sheet.slotLevel2Maximum?2:1;
+ for(const id of ids){const bonus=clericPotentCantripBonus(input,sheet,id);if(bonus!==0)adjustments[id]={...adjustments[id],damageBonus:bonus,damageBonusLabel:'Lanzamiento de conjuros potente · SAB'};}
  for(const id of ids){
   const rule=sharedSpellRule(id);if(!rule||rule.level<1||rule.level>maxSlotLevel||!Object.hasOwn(CLERIC_UPCAST_DICE,id))continue;
   const disciple=discipleOfLifeBonus(sheet.level,id,rule.level,true),freeGrant=grants.find(g=>g.id===id&&g.freeCastPerLongRest);
