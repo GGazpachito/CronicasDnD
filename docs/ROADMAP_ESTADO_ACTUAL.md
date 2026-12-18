@@ -229,3 +229,8 @@ Paso 187 aceptado. [Paso 188](implementation/PASO_188_CLERIGO_NIVELES_19_20.md):
 ## Paso 189 · Auditoría integral del Clérigo
 
 Paso 188 aceptado. [Paso 189](implementation/PASO_189_AUDITORIA_CLERIGO.md): progresión 1–20 y Dominio de la Vida contrastados con el SRD, catálogo de 109 fichas (7 trucos y 102 conjuros), recorridos de ascenso/descenso de ambas variantes, API y recursos compartidos. Correcciones de ataque con característica efectiva bajo armadura sin entrenamiento, escalado de cinco conjuros de origen, componentes de daño de Cuchillo de hielo, referencias mágicas por fuente, Luz y Luz del día y espera de Deseo. Esquema 11 sin migración. Pendiente aceptación en instalación local; próxima clase pendiente de elección entre Bardo y Hechicero.
+
+
+## Paso 190 · Bardo nivel 1
+
+Paso 189 aceptado por el usuario. [Paso 190](implementation/PASO_190_BARDO_NIVEL_1.md): Bardo integrado en la hoja común, tres habilidades, tres instrumentos, magia de Carisma (10 trucos y 23 conjuros de nivel 1 en el catálogo, 2/4 elecciones), dos espacios, Inspiración bárdica d6 y contador manual independiente, Golpe verdadero en Ataques, Agotamiento, equipo y persistencia de esquema 12 sin migración. Pendiente aceptación local. Siguiente propuesta: niveles 2–3, Pericia, Aprendiz de todo y Colegio del Saber. Hechicero sigue pendiente.

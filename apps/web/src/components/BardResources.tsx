@@ -1,0 +1,13 @@
+'use client';
+import {useState} from 'react';
+import {rollBardicInspiration,type CalculatedBard,type BardState} from '../../../../packages/rules-engine/src/bard';
+import {WeaponRollCards,type WeaponRollCard} from './WeaponRollCards';
+import SharedRestButtons from './SharedRestButtons';
+export function bardicInspirationCard(die:number):WeaponRollCard{return {label:'Inspiración bárdica',kind:'damage',dice:[die],bonus:0,total:die,formula:'1d6',note:'Suma el resultado a la prueba fallida del receptor. No consume otro uso.'};}
+export default function BardResources({sheet,state,onCorrect,onShortRest,onLongRest}:{sheet:CalculatedBard;state:BardState;onCorrect:(delta:-1|1)=>void;onShortRest:()=>void;onLongRest:()=>boolean}){
+ const [result,setResult]=useState<WeaponRollCard|null>(null),[error,setError]=useState('');
+ return <><div className="overview-panel-note"><div className="spell-diamond-line"><div className="spell-diamond-label"><strong>Inspiración bárdica · d{sheet.bardicInspirationDie}</strong><span>{state.bardicInspirationRemaining}/{sheet.bardicInspirationMaximum} usos · descanso largo</span></div><div className="spell-diamonds" role="group" aria-label="Marcar usos de Inspiración bárdica">{Array.from({length:sheet.bardicInspirationMaximum},(_,i)=>{const available=i<state.bardicInspirationRemaining;return <button key={i} type="button" className={`spell-diamond${available?' is-available':''}`} aria-pressed={available} aria-label={`Uso ${i+1}: ${available?'disponible, pulsar para gastar':'gastado, pulsar para recuperar'}`} onClick={()=>{onCorrect(available?-1:1);setResult(null);}}><span aria-hidden="true"/></button>;})}</div></div>
+ <p>Marca un uso cuando entregues el dado a otra criatura. El receptor puede tirarlo tras fallar una prueba de d20 en la siguiente hora.</p><div className="overview-quick-actions"><button type="button" onClick={()=>{try{setResult(bardicInspirationCard(rollBardicInspiration(sheet)));setError('');}catch(e){setResult(null);setError(e instanceof Error?e.message:'Error de tirada');}}}>Tirar dado de Inspiración · d6</button></div>{result&&<WeaponRollCards rolls={[result]}/>} {error&&<p role="alert" className="overview-action-message is-error">{error}</p>}</div>
+ <p className="overview-panel-note">Descanso largo: recupera PG, espacios e Inspiración bárdica y reduce Agotamiento. Descanso corto: dados de golpe manuales; no recupera Inspiración a nivel 1.</p>
+ <SharedRestButtons disabled={state.hitPointsCurrent===0||state.exhaustion===6} onShortRest={()=>{onShortRest();setResult(null);}} onLongRest={()=>{if(onLongRest())setResult(null);}}/></>;
+}

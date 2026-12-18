@@ -165,3 +165,10 @@ Destino es una excepción con dados propios y uso recuperable: `epicFateUsed` so
 - `clericWeaponAttackMode` reúne las fuentes de desventaja de armadura y arma pesada con el modo circunstancial usando la característica efectiva proyectada por el módulo de armas.
 - El adaptador de Clérigo añade a la selección de espacio existente las tiradas escalables de origen que realmente están concedidas. `WizardSpellDetails.slotCasting.extraDicePerRoll` es un ajuste opcional, con el escalado uniforme anterior como alternativa; el impacto de Cuchillo de hielo no escala con espacio, solo su explosión, y los extras de impacto/crítico no se aplican al daño de salvación. No se consumen espacios ni usos gratuitos al tirar.
 - Las fichas de magia de origen muestran las referencias de ataque y CD correspondientes sin selector de conjuro adicional. Se preserva el catálogo maestro único y las tarjetas comunes. Sin cambios en esquema de guardado, recursos, inventario ni Agotamiento transversal.
+
+
+## Paso 190 · Inspiración bárdica
+
+- Contador manual (diamantes) independiente de la Inspiración heroica compartida: al conceder el dado se marca un uso, al gestionar un error se puede recuperar manualmente. El resultado del dado se presenta en las tarjetas comunes y no vuelve a gastar el uso. Es posible tirar el dado aunque ya no queden usos, porque la concesión y la aplicación pueden ocurrir en momentos distintos.
+- A nivel 1 se recuperan los usos en descanso largo, no en corto; el máximo es el modificador de Carisma (mínimo 1). El receptor, la distancia, la duración y la oportunidad de añadir el dado a una prueba fallida se resuelven en mesa.
+- Golpe verdadero del Bardo se integra en Ataques si se conoce el truco: la característica efectiva sustituye el modificador de arma sin borrar otras bonificaciones, con elección de daño radiante o habitual. Se excluye golpe sin armas, arma no competente y el ataque adicional de Ligera; al tirar daño se desactiva el interruptor, o se desactiva manualmente tras fallar. En este paso solo se implementa su uso por el Bardo de nivel 1. No añade un contador propio.

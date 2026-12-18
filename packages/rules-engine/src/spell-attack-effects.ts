@@ -54,6 +54,11 @@ export function projectSpellWeapon<T extends WeaponEffectBase>(base:T,scores:Abi
  }
  return {...base,abilityModifier,attackBonus,damageBonus,damageDice,fixedDamage,damageType,notes};
 }
+/** Sustituye la característica ya proyectada sin perder otras bonificaciones del arma. */
+export function projectWeaponAbility<T extends Pick<WeaponEffectBase,'abilityModifier'|'attackBonus'|'damageBonus'>>(base:T,modifier:number):T{
+ const delta=modifier-base.abilityModifier;
+ return {...base,abilityModifier:modifier,attackBonus:base.attackBonus+delta,damageBonus:base.damageBonus+delta};
+}
 export type HitKind='weapon'|'beast'|'spell';
 export type SpellHitDamage=Readonly<{id:SpellAttackEffectId;label:string;type:string;count:number;sides:number}>;
 /** La llamada representa UN impacto pertinente, confirmado por el jugador.

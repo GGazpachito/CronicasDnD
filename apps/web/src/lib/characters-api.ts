@@ -11,9 +11,15 @@ import {validateRogueSnapshot,type RogueSnapshot} from '../../../../packages/rul
 
 import {validateRangerSnapshot,type RangerSnapshot} from '../../../../packages/rules-engine/src/ranger';
 
-export type StoredCharacterSnapshot=CharacterSnapshot|WizardCharacterSnapshot|WarlockCharacterSnapshot|DruidSnapshot|MonkSnapshot|PaladinSnapshot|BarbarianSnapshot|RogueSnapshot|RangerSnapshot;
-export function storedCharacterClass(snapshot:StoredCharacterSnapshot){return snapshot.schemaVersion===10?'ranger':snapshot.schemaVersion===9?'rogue':snapshot.schemaVersion===8?'barbarian':snapshot.schemaVersion===7?'paladin':snapshot.schemaVersion===6?'monk':snapshot.schemaVersion===5?'druid':snapshot.schemaVersion===4?'warlock':snapshot.schemaVersion===3?'wizard':'fighter';}
+import {validateClericSnapshot,type ClericSnapshot} from '../../../../packages/rules-engine/src/cleric';
+
+import {validateBardSnapshot,type BardSnapshot} from '../../../../packages/rules-engine/src/bard';
+
+export type StoredCharacterSnapshot=CharacterSnapshot|WizardCharacterSnapshot|WarlockCharacterSnapshot|DruidSnapshot|MonkSnapshot|PaladinSnapshot|BarbarianSnapshot|RogueSnapshot|RangerSnapshot|ClericSnapshot|BardSnapshot;
+export function storedCharacterClass(snapshot:StoredCharacterSnapshot){return snapshot.schemaVersion===12?'bard':snapshot.schemaVersion===11?'cleric':snapshot.schemaVersion===10?'ranger':snapshot.schemaVersion===9?'rogue':snapshot.schemaVersion===8?'barbarian':snapshot.schemaVersion===7?'paladin':snapshot.schemaVersion===6?'monk':snapshot.schemaVersion===5?'druid':snapshot.schemaVersion===4?'warlock':snapshot.schemaVersion===3?'wizard':'fighter';}
 export function validateStoredSnapshot(value:unknown):StoredCharacterSnapshot {
+  if(value&&typeof value==='object'&&!Array.isArray(value)&&(value as {schemaVersion?:unknown}).schemaVersion===12)return validateBardSnapshot(value);
+  if(value&&typeof value==='object'&&!Array.isArray(value)&&(value as {schemaVersion?:unknown}).schemaVersion===11)return validateClericSnapshot(value);
   if(value&&typeof value==='object'&&!Array.isArray(value)&&(value as {schemaVersion?:unknown}).schemaVersion===10)return validateRangerSnapshot(value);
   if(value&&typeof value==='object'&&!Array.isArray(value)&&(value as {schemaVersion?:unknown}).schemaVersion===9)return validateRogueSnapshot(value);
   if(value&&typeof value==='object'&&!Array.isArray(value)&&(value as {schemaVersion?:unknown}).schemaVersion===8)return validateBarbarianSnapshot(value);

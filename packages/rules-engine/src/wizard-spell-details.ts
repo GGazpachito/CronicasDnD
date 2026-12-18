@@ -27,7 +27,7 @@ const descriptions:Record<string,string>={
  "prestidigitation": "Realizas pequeños trucos mágicos inocuos: limpiar o ensuciar, alterar sabores o temperaturas, crear un efecto sensorial, encender o apagar una llama pequeña o marcar un objeto.",
  "ray_of_frost": "Ataque mágico a distancia que inflige daño de frío. Si impacta, reduce temporalmente la velocidad del objetivo hasta tu siguiente turno.",
  "shocking_grasp": "Ataque mágico cuerpo a cuerpo que inflige daño de relámpago. Si impacta, impide al objetivo realizar ataques de oportunidad hasta su siguiente turno.",
- "true_strike": "Al atacar con un arma como parte del conjuro, puedes usar la característica mágica para el ataque y el daño. El daño puede convertirse en radiante y se incrementa con el nivel del personaje.",
+ "true_strike": "Atacas con el arma que sirve de componente (debes tener competencia y debe valer al menos 1 pc). Utilizas la característica mágica para ataque y daño en lugar de Fuerza o Destreza. Elige daño radiante o el tipo habitual del arma. A niveles 5, 11 y 17 añade respectivamente 1d6, 2d6 y 3d6 de daño radiante.",
  "alarm": "Proteges una puerta, ventana o zona contra intrusos durante varias horas. Al prepararlo eliges criaturas ignoradas y si la alarma se manifiesta de forma audible o mental; puede lanzarse como ritual.",
  "burning_hands": "Un cono de fuego sale de tus manos y obliga a las criaturas de la zona a realizar una salvación de Destreza. Si la superan reciben la mitad del daño; los objetos inflamables pueden prender.",
  "charm_person": "Intentas hechizar a un humanoide visible. Hace una salvación de Sabiduría con ventaja si está combatiendo contigo; al terminar sabe que lo hechizaste.",

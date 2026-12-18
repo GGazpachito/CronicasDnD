@@ -95,3 +95,7 @@ export * from './cleric-spells';
 
 export * from './cleric-progression';
 export * from './cleric-level-two-three';
+
+export * from './bard';
+export * from './bard-inventory';
+export * from './bard-spells';

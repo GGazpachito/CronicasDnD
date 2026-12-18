@@ -47,7 +47,7 @@ export const INVENTORY_PRICES_CP:Readonly<Partial<Record<InventoryItemId,number>
   padded:500,leather:1000,studded_leather:4500,hide:1000,chain_shirt:5000,
   scale_mail:5000,breastplate:40000,half_plate:75000,ring_mail:3000,
   chain_mail:7500,splint:20000,plate:150000,shield:1000,
-  greatsword:5000,flail:1000,javelin:50,scimitar:2500,shortsword:1000,
+  mace:500,holy_symbol:500,entertainers_pack:4000,priests_pack:3300,greatsword:5000,flail:1000,javelin:50,scimitar:2500,shortsword:1000,
   longbow:5000,shortbow:2500,quarterstaff:20,spear:100,dagger:200,
   arrow:5,bolt:5,bullet:30,needle:2,quiver:100,dungeoneers_pack:1200,parchment:10,robe:100,
   druidic_focus_mistletoe:100,crowbar:200,pouch:50,travelers_clothes:200,healers_kit:500,
