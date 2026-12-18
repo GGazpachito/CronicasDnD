@@ -23,6 +23,11 @@ export function rollSpellDice(formula:string,draw:(sides:number)=>number=secureS
  if(dice.some(value=>!Number.isInteger(value)||value<1||value>sides))throw new RangeError('Resultado de dado inválido');
  return {formula,dice,modifier,total:dice.reduce((sum,value)=>sum+value,modifier)};
 }
+/** Curación máxima: no consulta el generador aleatorio. */
+export function maximizeSpellHealing(formula:string):SpellDiceResult{
+ const {count,sides,modifier}=parseSpellDice(formula);
+ return {formula,dice:Array.from({length:count},()=>sides),modifier,total:count*sides+modifier};
+}
 /** Bonificador pasivo sobre una tirada de daño, sin lanzar el conjuro ni
  * declarar impacto. El daño no puede ser negativo aunque el modificador lo sea.
  */

@@ -12,11 +12,12 @@ export default function ClericSpellLibrary({input,sheet,mode,onPrepared,onBlesse
  const rules=[...new Map([...SHARED_SPELL_RULES,...extra].map(rule=>[rule.id,rule])).values()];
  const bonuses:Record<string,number>={},adjustments:Record<string,SpellRollAdjustments>={};
  for(const grant of grants)if(!classIds.includes(grant.id)&&!Object.hasOwn(bonuses,grant.id))bonuses[grant.id]=sheet.proficiencyBonus+sheet.abilityModifiers[grant.spellcastingAbility];
- for(const rule of rules)adjustments[rule.id]={rollCards:true};
+ for(const rule of rules)adjustments[rule.id]={rollCards:true,maximizeHealingDice:sheet.supremeHealing&&ids.includes(rule.id)};
  for(const id of ['cure_wounds','healing_word','mass_healing_word','mass_cure_wounds','conjure_celestial'])adjustments[id]={...adjustments[id],rollCards:true,healingBonus:(bonuses[id]??sheet.spellAttackBonus)-sheet.proficiencyBonus,healingBonusLabel:bonuses[id]===undefined?'Sabiduría':'Característica de origen'};
  if(sheet.level>=3)adjustments.spiritual_weapon={...adjustments.spiritual_weapon,rollCards:true,damageBonus:sheet.abilityModifiers.wisdom,damageBonusLabel:'Sabiduría'};
- const maxSlotLevel=sheet.slotLevel8Maximum?8:sheet.slotLevel7Maximum?7:sheet.slotLevel6Maximum?6:sheet.slotLevel5Maximum?5:sheet.slotLevel4Maximum?4:sheet.slotLevel3Maximum?3:sheet.slotLevel2Maximum?2:1;
+ const maxSlotLevel=sheet.slotLevel9Maximum?9:sheet.slotLevel8Maximum?8:sheet.slotLevel7Maximum?7:sheet.slotLevel6Maximum?6:sheet.slotLevel5Maximum?5:sheet.slotLevel4Maximum?4:sheet.slotLevel3Maximum?3:sheet.slotLevel2Maximum?2:1;
  for(const id of ids){const bonus=clericPotentCantripBonus(input,sheet,id);if(bonus!==0)adjustments[id]={...adjustments[id],damageBonus:bonus,damageBonusLabel:'Lanzamiento de conjuros potente · SAB'};if(id==='sacred_flame'&&sheet.improvedBlessedStrikes&&sheet.blessedStrike==='potent_spellcasting'&&(input.cantripIds.includes(id)||grants.some(g=>g.id===id&&g.level===0)))adjustments[id]={...adjustments[id],notes:[`Golpes benditos mejorados: al causar daño con este truco, concede ${sheet.potentTemporaryHitPoints} PG temporales a ti o a otra criatura a 60 pies. Registra el efecto en mesa (no se acumulan).`]};}
+ for(const id of ['mass_heal','power_word_heal'])if(ids.includes(id)&&sheet.level>=17)adjustments[id]={...adjustments[id],notes:['Sin dados: Curación suprema no modifica este conjuro. Discípulo de la Vida: +11 PG por criatura curada con espacio (hasta sus PG máximos). Sanador bendito: +11 PG propios si curas a otra criatura, una vez en el lanzamiento. Resuelve los efectos y la autocuración en mesa.']};
  for(const id of ids){
   const rule=sharedSpellRule(id);if(!rule||rule.level<1||rule.level>maxSlotLevel||!Object.hasOwn(CLERIC_UPCAST_DICE,id))continue;
   const disciple=id==='conjure_celestial'?0:discipleOfLifeBonus(sheet.level,id,rule.level,true),freeGrant=grants.find(g=>g.id===id&&g.freeCastPerLongRest);

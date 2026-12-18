@@ -138,3 +138,37 @@ for(const r of [thirteen,fourteen,fifteen]){
  if(r.input.level<15){const wizard=renderToStaticMarkup(h(component('ClericLevelUpWizard').default,{input:r.input,state:r.state,onClose:()=>{},onConfirm:()=>{}}));assert(wizard.includes('level-wizard-milestones'));assert(wizard.includes('Subir al nivel '+(r.input.level+1)));}
  console.log('SSR Clérigo nivel '+r.input.level+': contador simple, mejoras, conjuros y tarjetas correctos');
 }
+const sixteen=progression.advanceClericLevel(fifteen.input,fifteen.state,{hitDieRoll:5,cantripIds:fifteen.input.cantripIds,preparedIds:fifteen.input.preparedIds,improvement:{mode:'plus_two',first:'constitution'}});
+const seventeen=progression.advanceClericLevel(sixteen.input,sixteen.state,{hitDieRoll:5,cantripIds:sixteen.input.cantripIds,preparedIds:[...sixteen.input.preparedIds.filter(id=>!['harm','sunburst','holy_aura'].includes(id)).slice(0,14),'regenerate','conjure_celestial','mass_heal','power_word_heal'].filter((id,i,all)=>all.indexOf(id)===i)});
+const eighteen=progression.advanceClericLevel(seventeen.input,seventeen.state,{hitDieRoll:5,cantripIds:seventeen.input.cantripIds,preparedIds:seventeen.input.preparedIds});
+for(const r of [sixteen,seventeen,eighteen]){
+ const sheet=cleric.calculateCleric(r.input),maximized=r.input.level>=17;
+ const rest=render(h(component('ClericResources').default,{input:r.input,state:r.state,onShortRest:()=>{},onLongRest:()=>true,onInterventionCorrect:()=>{}}));
+ assert(rest.includes('Chispa divina · '+(r.input.level===18?4:3)+'d8 + SAB'));
+ assert(rest.includes('Curación máxima:')===maximized);
+ assert(rest.includes('1/1 uso · descanso largo'));assert(!rest.includes('Elegir conjuro de Intervención divina'));
+ const library=render(h(component('ClericSpellLibrary').default,{input:r.input,sheet,mode:'normal',onPrepared:()=>{},onBlessedHealing:()=>true}));
+ assert(library.includes('Nivel 9')===maximized);
+ assert(library.includes('Curación · 2d8 +8 · máximo 24 PG')===maximized);
+ assert(library.includes('Curación · 2d4 +8 · máximo 16 PG')===maximized);
+ if(maximized){
+  assert(library.includes('Curación · 4d12 +5 · máximo 53 PG'));assert(library.includes('Daño radiante · 6d12'));assert(!library.includes('Daño radiante · 6d12 · máximo'));
+  assert(library.includes('Curación inicial · 4d8+15 +9 · máximo 56 PG'));
+  assert(library.includes('Sanar en masa'));assert(library.includes('Palabra de poder: sanar'));assert(library.includes('Sin dados: Curación suprema no modifica este conjuro'));
+ }
+ const result=cleric.activateClericChannel(r.input,r.state,'heal',false,()=>3);
+ const cards=component('ClericResources').clericChannelRollCards(result);
+ const markup=render(h(component('WeaponRollCards').WeaponRollCards,{rolls:cards}));
+ assert(markup.includes('overview-dice-card'));assert(markup.includes('dados máximos, sin tirada')===maximized);
+ assert(markup.includes('>'+result.total+'<'));assert.equal(result.total,maximized?(r.input.level===18?37:29):14);
+ const damage=cleric.activateClericChannel(r.input,r.state,'damage',false,()=>3);
+ assert(!render(h(component('WeaponRollCards').WeaponRollCards,{rolls:component('ClericResources').clericChannelRollCards(damage)})).includes('dados máximos'));
+ if(r.input.level<18){
+  const wizard=renderToStaticMarkup(h(component('ClericLevelUpWizard').default,{input:r.input,state:r.state,onClose:()=>{},onConfirm:()=>{}}));
+  assert(wizard.includes('level-wizard-milestones'));assert(wizard.includes('Subir al nivel '+(r.input.level+1)));
+  assert(wizard.includes(r.input.level===16?'Curación suprema':'Cuarto uso compartido'));
+ }
+ console.log('SSR Clérigo nivel '+r.input.level+': recursos, Curación suprema y tarjetas correctos');
+}
+const wizard16=renderToStaticMarkup(h(component('ClericLevelUpWizard').default,{input:fifteen.input,state:fifteen.state,onClose:()=>{},onConfirm:()=>{}}));
+assert(wizard16.includes('Cuarta mejora de característica o dote'));assert(wizard16.includes('level-wizard-milestones'));

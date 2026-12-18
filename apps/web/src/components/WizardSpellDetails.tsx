@@ -5,7 +5,7 @@ import {parseSpellDice,spellFormulaForSlot} from '../../../../packages/rules-eng
 import {useState} from 'react';
 import {WeaponRollCards,weaponAttackCard,type WeaponRollCard} from './WeaponRollCards';
 import {rollD20,type D20Mode,type D20Result,type D20Correction} from '../../../../packages/rules-engine/src/d20';
-import {rollSpellDice,rollSpellDamage} from '../../../../packages/rules-engine/src/spell-dice';
+import {rollSpellDice,rollSpellDamage,maximizeSpellHealing} from '../../../../packages/rules-engine/src/spell-dice';
 import {spellDiceForCharacter,spellRangeFeetForCharacter,type WizardSpellRule} from '../../../../packages/rules-engine/src/wizard-spell-details';
 
 const SCHOOL_NAMES:Record<string,string>={abjuration:'Abjuración',conjuration:'Conjuración',divination:'Adivinación',enchantment:'Encantamiento',evocation:'Evocación',illusion:'Ilusión',necromancy:'Nigromancia',transmutation:'Transmutación'};
@@ -15,7 +15,7 @@ function presentDuration(value:string){return value.replace(/Concentration/gi,'C
 /** Ajustes pasivos opcionales aportados por la clase o un módulo.
  * El componente compartido no necesita conocer qué clase concede el efecto.
  */
-export type SpellRollAdjustments=Readonly<{rollCards?:boolean;fixedHealing?:Readonly<{base:number;perSlotLevel:number}>;onConfirmHealingOther?:(slotLevel:number)=>boolean;damageBonus?:number;damageBonusLabel?:string;healingBonus?:number;healingBonusLabel?:string;rangeFeet?:number;rangeLabel?:string;notes?:readonly string[];slotCasting?:Readonly<{maxLevel:number;extraDicePerLevel:number;allowFreeCast?:boolean;freeSpellAttackBonus?:number;freeHealingBonus?:number;freeHealingBonusLabel?:string;healingSlotBonusBase?:number;healingSlotBonusLabel?:string}>}>;
+export type SpellRollAdjustments=Readonly<{rollCards?:boolean;maximizeHealingDice?:boolean;fixedHealing?:Readonly<{base:number;perSlotLevel:number}>;onConfirmHealingOther?:(slotLevel:number)=>boolean;damageBonus?:number;damageBonusLabel?:string;healingBonus?:number;healingBonusLabel?:string;rangeFeet?:number;rangeLabel?:string;notes?:readonly string[];slotCasting?:Readonly<{maxLevel:number;extraDicePerLevel:number;allowFreeCast?:boolean;freeSpellAttackBonus?:number;freeHealingBonus?:number;freeHealingBonusLabel?:string;healingSlotBonusBase?:number;healingSlotBonusLabel?:string}>}>;
 export type WizardSpellDetailsProps=Readonly<{spell:WizardSpellRule;characterLevel:number;spellAttackBonus:number;mode:D20Mode;showTitle?:boolean;readOnly?:boolean;adjustments?:SpellRollAdjustments;d20Correction?:D20Correction}>;
 /** Un mismo desplegable con reglas y tiradas para el asistente y la pestaña Hechizos. */
 export default function WizardSpellDetails({spell,characterLevel,spellAttackBonus,mode,showTitle=false,readOnly=false,adjustments,d20Correction}:WizardSpellDetailsProps){
@@ -46,7 +46,8 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
   const onHit=damageRoll&&hitEligible;
   const parsed=onHit&&critical?parseSpellDice(formula):undefined;
   const actualFormula=parsed?String(parsed.count*2)+'d'+parsed.sides+(parsed.modifier===0?'':parsed.modifier>0?'+'+parsed.modifier:String(parsed.modifier)):formula;
-  const r=damageRoll?rollSpellDamage(actualFormula,bonus):rollSpellDice(actualFormula);
+  const maximized=healingRoll&&adjustments?.maximizeHealingDice;
+  const r=maximized?maximizeSpellHealing(actualFormula):damageRoll?rollSpellDamage(actualFormula,bonus):rollSpellDice(actualFormula);
   const total=healingRoll?Math.max(0,r.total+bonus):r.total;
   const base=r.modifier===0?'':r.modifier>0?` + ${r.modifier}`:` − ${-r.modifier}`;
   const extra=bonus===0?'':bonus>0?` + ${bonus} (${(healingRoll?healingLabel:adjustments?.damageBonusLabel)??'Carisma'})`:` − ${-bonus} (${(healingRoll?healingLabel:adjustments?.damageBonusLabel)??'Carisma'})`;
@@ -55,7 +56,7 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
   // Presa superior se activa al causar daño, no exclusivamente al impactar con ataque.
   const secondary=damageRoll&&controller?.rangerSuperiorPrey?rollSuperiorMarkedDamage(effects):undefined;
   if(adjustments?.rollCards){
-   const note=[bonus!==0?(healingRoll?healingLabel:adjustments?.damageBonusLabel):'',healingRoll?'PG de curación.':'',onHit&&critical?'Impacto crítico.':''].filter(Boolean).join(' · ');
+   const note=[bonus!==0?(healingRoll?healingLabel:adjustments?.damageBonusLabel):'',healingRoll?'PG de curación.':'',maximized?'Curación suprema · dados máximos, sin tirada.':'',onHit&&critical?'Impacto crítico.':''].filter(Boolean).join(' · ');
    setCards([{label,kind:'damage',dice:r.dice,bonus:r.modifier+bonus,total,formula:actualFormula,note},...riders.map(part=>({label:part.label+' · '+part.type,kind:'damage' as const,dice:part.dice,bonus:0,total:part.total,formula:`${part.dice.length} dados`})),...(secondary?[{label:secondary.label,kind:'damage' as const,dice:secondary.dice,bonus:0,total:secondary.total,formula:'Daño secundario',secondaryTarget:true}]:[])]);
    setResult(riders.length||secondary?'Total '+(secondary?'al objetivo principal ':'')+'antes de resistencias: '+(total+riders.reduce((sum,part)=>sum+part.total,0)):'');
    if(healingRoll&&total>0&&slotLevel>0&&adjustments.onConfirmHealingOther)setPendingHealingSlot(slotLevel);
@@ -86,7 +87,7 @@ export default function WizardSpellDetails({spell,characterLevel,spellAttackBonu
       const isHealing=/^curación\b/i.test(roll.label);
       const bonus=isDamage?(adjustments?.damageBonus??0):isHealing?healingBonus:0;
       const formattedBonus=bonus===0?'':bonus>0?` +${bonus}`:` ${bonus}`;
-      return <button type="button" key={`${spell.id}-${index}`} onClick={()=>rollDice(formula,roll.label,isDamage,isHealing)}>{roll.label} · {formula}{formattedBonus}</button>;
+      return <button type="button" key={`${spell.id}-${index}`} onClick={()=>rollDice(formula,roll.label,isDamage,isHealing)}>{roll.label} · {formula}{formattedBonus}{isHealing&&adjustments?.maximizeHealingDice?` · máximo ${Math.max(0,maximizeSpellHealing(formula).total+bonus)} PG`:null}</button>;
     })}
    </div>}
    {adjustments?.notes&&adjustments.notes.length>0&&<div className="muted-note" aria-label="Reglas de los modificadores aplicados"><strong>Modificadores aplicados:</strong><ul>{adjustments.notes.map((note,index)=><li key={`${spell.id}-inv-${index}`}>{note}</li>)}</ul></div>}

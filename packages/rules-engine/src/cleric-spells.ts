@@ -56,14 +56,19 @@ export const CLERIC_SEVENTH_LEVEL_RULES:readonly WizardSpellRule[]=[
 export const CLERIC_EIGHTH_LEVEL_RULES:readonly WizardSpellRule[]=[
  {id:'holy_aura',name:'Aura sagrada',level:8,school:'abjuration',castingTime:'Acción',range:'Personal',components:'V, S, M (relicario de al menos 1000 po)',duration:'Concentración, hasta 1 minuto',description:'Emana un aura de 30 pies. Las criaturas elegidas dentro tienen ventaja en todas sus salvaciones y quienes las atacan tienen desventaja. Si un infernal o muerto viviente impacta a una de ellas cuerpo a cuerpo, salva CON o queda Cegado hasta acabar su turno siguiente. El efecto se gestiona en mesa.',attack:false,rolls:[],cantripScales:false},
 ];
-export function clericAvailableSpellIds(level:number):readonly string[]{return [...CLERIC_LEVEL_ONE_IDS,...(level>=3?CLERIC_LEVEL_TWO_IDS:[]),...(level>=5?CLERIC_LEVEL_THREE_IDS:[]),...(level>=7?CLERIC_LEVEL_FOUR_IDS:[]),...(level>=9?CLERIC_LEVEL_FIVE_IDS:[]),...(level>=11?CLERIC_LEVEL_SIX_IDS:[]),...(level>=13?CLERIC_LEVEL_SEVEN_IDS:[]),...(level>=15?CLERIC_LEVEL_EIGHT_IDS:[])];}
+export const CLERIC_LEVEL_NINE_IDS:readonly string[]=['astral_projection','gate','mass_heal','power_word_heal','true_resurrection'];
+export const CLERIC_NINTH_LEVEL_RULES:readonly WizardSpellRule[]=[
+ {id:'mass_heal',name:'Sanar en masa',level:9,school:'abjuration',castingTime:'Acción',range:'60 pies',components:'V, S',duration:'Instantánea',description:'Distribuye hasta 700 PG de curación entre las criaturas visibles elegidas dentro del alcance. Las criaturas curadas también dejan de estar Cegadas, Ensordecidas o Envenenadas. Gestiona los objetivos y el reparto en mesa, sin tirada.',attack:false,rolls:[],cantripScales:false},
+ {id:'power_word_heal',name:'Palabra de poder: sanar',level:9,school:'enchantment',castingTime:'Acción',range:'60 pies',components:'V',duration:'Instantánea',description:'Una criatura visible recupera todos sus PG. Terminan las condiciones Hechizado, Asustado, Paralizado, Envenenado y Aturdido; si está Derribada puede levantarse usando su reacción. Se resuelve en mesa, sin tirada.',attack:false,rolls:[],cantripScales:false},
+];
+export function clericAvailableSpellIds(level:number):readonly string[]{return [...CLERIC_LEVEL_ONE_IDS,...(level>=3?CLERIC_LEVEL_TWO_IDS:[]),...(level>=5?CLERIC_LEVEL_THREE_IDS:[]),...(level>=7?CLERIC_LEVEL_FOUR_IDS:[]),...(level>=9?CLERIC_LEVEL_FIVE_IDS:[]),...(level>=11?CLERIC_LEVEL_SIX_IDS:[]),...(level>=13?CLERIC_LEVEL_SEVEN_IDS:[]),...(level>=15?CLERIC_LEVEL_EIGHT_IDS:[]),...(level>=17?CLERIC_LEVEL_NINE_IDS:[])];}
 export function clericDomainSpellIds(level:number):readonly string[]{return level>=3?[...CLERIC_LIFE_DOMAIN_IDS,...(level>=5?CLERIC_LIFE_LEVEL_FIVE_IDS:[]),...(level>=7?CLERIC_LIFE_LEVEL_SEVEN_IDS:[]),...(level>=9?CLERIC_LIFE_LEVEL_NINE_IDS:[])]:[];}
 export function clericOrdinarySpellIds(level:number):readonly string[]{const domain=clericDomainSpellIds(level);return clericAvailableSpellIds(level).filter(id=>!domain.includes(id));}
 
 /** Efectos de curación que restauran PG en el turno del lanzamiento, no temporales ni aumentos de máximos. */
-export const CLERIC_DIRECT_HEALING_IDS:readonly string[]=['cure_wounds','healing_word','prayer_of_healing','mass_healing_word','mass_cure_wounds','heal','regenerate','conjure_celestial'];
+export const CLERIC_DIRECT_HEALING_IDS:readonly string[]=['cure_wounds','healing_word','prayer_of_healing','mass_healing_word','mass_cure_wounds','heal','regenerate','conjure_celestial','mass_heal','power_word_heal'];
 export function discipleOfLifeBonus(level:number,spellId:string,slotLevel:number,usesSlot:boolean):number {
- const minimum=spellId==='regenerate'||spellId==='conjure_celestial'?7:spellId==='heal'?6:spellId==='mass_cure_wounds'?5:spellId==='mass_healing_word'?3:spellId==='prayer_of_healing'?2:1,maximum=clericProgression(level).slots.filter(n=>n>0).length;
+ const minimum=spellId==='mass_heal'||spellId==='power_word_heal'?9:spellId==='regenerate'||spellId==='conjure_celestial'?7:spellId==='heal'?6:spellId==='mass_cure_wounds'?5:spellId==='mass_healing_word'?3:spellId==='prayer_of_healing'?2:1,maximum=clericProgression(level).slots.filter(n=>n>0).length;
  return level>=3&&usesSlot&&CLERIC_DIRECT_HEALING_IDS.includes(spellId)&&Number.isInteger(slotLevel)&&slotLevel>=minimum&&slotLevel<=maximum?2+slotLevel:0;
 }
 /** Requiere que el lanzamiento realmente haya curado a otra criatura. No se aplica por una mera tirada. */
