@@ -40,16 +40,33 @@ for(const r of [two,three]){
  const magic=render(h(component('ClericSpellLibrary').default,{input:r.input,sheet,mode:'normal',onPrepared:()=>{}}));
  const rest=renderToStaticMarkup(h(component('ClericResources').default,{input:r.input,state:r.state,onShortRest:()=>{},onLongRest:()=>true,onChannel:()=>null,onCorrect:()=>{}}));
  assert(editor.includes('Orden divina'));assert(editor.includes('<select'));assert(!editor.includes('name="cleric-divine-order"'));
- for(const label of ['Canalizar divinidad','Chispa divina','Expulsar muertos vivientes','Daño necrótico','Marcar usos de Canalizar divinidad'])assert(rest.includes(label),label);
+ for(const label of ['Canalizar divinidad','Chispa divina','Expulsar muertos vivientes','>Daño</button>','Marcar usos de Canalizar divinidad'])assert(rest.includes(label),label);
  if(r.input.level===3){
   for(const label of ['Dominio de la Vida','Discípulo de la Vida','Curación · 2d8 +6','Curación · 2d8 +4','Daño de fuerza · 1d8 +3','Sin gastar espacio (uso gratuito)','Nivel 2'])assert(magic.includes(label),label);
-  assert(rest.includes('Preservar vida'));assert(rest.includes('15 PG'));assert(editor.includes('Siempre preparado'));
+  assert(!rest.includes('Preservar vida'));assert(!rest.includes('PG para ti'));assert(editor.includes('Siempre preparado'));
  }else{
   assert(!rest.includes('Preservar vida'));assert(!magic.includes('Discípulo de la Vida'));
  }
  console.log('SSR Clérigo nivel '+r.input.level+': selector compacto, canal, preparados y tiradas correctos');
 }
-for(const r of [{input,state:cleric.initialClericState(input)},two]){
+const four=progression.advanceClericLevel(three.input,three.state,{hitDieRoll:5,cantripIds:progression.defaultClericNextCantrips(three.input),preparedIds:progression.defaultClericNextPrepared(three.input),improvement:{mode:'plus_two',first:'wisdom'}});
+const five=progression.advanceClericLevel(four.input,four.state,{hitDieRoll:5,cantripIds:four.input.cantripIds,preparedIds:[...progression.defaultClericNextPrepared(four.input).slice(0,8),'spirit_guardians']});
+const six=progression.advanceClericLevel(five.input,five.state,{hitDieRoll:5,cantripIds:five.input.cantripIds,preparedIds:progression.defaultClericNextPrepared(five.input)});
+for(const r of [four,five,six]){
+ const sheet=cleric.calculateCleric(r.input),magic=render(h(component('ClericSpellLibrary').default,{input:r.input,sheet,mode:'normal',onPrepared:()=>{},onBlessedHealing:()=>true})),rest=renderToStaticMarkup(h(component('ClericResources').default,{input:r.input,state:r.state,onShortRest:()=>{},onLongRest:()=>true,onChannel:()=>null,onCorrect:()=>{}}));
+ assert(rest.includes('>Daño</button>'));assert(!rest.includes('Daño necrótico</button>'));assert(!rest.includes('Daño radiante</button>'));assert(!rest.includes('Preservar vida'));
+ assert(rest.includes('Abrasar muertos vivientes')===(r.input.level>=5));assert(magic.includes('Palabra de curación en masa')===(r.input.level>=5));if(r.input.level>=5){assert(magic.includes('Curación · 2d4 +9'));assert(magic.includes('Nivel 3'));assert(magic.includes('Daño · 3d8'));}
+ const traits=cleric.clericTraits(r.input,sheet).traits;assert(traits.find(t=>t.id==='cleric:preserve_life').automation==='manual');assert(traits.some(t=>t.id==='cleric:blessed_healer')===(r.input.level===6));
+ console.log('SSR Clérigo nivel '+r.input.level+': recursos, conjuros y rasgos correctos');
+}
+for(const [effect,sear] of [['heal',false],['damage',false],['turn_undead',true]]){
+ const result=cleric.activateClericChannel(six.input,six.state,effect,sear,()=>6);
+ const cards=component('ClericResources').clericChannelRollCards(result);
+ const rendered=renderToStaticMarkup(h(component('WeaponRollCards').WeaponRollCards,{rolls:cards}));
+ for(const label of ['overview-roll-cards','overview-dice-card','overview-roll-dice','overview-roll-formula','>6<'])assert(rendered.includes(label),label);
+ if(effect==='damage')assert(rendered.includes('mitad si supera: 5'));
+}
+for(const r of [{input,state:cleric.initialClericState(input)},two,three,four,five]){
  const wizard=renderToStaticMarkup(h(component('ClericLevelUpWizard').default,{input:r.input,state:r.state,onClose:()=>{},onConfirm:()=>{}}));
  assert(wizard.includes('Novedades'));assert(wizard.includes('level-wizard-milestones'));assert(wizard.includes('Subir al nivel '+(r.input.level+1)));
 }

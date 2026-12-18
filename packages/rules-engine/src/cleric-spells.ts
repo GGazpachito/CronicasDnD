@@ -18,14 +18,28 @@ export const CLERIC_SECOND_LEVEL_RULES:readonly WizardSpellRule[]=[
  {id:'calm_emotions',name:'Calmar emociones',level:2,school:'enchantment',castingTime:'Acción',range:'60 pies',components:'V, S',duration:'Concentración, hasta 1 minuto',description:'Cada humanoide de una esfera de 20 pies de radio realiza una salvación de Carisma, que puede fallar voluntariamente. Elige para cada objetivo que falle: otorgarle inmunidad a Hechizado y Asustado (suprime ambas condiciones si ya las tenía) o volverlo indiferente hacia criaturas que elijas y a las que el objetivo era hostil. La indiferencia acaba si recibe daño o presencia daño a sus aliados. Al terminar el conjuro, recupera su actitud anterior y las condiciones suprimidas pueden volver si siguen vigentes.',attack:false,rolls:[],cantripScales:false},
  {id:'spiritual_weapon',name:'Arma espiritual',level:2,school:'evocation',castingTime:'Acción adicional',range:'60 pies',components:'V, S',duration:'Concentración, hasta 1 minuto',description:'Crea una fuerza espectral con aspecto de arma. Realiza un ataque de conjuro cuerpo a cuerpo contra una criatura a 5 pies de ella: 1d8 + característica de lanzamiento de daño de fuerza al impactar. En posteriores turnos, como acción adicional, puedes moverla hasta 20 pies y repetir el ataque. Cada nivel de espacio superior al segundo añade 1d8.',attack:true,rolls:[{label:'Daño de fuerza',formula:'1d8'}],cantripScales:false},
 ];
-export function clericAvailableSpellIds(level:number):readonly string[]{return level>=3?[...CLERIC_LEVEL_ONE_IDS,...CLERIC_LEVEL_TWO_IDS]:CLERIC_LEVEL_ONE_IDS;}
-export function clericDomainSpellIds(level:number):readonly string[]{return level>=3?CLERIC_LIFE_DOMAIN_IDS:[];}
+/** Lista de nivel 3 del SRD 5.2.1, p. 39. */
+export const CLERIC_LEVEL_THREE_IDS:readonly string[]=[
+ 'animate_dead','beacon_of_hope','bestow_curse','clairvoyance','create_food_and_water','daylight','dispel_magic','glyph_of_warding','magic_circle','mass_healing_word','meld_into_stone','protection_from_energy','remove_curse','revivify','sending','speak_with_dead','spirit_guardians','tongues','water_walk',
+];
+export const CLERIC_LIFE_LEVEL_FIVE_IDS:readonly string[]=['mass_healing_word','revivify'];
+export const CLERIC_THIRD_LEVEL_RULES:readonly WizardSpellRule[]=[
+ {id:'mass_healing_word',name:'Palabra de curación en masa',level:3,school:'abjuration',castingTime:'Acción adicional',range:'60 pies',components:'V',duration:'Instantánea',description:'Hasta seis criaturas visibles elegidas al alcance recuperan 2d4 + característica de lanzamiento PG cada una. Añade 1d4 por nivel de espacio superior al tercero.',attack:false,rolls:[{label:'Curación',formula:'2d4'}],cantripScales:false},
+ {id:'spirit_guardians',name:'Guardianes espirituales',level:3,school:'conjuration',castingTime:'Acción',range:'Personal',components:'V, S, M (pergamino de oración)',duration:'Concentración, hasta 10 minutos',description:'Espíritus en una emanación de 15 pies. Daño radiante si eres bueno o neutral, necrótico si eres maligno. Designa las criaturas no afectadas. Para las demás, velocidad reducida a la mitad dentro del área. Salvación de Sabiduría al entrar la emanación en su espacio, al entrar ellas o al terminar turno dentro, una vez por turno: 3d8, mitad si supera. Añade 1d8 por nivel de espacio superior al tercero.',attack:false,rolls:[{label:'Daño',formula:'3d8'}],cantripScales:false},
+];
+export function clericAvailableSpellIds(level:number):readonly string[]{return [...CLERIC_LEVEL_ONE_IDS,...(level>=3?CLERIC_LEVEL_TWO_IDS:[]),...(level>=5?CLERIC_LEVEL_THREE_IDS:[])];}
+export function clericDomainSpellIds(level:number):readonly string[]{return level>=3?[...CLERIC_LIFE_DOMAIN_IDS,...(level>=5?CLERIC_LIFE_LEVEL_FIVE_IDS:[])]:[];}
 export function clericOrdinarySpellIds(level:number):readonly string[]{const domain=clericDomainSpellIds(level);return clericAvailableSpellIds(level).filter(id=>!domain.includes(id));}
 
 /** Efectos de curación que restauran PG en el turno del lanzamiento, no temporales ni aumentos de máximos. */
-export const CLERIC_DIRECT_HEALING_IDS:readonly string[]=['cure_wounds','healing_word','prayer_of_healing'];
+export const CLERIC_DIRECT_HEALING_IDS:readonly string[]=['cure_wounds','healing_word','prayer_of_healing','mass_healing_word'];
 export function discipleOfLifeBonus(level:number,spellId:string,slotLevel:number,usesSlot:boolean):number {
- return level>=3&&usesSlot&&CLERIC_DIRECT_HEALING_IDS.includes(spellId)&&Number.isInteger(slotLevel)&&slotLevel>=(spellId==='prayer_of_healing'?2:1)&&slotLevel<=2?2+slotLevel:0;
+ const minimum=spellId==='mass_healing_word'?3:spellId==='prayer_of_healing'?2:1,maximum=level>=5?3:level>=3?2:1;
+ return level>=3&&usesSlot&&CLERIC_DIRECT_HEALING_IDS.includes(spellId)&&Number.isInteger(slotLevel)&&slotLevel>=minimum&&slotLevel<=maximum?2+slotLevel:0;
+}
+/** Requiere que el lanzamiento realmente haya curado a otra criatura. No se aplica por una mera tirada. */
+export function blessedHealerBonus(level:number,spellId:string,slotLevel:number,usesSlot:boolean,healedOther:boolean):number{
+ return level>=6&&healedOther?discipleOfLifeBonus(level,spellId,slotLevel,usesSlot):0;
 }
 /** Dados por espacio superior en los conjuros del clérigo con tiradas directas. */
-export const CLERIC_UPCAST_DICE:Readonly<Record<string,number>>={cure_wounds:2,healing_word:2,guiding_bolt:1,inflict_wounds:1,spiritual_weapon:1,prayer_of_healing:1};
+export const CLERIC_UPCAST_DICE:Readonly<Record<string,number>>={cure_wounds:2,healing_word:2,guiding_bolt:1,inflict_wounds:1,spiritual_weapon:1,prayer_of_healing:1,mass_healing_word:1,spirit_guardians:1,glyph_of_warding:1};

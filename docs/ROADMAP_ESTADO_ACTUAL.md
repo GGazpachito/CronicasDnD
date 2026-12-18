@@ -200,3 +200,7 @@ Paso 180 aceptado. [Paso 181](implementation/PASO_181_CLERIGO_NIVEL_1.md): Clér
 ## Paso 182 · Clérigo niveles 2–3
 
 Paso 181 aceptado. [Paso 182](implementation/PASO_182_CLERIGO_NIVELES_2_3.md): selector de Orden divina compacto, Canalizar divinidad (Chispa divina, Expulsar muertos vivientes y Preservar vida), Dominio de la Vida, Discípulo de la Vida, 17 conjuros de nivel 2 y espacios correspondientes. Subidas y bajadas adyacentes con historial de preparados, esquema 11 compatible. Pendiente aceptación local y comprobación visual. Siguiente propuesta: niveles 4–6.
+
+## Paso 183 · Clérigo niveles 4–6
+
+Paso 182 aceptado. [Paso 183](implementation/PASO_183_CLERIGO_NIVELES_4_6.md): mejora o dote y truco en nivel 4; competencia +3, Abrasar muertos vivientes y conjuros de nivel 3 en nivel 5; Sanador bendito y tercer uso de Canalizar divinidad en nivel 6. Preservar vida pasa a resolución manual en Rasgos, una sola tirada de daño de Chispa divina y resultados de conjuros/Canalizar con las tarjetas de dados compartidas. Sigue esquema 11. Siguiente propuesta: niveles 7–9.
